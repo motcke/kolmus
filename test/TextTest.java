@@ -17,6 +17,7 @@ public class TextTest {
         int[] at = new int[1];
         eq(Text.splice("", -1, -1, "שלום", at) + at[0], "שלום4"); eq(Text.splice("אבא בא", 3, 3, "שלי", at) + at[0], "אבא שלי בא7");
         eq(Text.splice("אבא בא", 4, 6, "הלך.", at) + at[0], "אבא הלך.8"); eq(Text.splice("אבא", 9, 9, "בא", at) + at[0], "אבא בא6"); eq(Text.splice("אבא בא", 6, 4, "הלך", at) + at[0], "אבא הלך7");
+        eq("" + Text.known("הודעה", 0, 0) + Text.known("הודעה", -1, -1) + Text.known("", -1, -1) + Text.known("שלום", 4, 4) + Text.known("שלום", 0, 4) + Text.known("של", 4, 4), "falsefalsetruetruetruefalse");
         Text.Live l = new Text.Live();
         l.accept("[{\"type\":\"partial\",\"open\":[{\"text\":\"שלום\"}],\"tail\":[{\"text\":\"לכ\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכ/3");
         l.accept("[{\"type\":\"commit\",\"words\":[{\"text\":\"שלום\"},{\"text\":\"לכם.\"}]},{\"type\":\"eou\",\"at\":1,\"p\":1}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם./0");

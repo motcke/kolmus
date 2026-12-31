@@ -92,6 +92,15 @@ final class Text {
         return b.toString();
     }
 
+    /**
+     * Whether a field's text and cursor can be trusted. Some apps (WhatsApp) report the gray hint of an empty field as if
+     * it were typed. The cursor of an empty field is at 0, so text with the cursor there, or nowhere, may be a hint.
+     */
+    static boolean known(String text, int from, int to) {
+        if (text.isEmpty()) return true;
+        return from >= 0 && to >= 0 && from <= text.length() && to <= text.length() && from + to > 0;
+    }
+
     /** old with text in place of the selection (or at the end, when there is none); cursor[0]: where it ends. */
     static String splice(String old, int from, int to, String text, int[] cursor) {
         if (from < 0 || to < 0 || from > old.length() || to > old.length()) from = to = old.length();

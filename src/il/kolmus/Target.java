@@ -41,22 +41,23 @@ final class Target {
         if (IME && wantsText() && Ime.type(service, text)) return true;
         AccessibilityNodeInfo n = focused();
         boolean field = n != null && n.isEditable() && wantsText();
-        // web pages say yes to a new text and may ignore it, or lose their formatting: there, paste
-        if (field && !IME && !n.getExtras().containsKey("AccessibilityNodeInfo.chromeRole") && replace(n, text)) return true;
-        String joined = text;
         if (field && !IME) {
-            String old = hint(n) || n.getText() == null ? "" : n.getText().toString();
-            int at = n.getTextSelectionStart();
-            joined = Text.join(at >= 0 && at <= old.length() ? old.substring(0, at) : old, text);
+            String old = n.getText() == null ? "" : n.getText().toString();
+            int from = n.getTextSelectionStart(), to = n.getTextSelectionEnd();
+            if (showsHint(n, old)) { old = ""; from = to = 0; }
+            if (Text.known(old, from, to)) {
+                // web pages say yes to a new text and may ignore it, or lose their formatting: there, paste
+                if (!n.getExtras().containsKey("AccessibilityNodeInfo.chromeRole") && replace(n, old, from, to, text)) return true;
+                text = Text.join(old.substring(0, Math.min(from, to)), text);
+            }
         }
-        copy(service, joined);
+        copy(service, text);
         return field && n.performAction(AccessibilityNodeInfo.ACTION_PASTE);
     }
 
-    private static boolean replace(AccessibilityNodeInfo n, String text) {
-        String old = hint(n) || n.getText() == null ? "" : n.getText().toString();
+    private static boolean replace(AccessibilityNodeInfo n, String old, int from, int to, String text) {
         int[] cursor = new int[1];
-        String now = Text.splice(old, n.getTextSelectionStart(), n.getTextSelectionEnd(), text, cursor);
+        String now = Text.splice(old, from, to, text, cursor);
         Bundle b = new Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, now);
         if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) return false;
@@ -67,10 +68,13 @@ final class Target {
         return true;
     }
 
-    /** Whether the field is empty and its text is only the gray hint (by name: newer than the jar). */
-    private static boolean hint(AccessibilityNodeInfo n) {
-        try { return (Boolean) AccessibilityNodeInfo.class.getMethod("isShowingHintText").invoke(n); }
-        catch (ReflectiveOperationException e) { return false; }
+    /** Whether the field is empty and what it reports is only its gray hint (by name: newer than the jar). */
+    private static boolean showsHint(AccessibilityNodeInfo n, String text) {
+        try {
+            if ((Boolean) AccessibilityNodeInfo.class.getMethod("isShowingHintText").invoke(n)) return true;
+            Object hint = AccessibilityNodeInfo.class.getMethod("getHintText").invoke(n);
+            return hint != null && text.equals(hint.toString());
+        } catch (ReflectiveOperationException e) { return false; }
     }
 
     static void copy(Context c, String text) {

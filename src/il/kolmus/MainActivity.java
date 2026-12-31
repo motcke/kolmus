@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
         recent = column();
         page.addView(recent);
 
-        page.addView(note("\nגרסה 1.2.1. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
+        page.addView(note("\nגרסה 1.2.2. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
         setContentView(scroll);
     }
 
