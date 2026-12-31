@@ -33,8 +33,6 @@ pub struct Pill {
     wave: [f32; BARS],
     ticks: u32,
     left: u32, // ticks until a note goes away
-    /// How the free mode ends, in words.
-    pub hint: String,
 }
 
 pub const TICK: u32 = 33; // ms
@@ -43,7 +41,7 @@ impl Pill {
     pub fn new() -> Pill {
         let style = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
         let window = unsafe { CreateWindowExW(style, w!("Static"), w!("Kolmus pill"), WS_POPUP, 0, 0, 0, 0, None, None, None, None) }.unwrap_or_default();
-        Pill { window, show: Show::Nothing, wave: [0.0; BARS], ticks: 0, left: 0, hint: String::new() }
+        Pill { window, show: Show::Nothing, wave: [0.0; BARS], ticks: 0, left: 0 }
     }
 
     /// True while tick() is needed.
@@ -95,7 +93,7 @@ impl Pill {
         let s = dpi as f32 / 96.0;
         let text = match &self.show {
             Show::Listen { text, .. } if !text.is_empty() => tail(text, 64),
-            Show::Listen { free: true, .. } => self.hint.clone(),
+            Show::Listen { free: true, .. } => "כל מקש מסיים, Esc מבטל".into(),
             Show::Note(t) => t.clone(),
             _ => String::new(),
         };

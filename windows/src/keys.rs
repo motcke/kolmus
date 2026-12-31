@@ -35,8 +35,8 @@ extern "system" fn key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
         // SAFETY: Windows hands a low-level keyboard hook this struct
         let k = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
         let down = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-        // Shift and Caps Lock change nothing by themselves
-        if k.dwExtraInfo != OURS && !matches!(k.vkCode, 0x10 | 0xA0 | 0xA1 | 0x14) {
+        // Shift, Caps Lock, the volume and the like, and a laptop's Fn change nothing by themselves
+        if k.dwExtraInfo != OURS && !matches!(k.vkCode, 0x10 | 0xA0 | 0xA1 | 0x14 | 0xA6..=0xB7 | 0xFF) {
             let held = |k: u16| unsafe { GetAsyncKeyState(k as i32) } < 0;
             let a = CHORD.with_borrow_mut(|c| c.key(k.vkCode as u16, down, TYPED.load(Relaxed), held));
             if !a.send.is_empty() {

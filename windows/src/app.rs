@@ -82,7 +82,6 @@ impl App {
         self.prefs.save();
         keys::shortcut(self.prefs.shortcut);
         let name = self.keys_name();
-        self.pill.hint = format!("{name} מסיים, Esc מבטל");
         self.engine.warm(&self.prefs.choice());
         icon(NIM_MODIFY, name);
     }

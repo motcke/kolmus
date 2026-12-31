@@ -248,7 +248,7 @@ fn paint(window: HWND) {
     let dpi = unsafe { GetDpiForWindow(window) };
     let [plain, _, big] = FONTS.get();
     let keys = with(|a| chord::CHOICES[a.prefs.shortcut].1);
-    let how = format!("מחזיקים {keys} ומדברים, והטקסט נכתב במקום שהסמן נמצא. עוזבים, וסיימת.\nרווח תוך כדי החזקה: מדברים בלי להחזיק, ו-{keys} מסיים. Esc מבטל ומוחק.");
+    let how = format!("מחזיקים {keys} ומדברים, והטקסט נכתב במקום שהסמן נמצא. עוזבים, וסיימת.\nרווח תוך כדי החזקה: מדברים בלי להחזיק, וכל מקש מסיים. Esc מבטל ומוחק.");
     // the window is mirrored, so plain text runs from the right, and DT_RTLREADING would turn it back
     unsafe {
         let mut ps = PAINTSTRUCT::default();

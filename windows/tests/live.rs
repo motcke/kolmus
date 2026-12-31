@@ -327,13 +327,10 @@ fn live() {
     wait(k.seconds as u64 * 700);
     shot("free");
     k.follow(&read);
-    key(CTRL, true);
-    key(WIN, true);
-    key(CTRL, false);
-    key(WIN, false);
+    tap(SPACE);
     let t = settle(&read);
     println!("    {t}");
-    check("free mode", t.contains(kan) && !t.starts_with(' '));
+    check("free mode, ended with Space, which is not typed", t.contains(kan) && t == t.trim());
 
     // Esc takes it back
     k.tape("saspeech-375");

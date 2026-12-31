@@ -52,11 +52,13 @@ pub struct Chord {
     mode: Mode,
     /// Keys of the shortcut that are down, and whether Windows knows.
     down: Vec<(u16, bool)>,
+    /// A key that was an order to us. Held down, the keyboard repeats it, and that is not another order.
+    order: Option<u16>,
 }
 
 impl Chord {
     pub fn new(keys: &'static [&'static [u16]]) -> Chord {
-        Chord { keys, mode: Mode::Idle, down: Vec::new() }
+        Chord { keys, mode: Mode::Idle, down: Vec::new(), order: None }
     }
 
     fn mine(&self, key: u16) -> bool {
@@ -70,8 +72,17 @@ impl Chord {
     pub fn key(&mut self, key: u16, down: bool, typed: bool, held: impl Fn(u16) -> bool) -> Answer {
         let mut a = Answer::default();
         if !self.mine(key) {
-            if down {
-                self.other(key, typed, &mut a);
+            if self.order == Some(key) {
+                a.swallow = true;
+                if !down {
+                    self.order = None;
+                }
+            } else if down {
+                let shortcut = [CTRL, ALT, WIN].iter().any(|g| g.iter().any(|k| held(*k)));
+                self.other(key, typed, shortcut, &mut a);
+                if a.swallow && a.send.is_empty() {
+                    self.order = Some(key);
+                }
             }
             return a;
         }
@@ -119,7 +130,8 @@ impl Chord {
         a
     }
 
-    fn other(&mut self, key: u16, typed: bool, a: &mut Answer) {
+    /// `shortcut`: with Ctrl, Alt or Win, and so meant for another program.
+    fn other(&mut self, key: u16, typed: bool, shortcut: bool, a: &mut Answer) {
         match (self.mode, key) {
             (Mode::Hold, SPACE) => {
                 self.mode = Mode::Free;
@@ -128,6 +140,11 @@ impl Chord {
             (Mode::Hold | Mode::Free, ESC) => {
                 self.mode = if self.down.is_empty() { Mode::Idle } else { Mode::Rest };
                 (a.swallow, a.say) = (true, Some(Say::Cancel));
+            }
+            // any key ends it, and is not typed. Alt alone is the start of a shortcut, such as Alt+Tab
+            (Mode::Free, _) if !shortcut && !ALT.contains(&key) && !WIN.contains(&key) && !CTRL.contains(&key) => {
+                self.mode = if self.down.is_empty() { Mode::Idle } else { Mode::Rest };
+                (a.swallow, a.say) = (true, Some(Say::Finish));
             }
             (Mode::Hold, _) if typed => a.swallow = true, // a slip of the hand
             (Mode::Hold, _) => {
@@ -159,6 +176,7 @@ impl Chord {
         let talking = matches!(self.mode, Mode::Hold | Mode::Free);
         self.mode = Mode::Idle;
         self.down.clear();
+        self.order = None;
         talking
     }
 }
@@ -242,12 +260,35 @@ mod tests {
         p.key(C, true).key(W, true).key(SPACE, true).key(SPACE, false).key(W, false).key(C, false);
         assert_eq!(p.said, [Say::Start, Say::Free]);
         assert!(!p.saw.iter().any(|s| s.0 == SPACE));
-        p.key(A, true).key(A, false);
-        assert_eq!(p.said, [Say::Start, Say::Free, Say::Touched]);
         p.key(C, true).key(W, true).key(W, false).key(C, false);
-        assert_eq!(p.said, [Say::Start, Say::Free, Say::Touched, Say::Finish]);
+        assert_eq!(p.said, [Say::Start, Say::Free, Say::Finish]);
         p.key(C, true).key(W, true);
         assert_eq!(p.said.last(), Some(&Say::Start));
+    }
+
+    #[test]
+    fn any_key_ends_the_free_mode() {
+        for key in [SPACE, A, 0x0D] {
+            let mut p = Pc::new(CHOICES[0].2);
+            // Space held a moment too long is not the key that ends it
+            p.key(C, true).key(W, true).key(SPACE, true).key(SPACE, true).key(SPACE, true).key(SPACE, false).key(W, false).key(C, false);
+            assert_eq!(p.said, [Say::Start, Say::Free]);
+            p.key(key, true).key(key, true).key(key, true).key(key, false);
+            assert_eq!(p.said, [Say::Start, Say::Free, Say::Finish]);
+            assert!(!p.saw.iter().any(|s| s.0 == key), "and it is not typed");
+            p.key(key, true);
+            assert_eq!(p.saw.last(), Some(&(key, vec![])), "the next one is");
+        }
+        // shortcuts of other programs go on, and so does the dictation
+        const ALT_LEFT: u16 = 0xA4;
+        const TAB: u16 = 0x09;
+        let mut p = Pc::new(CHOICES[0].2);
+        p.key(C, true).key(W, true).key(SPACE, true).key(SPACE, false).key(W, false).key(C, false);
+        p.key(ALT_LEFT, true).key(TAB, true).key(TAB, false).key(ALT_LEFT, false).key(C, true).key(A, true).key(A, false).key(C, false);
+        assert!(p.saw.contains(&(TAB, vec![ALT_LEFT])) && p.saw.contains(&(A, vec![C])) && !p.said.contains(&Say::Finish));
+        p.key(ESC, true).key(ESC, true).key(ESC, false);
+        assert_eq!(p.said.last(), Some(&Say::Cancel));
+        assert!(!p.saw.iter().any(|s| s.0 == ESC));
     }
 
     #[test]
