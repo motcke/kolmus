@@ -1,6 +1,6 @@
 //! The whole program on a real Windows desktop: real keys, real windows, and recordings in place of the microphone.
 //!   CLIPS=folder cargo test --release --features tape --test live
-//! CLIPS holds the clips that test/clips.sh fetches. Leaves pictures of the screen in SHOTS, when it is set.
+//! CLIPS holds the clips that clips.sh fetches. Leaves pictures of the screen in SHOTS, when it is set.
 //! It takes over the keyboard for a few minutes.
 #![cfg(all(windows, feature = "tape"))]
 
@@ -147,10 +147,16 @@ impl Kolmus {
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(&home).unwrap();
         std::fs::write(home.join("settings.txt"), settings).unwrap();
+        std::fs::write(home.join("mics.txt"), "a=Microphone Array (Realtek(R) Audio)\nb=USB Headset\n").unwrap();
         // SAFETY: nothing else runs yet
         unsafe { std::env::set_var("KOLMUS_HOME", &home) };
         let program = Command::new(env!("CARGO_BIN_EXE_kolmus")).args(args).spawn().unwrap();
         Kolmus { home, program, seconds: 0.0 }
+    }
+    /// What the microphone with this id hears.
+    fn tape_of(&self, id: &str, clip: &str) {
+        let f = PathBuf::from(std::env::var("CLIPS").expect("CLIPS")).join(format!("{clip}.pcm"));
+        std::fs::write(self.home.join(format!("tape-{id}.txt")), f.to_str().unwrap()).unwrap();
     }
     fn tape(&mut self, clip: &str) {
         let f = PathBuf::from(std::env::var("CLIPS").expect("CLIPS")).join(format!("{clip}.pcm"));
@@ -417,9 +423,43 @@ fn live() {
     unsafe {
         SendMessageW(GetDlgItem(Some(s), 110).unwrap(), BM_CLICK, None, None); // Russian off
         SendMessageW(GetDlgItem(Some(s), 120).unwrap(), BM_CLICK, None, None); // English on
-        SendMessageW(s, WM_CLOSE, None, None);
     }
+
+    // choosing a microphone
+    let (list, heard) = unsafe { (GetDlgItem(Some(s), 210).unwrap(), GetDlgItem(Some(s), 212).unwrap()) };
+    k.tape("silence");
+    k.tape_of("b", "jfk");
+    unsafe {
+        SendMessageW(list, CB_SETCURSEL, Some(WPARAM(2)), None);
+        SendMessageW(s, WM_COMMAND, Some(WPARAM(210 | (CBN_SELCHANGE as usize) << 16)), Some(LPARAM(list.0 as isize)));
+    }
+    wait(3000);
+    shot("microphone-check");
+    println!("    {} | {}", text(list), text(heard));
+    check("the chosen microphone is listened to in the settings", text(list) == "USB Headset" && text(heard).contains("מקשיב ל-USB Headset"));
+    wait(9000);
+    println!("    {}", text(heard));
+    check("and heard", text(heard).contains("נשמע קול מ-USB Headset"));
+    unsafe { SendMessageW(s, WM_CLOSE, None, None) };
     front(edit);
+    clear();
+    k.tape_of("b", "hebrew_speech_kan-383");
+    let (_, t) = k.dictate("jfk", read);
+    println!("    {t}");
+    check("a dictation is from the chosen one", t.contains("אין חוק") && !t.contains("Americans"));
+    std::fs::write(k.home.join("mics.txt"), "a=Microphone Array (Realtek(R) Audio)\n").unwrap();
+    clear();
+    k.tape("jfk");
+    key(CTRL, true);
+    key(WIN, true);
+    wait(1500);
+    shot("microphone-gone");
+    k.follow(&read);
+    key(WIN, false);
+    key(CTRL, false);
+    let t = settle(&read);
+    println!("    {t}");
+    check("when it is not connected, from the system's", t.contains("fellow Americans"));
     clear();
     let (_, t) = k.dictate("hebrew_speech_kan-383", read);
     println!("    {t}");

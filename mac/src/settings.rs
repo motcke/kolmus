@@ -1,9 +1,10 @@
 //! The settings window, of the Mac's own controls. Every change is saved as it is made. What the user still has to allow
 //! is at its top, with a button to the right place.
 
-use crate::app::{launch, with};
+use crate::app::{every, launch, with};
 use crate::mic::{self, Access};
 use crate::{chord, keys, startup};
+use kolmus_core::mic::{Check, Device, choices};
 use kolmus_core::{lang, prefs};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -15,7 +16,7 @@ use std::cell::{Cell, RefCell};
 const WIDE: f64 = 720.0;
 const BAND: f64 = 84.0;
 const STEP: f64 = 92.0;
-const BODY: f64 = 444.0;
+const BODY: f64 = 458.0;
 
 // controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
 const LANGUAGE: isize = 100;
@@ -26,6 +27,8 @@ const COMMANDS: isize = 204;
 const HISTORY: isize = 205;
 const UPDATES: isize = 208;
 const LICENSES: isize = 209;
+const MICROPHONE: isize = 206;
+const CHECK: isize = 207;
 const ALLOW_KEYS: isize = 210;
 const ALLOW_MIC: isize = 211;
 
@@ -33,6 +36,13 @@ thread_local! {
     static WINDOW: RefCell<Option<(Retained<NSWindow>, Retained<Controls>)>> = const { RefCell::new(None) };
     /// What was missing when the window was last built.
     static MISSING: Cell<[bool; 3]> = const { Cell::new([false; 3]) };
+    /// The microphones in the list, after the system's; and all that the list says.
+    static MICROPHONES: RefCell<(Vec<Device>, Vec<String>)> = const { RefCell::new((Vec::new(), Vec::new())) };
+    static TICKING: Cell<bool> = const { Cell::new(false) };
+    static CHECKING: RefCell<Option<Check>> = const { RefCell::new(None) };
+    static LEVEL: Cell<f64> = const { Cell::new(0.0) };
+    /// Shows how loud it is, and what there is to tell.
+    static HEARD: RefCell<Option<(Retained<Meter>, Retained<NSTextField>)>> = const { RefCell::new(None) };
 }
 
 define_class!(
@@ -51,6 +61,26 @@ define_class!(
         fn draw(&self, _: NSRect) {
             NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 207.0 / 255.0, 0.2, 1.0).setFill();
             NSRectFill(rect([0.0, 0.0, WIDE, BAND]));
+        }
+    }
+);
+
+define_class!(
+    /// How loud the microphone is, from the right.
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "KolmusMeter"]
+    struct Meter;
+
+    impl Meter {
+        #[unsafe(method(drawRect:))]
+        fn draw(&self, _: NSRect) {
+            let NSSize { width: w, height: h } = self.bounds().size;
+            let loud = w * LEVEL.get().sqrt();
+            for (color, x, w) in [(NSColor::separatorColor(), 0.0, w), (NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 207.0 / 255.0, 0.2, 1.0), w - loud, loud)] {
+                color.setFill();
+                NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(rect([x, 0.0, w, h]), h / 2.0, h / 2.0).fill();
+            }
         }
     }
 );
@@ -126,9 +156,54 @@ pub fn open(mtm: MainThreadMarker) {
 
 /// Called once a second while the window is open: what the user allows elsewhere shows here.
 pub fn tick() {
-    if is_open() && missing() != MISSING.get() {
+    if !is_open() {
+        stop_check();
+        return;
+    }
+    // a microphone may have been connected since
+    let names = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref()).1;
+    if missing() != MISSING.get() || MICROPHONES.with_borrow(|m| m.1 != names) {
         refresh();
     }
+}
+
+/// Listens to the chosen microphone for a few seconds, and shows how loud it is.
+fn check() {
+    let chosen = with(|a| a.prefs.microphone.clone());
+    CHECKING.set(None); // first closes the last one
+    if CHECKING.replace(Some(Check::start(mic::SYSTEM, chosen))).is_none() && !TICKING.replace(true) {
+        every(0.05, || {
+            let on = tell();
+            TICKING.set(on);
+            on
+        });
+    }
+}
+
+/// A dictation needs the microphone.
+pub fn stop_check() {
+    CHECKING.set(None);
+}
+
+/// Shows what is heard. False when there will be no more.
+fn tell() -> bool {
+    let (level, note, over) = CHECKING.with_borrow_mut(|c| {
+        c.as_mut().map_or((0.0, String::new(), true), |c| {
+            c.tick();
+            (c.level, c.note.clone(), c.over)
+        })
+    });
+    if over {
+        CHECKING.set(None);
+    }
+    LEVEL.set(level as f64);
+    HEARD.with_borrow(|h| {
+        if let Some((meter, text)) = h {
+            text.setStringValue(&NSString::from_str(&note));
+            meter.setNeedsDisplay(true);
+        }
+    });
+    !over
 }
 
 /// Builds the controls anew, with what is so now.
@@ -172,6 +247,7 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         t.setBaseWritingDirection(NSWritingDirection::RightToLeft);
         t.setSelectable(false);
         place(&t, at);
+        t
     };
     let button = |s: &str, tag: isize, at: [f64; 4]| {
         let b = unsafe { NSButton::buttonWithTitle_target_action(&NSString::from_str(s), Some(target), Some(sel!(changed:)), mtm) };
@@ -213,6 +289,25 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         step("לאשר לקולמוס להשתמש במיקרופון", "הקול לא יוצא מהמחשב. אם ההודעה לא קופצת, מפעילים את המתג של Kolmus תחת פרטיות ואבטחה, מיקרופון.", Some(("לאישור המיקרופון", ALLOW_MIC)));
     }
 
+    let choose = |names: &[String], at: usize, tag: isize, place_at: [f64; 4]| {
+        let list = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), rect([0.0, 0.0, 100.0, 26.0]), false);
+        for n in names {
+            // through the menu: addItemWithTitle would drop another of the same name
+            let item = NSMenuItem::new(mtm);
+            item.setTitle(&NSString::from_str(n));
+            if let Some(m) = list.menu() {
+                m.addItem(&item);
+            }
+        }
+        list.selectItemAtIndex(at as isize);
+        list.setTag(tag);
+        unsafe {
+            list.setTarget(Some(target));
+            list.setAction(Some(sel!(changed:)));
+        }
+        place(&list, place_at);
+    };
+
     let (right, left, half) = (24.0, 384.0, 312.0);
     let mut y = top + 14.0;
     text("שפות", &bold, &ink, [right, y, half, 18.0]);
@@ -224,21 +319,21 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         button("▼", id + 2, [right + half - 48.0, y - 4.0, 48.0, 28.0]).setEnabled(i + 1 < order.len());
         y += 32.0;
     }
-    text(&means(), &plain, &gray, [right, y + 4.0, half, 120.0]);
+    text(&means(), &plain, &gray, [right, y + 4.0, half, 104.0]);
+    let y = top + BODY - 158.0;
+    text("מיקרופון", &bold, &ink, [right, y, half, 18.0]);
+    let (list, names, at) = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
+    choose(&names, at, MICROPHONE, [right, y + 22.0, half, 26.0]);
+    MICROPHONES.set((list, names));
+    button("בדיקה", CHECK, [right, y + 52.0, 84.0, 28.0]);
+    let meter: Retained<Meter> = unsafe { msg_send![Meter::alloc(mtm), initWithFrame: rect([0.0; 4])] };
+    place(&meter, [right + 96.0, y + 62.0, half - 100.0, 8.0]);
+    let heard = text("", &plain, &gray, [right, y + 84.0, half, 34.0]);
+    HEARD.set(Some((meter, heard)));
 
     let mut y = top + 14.0;
     text("קיצור", &bold, &ink, [left, y, half, 18.0]);
-    let choose = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), rect([0.0, 0.0, half, 26.0]), false);
-    for c in chord::CHOICES {
-        choose.addItemWithTitle(&NSString::from_str(c.1));
-    }
-    choose.selectItemAtIndex(shortcut as isize);
-    choose.setTag(SHORTCUT);
-    unsafe {
-        choose.setTarget(Some(target));
-        choose.setAction(Some(sel!(changed:)));
-    }
-    place(&choose, [left, y + 24.0, half, 26.0]);
+    choose(&chord::CHOICES.map(|c| c.1.to_string()), shortcut, SHORTCUT, [left, y + 24.0, half, 26.0]);
     y += 62.0;
     for (s, tag, on) in checks {
         check(s, tag, on, [left, y, half, 22.0]);
@@ -301,6 +396,16 @@ fn changed(sender: &NSControl) {
             a.prefs.shortcut = i.min(chord::CHOICES.len() - 1);
             a.settings_changed();
         }),
+        MICROPHONE => {
+            let i = sender.downcast_ref::<NSPopUpButton>().map_or(0, |p| p.indexOfSelectedItem()).max(0) as usize;
+            let chosen = MICROPHONES.with_borrow(|m| i.checked_sub(1).and_then(|i| m.0.get(i).cloned()));
+            with(|a| {
+                a.prefs.microphone = chosen;
+                a.prefs.save();
+            });
+            check();
+        }
+        CHECK => check(),
         STARTUP => startup::set(on),
         UPDATES => with(|a| {
             a.prefs.updates = Some(on);

@@ -1,18 +1,68 @@
-//! The microphone that the Mac is set to.
+//! The microphones, as the Mac has them.
 
 use block2::RcBlock;
-use kolmus_core::mic::{FRAME, Source};
+use kolmus_core::mic::{Device, FRAME, Source, System};
 use kolmus_core::speech::RATE;
 use objc2::runtime::Bool;
 use objc2_audio_toolbox::*;
 use objc2_av_foundation::{AVAuthorizationStatus, AVCaptureDevice, AVMediaTypeAudio};
+use objc2_core_audio::*;
 use objc2_core_audio_types::*;
+use objc2_core_foundation::{CFRetained, CFString};
 use std::ffi::c_void;
 use std::ptr::{NonNull, null, null_mut};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 const BUFFERS: usize = 6;
+
+#[cfg(not(feature = "tape"))]
+pub const SYSTEM: System = REAL;
+#[cfg(feature = "tape")]
+pub const SYSTEM: System = kolmus_core::mic::tape::SYSTEM;
+#[cfg_attr(feature = "tape", allow(dead_code))]
+const REAL: System = System { list, default, open };
+
+const EVERYWHERE: u32 = kAudioObjectPropertyScopeGlobal;
+
+/// So many of what this is made of, or fewer.
+fn get<T: Clone>(object: AudioObjectID, what: u32, scope: u32, empty: T) -> Vec<T> {
+    let mut address = AudioObjectPropertyAddress { mSelector: what, mScope: scope, mElement: kAudioObjectPropertyElementMain };
+    let (address, mut bytes) = (NonNull::from(&mut address), 0u32);
+    unsafe {
+        if AudioObjectGetPropertyDataSize(object, address, 0, null(), NonNull::from(&mut bytes)) != 0 {
+            return Vec::new();
+        }
+        let mut v = vec![empty; bytes as usize / size_of::<T>()];
+        if v.is_empty() || AudioObjectGetPropertyData(object, address, 0, null(), NonNull::from(&mut bytes), NonNull::new_unchecked(v.as_mut_ptr()).cast()) != 0 {
+            return Vec::new();
+        }
+        v.truncate(bytes as usize / size_of::<T>());
+        v
+    }
+}
+
+fn text(object: AudioObjectID, what: u32) -> Option<String> {
+    let p = get(object, what, EVERYWHERE, null_mut::<CFString>()).pop().and_then(NonNull::new)?;
+    // SAFETY: what CoreAudio gives here is ours to release
+    Some(unsafe { CFRetained::from_raw(p) }.to_string())
+}
+
+fn device(d: AudioObjectID) -> Option<Device> {
+    Some(Device { id: text(d, kAudioDevicePropertyDeviceUID)?, name: text(d, kAudioObjectPropertyName)? })
+}
+
+fn list() -> Vec<Device> {
+    let hears = |d: &AudioObjectID| !get(*d, kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput, 0u32).is_empty();
+    let hidden = |d: &AudioObjectID| get(*d, kAudioDevicePropertyIsHidden, EVERYWHERE, 0u32).pop().is_some_and(|h| h != 0);
+    let all = get(kAudioObjectSystemObject as u32, kAudioHardwarePropertyDevices, EVERYWHERE, 0u32);
+    // while recording there is one more, that macOS makes for this program
+    all.into_iter().filter(|d| hears(d) && !hidden(d)).filter_map(device).filter(|d| !d.id.starts_with("CADefaultDeviceAggregate")).collect()
+}
+
+fn default() -> Option<Device> {
+    get(kAudioObjectSystemObject as u32, kAudioHardwarePropertyDefaultInputDevice, EVERYWHERE, 0u32).pop().filter(|d| *d != 0).and_then(device)
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Access {
@@ -59,7 +109,7 @@ unsafe extern "C-unwind" fn arrived(tell: *mut c_void, queue: AudioQueueRef, buf
     }
 }
 
-pub fn open() -> Result<Box<dyn Source>, String> {
+fn open(id: Option<&str>) -> Result<Box<dyn Source>, String> {
     match access() {
         Access::Yes => {}
         Access::No => return Err("אין לקולמוס גישה למיקרופון. פותחים אותה בהגדרות המערכת, תחת פרטיות ואבטחה, מיקרופון.".into()),
@@ -84,6 +134,11 @@ pub fn open() -> Result<Box<dyn Source>, String> {
     let mut q = Queue { queue: null_mut(), heard, tell: Box::into_raw(Box::new(tell)) };
     unsafe {
         check(AudioQueueNewInput(NonNull::from(&mut format), Some(arrived), q.tell.cast(), None, None, 0, NonNull::from(&mut q.queue)))?;
+        if let Some(i) = id {
+            let uid = CFString::from_str(i);
+            let p: *const CFString = &*uid;
+            check(AudioQueueSetProperty(q.queue, kAudioQueueProperty_CurrentDevice, NonNull::from(&p).cast(), size_of_val(&p) as u32))?;
+        }
         for _ in 0..BUFFERS {
             let mut b: AudioQueueBufferRef = null_mut();
             check(AudioQueueAllocateBuffer(q.queue, FRAME as u32 * 2, NonNull::from(&mut b)))?;
@@ -109,5 +164,29 @@ impl Drop for Queue {
             }
             drop(Box::from_raw(self.tell));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What there is depends on the computer, so this mostly tells.
+    #[test]
+    fn microphones() {
+        println!("microphones: {:?}, the system's: {:?}", list(), default());
+        assert!(default().is_none_or(|d| list().contains(&d)));
+        for d in list() {
+            assert!(!d.name.is_empty() && !d.id.is_empty(), "{d:?}");
+            if allowed() {
+                let r = open(Some(&d.id)).and_then(|mut m| m.read()).map(|p| p.len());
+                println!("  {}: {r:?}", d.name);
+            }
+        }
+    }
+
+    /// Whether what runs the test may use the microphone. Never asks.
+    fn allowed() -> bool {
+        unsafe { AVMediaTypeAudio.is_some_and(|a| AVCaptureDevice::authorizationStatusForMediaType(a) == AVAuthorizationStatus::Authorized) }
     }
 }

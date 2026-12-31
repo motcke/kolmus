@@ -2,6 +2,7 @@
 //! ~/Library/Application Support/Kolmus on a Mac.
 
 use crate::lang;
+use crate::mic::Device;
 use std::fs;
 use std::path::PathBuf;
 
@@ -17,6 +18,8 @@ pub struct Prefs {
     /// Which of the shortcuts that the app offers, and their names in the file.
     pub shortcut: usize,
     shortcuts: &'static [&'static str],
+    /// None: the one that the system is set to.
+    pub microphone: Option<Device>,
     pub fillers: bool,
     pub commands: bool,
     pub history: bool,
@@ -64,6 +67,7 @@ impl Prefs {
             choice: get("choice").unwrap_or_default(),
             shortcut: shortcuts.iter().position(|s| *s == name).unwrap_or(0),
             shortcuts,
+            microphone: get("microphone").filter(|m| !m.is_empty()).map(|id| Device { id, name: get("microphone_name").unwrap_or_default() }),
             fillers: yes("fillers"),
             commands: yes("commands"),
             history: yes("history"),
@@ -91,6 +95,9 @@ impl Prefs {
             ("count", self.count.to_string()),
             ("first_ones", self.first_ones.to_string()),
         ];
+        if let Some(m) = &self.microphone {
+            s.extend([("microphone", m.id.clone()), ("microphone_name", m.name.clone())]);
+        }
         if let Some(on) = self.updates {
             s.extend([("updates", yes(on).into()), ("looked", self.looked.to_string()), ("newest", self.newest.clone())]);
         }
@@ -170,12 +177,15 @@ mod tests {
         assert!(p.updates.is_none() && { p.save(); load().updates.is_none() }, "not asked is not no");
         p.updates = Some(true);
         p.newest = "2.0".into();
+        assert!(load().microphone.is_none());
+        p.microphone = Some(Device { id: r"{0.0.1.00000000}.{a=b}".into(), name: "Headset (USB = 2)".into() });
         p.dictionary = "כרישים\nא = ב".into();
         p.remember("שורה\nועוד", false);
         p.save();
         p.save_dictionary();
         let mut q = load();
         assert_eq!((q.count, q.first_ones), (0, 1));
+        assert_eq!(q.microphone, p.microphone);
         assert!(q.updates == Some(true) && q.newest == "2.0");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
