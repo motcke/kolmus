@@ -55,7 +55,7 @@ final class Prefs {
     void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
 
     /** How solid the waiting bubble is, 20 to 100. */
-    int solid() { return p.getInt("solid", 55); }
+    int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
     /** The bubble's place: which edge, and how far above the keyboard (in dp). */

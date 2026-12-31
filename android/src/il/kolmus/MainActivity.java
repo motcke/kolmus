@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
         head("לנסות כאן");
         EditText tryIt = field("לחץ כאן, וכשהמקלדת נפתחת לחץ על הבועה ודבר", "", 3);
         page.addView(tryIt);
-        page.addView(note("לחיצה קצרה: מדברים חופשי, והמילים מופיעות תוך כדי. לחיצה נוספת באותו מקום מכניסה את הטקסט. איקס מבטל.\nלחיצה ארוכה: מדברים כל עוד האצבע על הבועה.\nגרירה: מזיזה את הבועה.\nהכפתור הקטן: מחליף שפה, לפי מה שסומן למטה."));
+        page.addView(note("לחיצה קצרה: מדברים חופשי, והמילים מופיעות תוך כדי. לחיצה נוספת באותו מקום מכניסה את הטקסט. איקס מבטל.\nלחיצה ארוכה: מדברים כל עוד האצבע על הבועה.\nגרירה: מזיזה את הבועה.\nהתווית הקטנה שעל הבועה: מחליפה שפה, לפי מה שסומן למטה."));
 
         head("מילון אישי");
         final EditText words = field("כרישים\nגיטהאב = GitHub", prefs.dictionary(), 4);
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         languages();
 
         head("הגדרות");
-        TextView see = text("שקיפות הבועה בהמתנה", 17, ink);
+        final TextView see = text(seeThrough(100 - prefs.solid()), 17, ink);
         see.setPadding(0, 0, 0, px(4));
         page.addView(see);
         SeekBar bar = new SeekBar(this);
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
         bar.setMinimumHeight(px(48));
         bar.setContentDescription("שקיפות הבועה בהמתנה");
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar b, int v, boolean user) { if (user) prefs.solid(100 - v); }
+            @Override public void onProgressChanged(SeekBar b, int v, boolean user) { see.setText(seeThrough(v)); if (user) prefs.solid(100 - v); }
             @Override public void onStartTrackingTouch(SeekBar b) {}
             @Override public void onStopTrackingTouch(SeekBar b) { if (BubbleService.running != null) BubbleService.running.settings(); }
         });
@@ -261,13 +261,15 @@ public class MainActivity extends Activity {
         List<String> circle = prefs.circle();
         String means;
         if (circle.size() > 1) {
-            StringBuilder b = new StringBuilder("הכפתור שליד הבועה עובר במעגל:\n");
+            StringBuilder b = new StringBuilder("התווית שעל הבועה עוברת במעגל:\n");
             for (int i = 0; i < circle.size(); i++) b.append(i > 0 ? "\n" : "").append(i + 1).append(". ").append(i == 0 ? "ביחד: " : "רק ").append(names(circle.get(i)));
             means = b.toString();
         } else if (circle.get(0).contains(",")) means = "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.";
-        else means = "רק " + names(circle.get(0)) + ". אין כפתור שפה ליד הבועה.";
+        else means = "רק " + names(circle.get(0)) + ". אין תווית שפה על הבועה.";
         languages.addView(note(means));
     }
+
+    private static String seeThrough(int percent) { return "שקיפות הבועה בהמתנה: " + percent + "%"; }
 
     private static String names(String choice) {
         StringBuilder b = new StringBuilder();

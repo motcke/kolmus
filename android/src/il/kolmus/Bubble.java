@@ -29,12 +29,14 @@ import android.widget.Toast;
 /**
  * The bubble above the keyboard. Tap: speak freely, tap again (the same spot) to insert, or X to drop. Hold: speak
  * while holding, let go to insert. Drag: move it. The words show above it as they are heard. The small
- * button beside it goes around the languages: all of them together, then each one alone.
+ * label on its shoulder goes around the languages: all of them together, then each one alone.
  */
 final class Bubble implements Engine.Listener {
     private static final int INK = 0xFF1D1A13, SUN = 0xFFFFCF33, RED = 0xFFFF5A4D, WHITE = 0xFFFFFFFF;
     private static final int IDLE = 0, PRESSED = 1, HOLD = 2, FREE = 3, BUSY = 4;
-    private static final int SIZE = 54, LONG = 210, HELD = 150, CHIP = 58, CHIP_HIGH = 34, GAP = 6, EDGE = 8, HOLD_MS = 280;
+    private static final int SIZE = 54, LONG = 210, HELD = 150, GAP = 6, EDGE = 8, HOLD_MS = 280;
+    // the language label: it sits on the bubble and adds nothing to its width, so it hides no more of the text beside it
+    private static final int LABEL = 20, RISE = 15, REACH = 23;   // its height, how far it stands above, and the touch area from the top
 
     private final BubbleService service;
     private final Prefs prefs;
@@ -262,16 +264,16 @@ final class Bubble implements Engine.Listener {
         }
 
         private boolean chip() { return state <= PRESSED && prefs.circle().size() > 1; }
-        private float w() { return state == FREE ? LONG : state == HOLD ? HELD : chip() ? SIZE + GAP + CHIP : SIZE; }
+        private float w() { return state == FREE ? LONG : state == HOLD ? HELD : SIZE; }
 
-        @Override protected void onMeasure(int a, int b) { setMeasuredDimension(px(w()), px(SIZE)); }
+        @Override protected void onMeasure(int a, int b) { setMeasuredDimension(px(w()), px(chip() ? SIZE + RISE : SIZE)); }
 
         /** The middle of the round button at the screen's edge: the bubble, and "insert" while speaking. */
         private float mainX() { return prefs.right() ? getWidth() - px(SIZE / 2f) : px(SIZE / 2f); }
         private float farX(float size) { return prefs.right() ? px(size / 2) : getWidth() - px(size / 2); }
 
         @Override protected void onDraw(Canvas c) {
-            float cy = getHeight() / 2f, mx = mainX(), half = px(SIZE) / 2f;
+            float half = px(SIZE) / 2f, cy = getHeight() - half, mx = mainX();
             if (state == FREE || state == HOLD) {
                 fill.setColor(INK);
                 r.set(0, 0, getWidth(), getHeight());
@@ -302,12 +304,18 @@ final class Bubble implements Engine.Listener {
             }
             mic(c, mx, cy, SUN);
             if (chip()) {
-                float x = farX(CHIP);
-                fill.setColor(0xE61D1A13);
-                r.set(x - px(CHIP) / 2f, cy - px(CHIP_HIGH) / 2f, x + px(CHIP) / 2f, cy + px(CHIP_HIGH) / 2f);
-                c.drawRoundRect(r, px(CHIP_HIGH) / 2f, px(CHIP_HIGH) / 2f, fill);
-                fill.setColor(WHITE); fill.setTextSize(px(13)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
-                c.drawText(Lang.brief(prefs.choice()), x, cy + px(4.5f), fill);
+                // on the shoulder at the screen's edge, away from the text
+                String name = Lang.brief(prefs.choice());
+                fill.setTextSize(px(11)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
+                float wide = Math.min(getWidth(), Math.max(px(26), fill.measureText(name) + px(12)));
+                if (prefs.right()) r.set(getWidth() - wide, 0, getWidth(), px(LABEL)); else r.set(0, 0, wide, px(LABEL));
+                fill.setColor(INK);
+                c.drawRoundRect(r, px(LABEL) / 2f, px(LABEL) / 2f, fill);
+                r.inset(px(1.5f), px(1.5f));
+                fill.setColor(SUN);
+                c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill);
+                fill.setColor(INK);
+                c.drawText(name, r.centerX(), r.centerY() + px(4), fill);
             }
         }
 
@@ -334,7 +342,7 @@ final class Bubble implements Engine.Listener {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getRawX(); downY = e.getRawY(); startX = at.x; startY = at.y; dragging = false;
-                    onMain = Math.abs(e.getX() - mainX()) <= px(SIZE) / 2f + px(2);
+                    onMain = Math.abs(e.getX() - mainX()) <= px(SIZE) / 2f + px(2) && !(chip() && e.getY() < px(REACH));
                     if (state == IDLE && onMain && begin()) {
                         // listening starts with the touch, so the first word is not cut
                         state = PRESSED;
