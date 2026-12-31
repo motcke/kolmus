@@ -1,12 +1,9 @@
 #!/bin/bash
 # Runs the text rules on this computer (needs: apt install libandroid-json-java), and with CLIPS also the recording
 # engine, with recordings in place of the microphone (needs what build.sh needs, and a cargo for this computer).
-# CLIPS: a folder with saspeech-375.pcm, hebrew_speech_kan-383.pcm, ivrit_ai_eval_whatsapp-7.pcm (from
-# github.com/ofirkris/hebrew-asr-bench, site/samples), jfk.pcm (github.com/openai/whisper, tests/jfk.flac) ru.pcm
-# (github.com/mozilla/DeepSpeech, data/smoke_test/russian_sample_data), and joined: mix1.pcm (kan-383, jfk, saspeech-375),
-# rujfk.pcm (ru, jfk), mix3.pcm (saspeech-375, ru, jfk and any Hebrew clip), all 16 kHz mono s16le: ffmpeg -i x -ac 1 -ar 16000 -f s16le x.pcm
+# CLIPS: a folder that ../clips.sh filled.
 set -euo pipefail
-cd "$(dirname "$0")/.."; TINYASR=${TINYASR:-$PWD/../tinyasr}; H=build/host; mkdir -p $H/classes
+cd "$(dirname "$0")/.."; TINYASR=${TINYASR:-$PWD/../engine}; H=build/host; mkdir -p $H/classes
 JSON=$(dpkg -L libandroid-json-java | grep jar$ | head -1)
 javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') src/il/kolmus/{Native,Text,Lang,Speech,Engine}.java test/*.java
 java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" il.kolmus.TextTest

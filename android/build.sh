@@ -5,21 +5,11 @@
 # then:
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
-# signed with the same one. TINYASR (optional): a checkout of the engine; without it, it is fetched next to this folder
-# (only the models in the app, about 75 MB).
+# signed with the same one. TINYASR (optional): a checkout of the engine, patched; without it, ../engine.sh fetches it.
 set -euo pipefail
 cd "$(dirname "$0")"; : "${KEYSTORE:?}" "${KEYPASS:?}"; export JAVA_TOOL_OPTIONS=
-COMMIT=c2e03f26442ab2e4b9e14c3919a85eede2f86d84
-TINYASR=${TINYASR:-$PWD/../tinyasr}
-if [ ! -d "$TINYASR" ]; then
-  git init -q "$TINYASR"
-  git -C "$TINYASR" remote add origin https://github.com/dkaraush/tinyasr
-  git -C "$TINYASR" sparse-checkout set --no-cone '/*' '!/models/*' /models/he.tzf.gz /models/en-ru-uk.tzf.gz /models/silero_vad.onnx.gz /models/tinylid.bin.gz
-  git -C "$TINYASR" fetch -q --depth 1 --filter=blob:none origin $COMMIT
-  git -C "$TINYASR" checkout -q FETCH_HEAD
-fi
-P=$PWD/patches/hebrew-only.patch   # applied once
-if git -C "$TINYASR" apply --check "$P" 2>/dev/null; then git -C "$TINYASR" apply "$P"; else git -C "$TINYASR" apply --check -R "$P"; fi
+TINYASR=${TINYASR:-$PWD/../engine}
+[ "$TINYASR" != "$PWD/../engine" ] || ../engine.sh
 T=aarch64-linux-android; B=$PWD/build; mkdir -p "$B/native"; export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$B/cargo}
 (cd "$TINYASR" && RUSTC=/usr/bin/rustc-1.97 RUSTC_BOOTSTRAP=1 cargo-1.97 build -q --release --features c-api --target $T -Zbuild-std=std,panic_abort)
 JNI=$(dirname "$(find -L /usr/lib/jvm -name jni.h | head -1)")

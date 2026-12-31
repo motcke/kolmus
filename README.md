@@ -1,50 +1,22 @@
 # קולמוס
 
-בועת הכתבה לאנדרואיד 11 ומעלה (arm64). הבועה מופיעה מעל המקלדת בכל אפליקציה: לוחצים, מדברים בעברית, באנגלית או בשתיהן יחד, רואים את הטקסט תוך כדי, והוא נכנס לשדה. התמלול כולו בטלפון, ואין לאפליקציה הרשאת אינטרנט.
+הכתבה בעברית, באנגלית או בשתיהן יחד, שכולה נעשית במכשיר: הקול לא יוצא ממנו, ואין מכסה. גם רוסית ואוקראינית.
 
-המנוע והמודלים: [TinyASR](https://github.com/dkaraush/tinyasr) של טלגרם (Apache 2.0) ו-[Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+| | איך מכתיבים | הורדה |
+|---|---|---|
+| [אנדרואיד](android/README.md) | לוחצים על הבועה שמעל המקלדת ומדברים | [Kolmus.apk](https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk) |
+| [Windows](windows/README.md) | מחזיקים Ctrl+Win ומדברים | [Kolmus.exe](https://github.com/motcke/kolmus/releases?q=windows&expanded=true) |
 
-## מה איפה
+כל עוד הריפו פרטי, צריך להיות מחוברים ל-GitHub כדי להוריד.
+
+## מה משותף
 
 | קובץ | תפקיד |
 |---|---|
-| `src/il/kolmus/BubbleService.java` | שירות הנגישות: מזהה שמקלדת פתוחה |
-| `src/il/kolmus/Bubble.java` | הבועה, המגע והטקסט החי |
-| `src/il/kolmus/Target.java` | הכנסת הטקסט לשדה הפעיל. עד אנדרואיד 12: שינוי תוכן השדה או הדבקה |
-| `src/il/kolmus/Ime.java` | הקלדה כמו מקלדת, מאנדרואיד 13 |
-| `src/il/kolmus/Engine.java` | הקלטה וזיהוי, כל אחד בתהליכון שלו |
-| `src/il/kolmus/Text.java` | ניקוי הטקסט, המילון ו"שורה חדשה" |
-| `src/il/kolmus/Speech.java` | הכתבה אחת: קול פנימה, טקסט החוצה, ומעבר בין שפות לפי משפט |
-| `src/il/kolmus/Lang.java` | השפות, המעגל, ולאיזה מודל כל שפה שייכת |
-| `src/il/kolmus/MainActivity.java` | מסך ההגדרות והוראות ההרשאות |
-| `jni/kolmus.c` | הגשר בין Java למנוע |
+| `engine.sh` | מביא את המנוע והמודלים לתיקייה `engine`, ומחיל את התוספת שלנו |
 | `patches/hebrew-only.patch` | תוספת למנוע: מצב "עברית בלבד" |
-| `stubs/`, `flags.py` | השלמות לכלי הבנייה של Ubuntu, שמכירים רק גרסאות אנדרואיד ישנות יותר |
+| `clips.sh` | מביא את ההקלטות לבדיקות |
 
-## התקנה ושחרור גרסה
+הכללים של השפות, הניקוי והמילון כתובים פעמיים, ב-Java וב-Rust. שינוי באחד צריך לעשות גם בשני: `Lang`, `Text`, `Speech`.
 
-קובץ ההתקנה האחרון: [Kolmus.apk](https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk). כל עוד הריפו פרטי, צריך להיות מחוברים ל-GitHub בדפדפן.
-
-גרסה חדשה: מעלים את `versionCode` ואת `versionName` ב-`AndroidManifest.xml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/release.yml` בונה, בודק, חותם ומפרסם Release. טקסט ה-commit הופך לתיאור הגרסה. דחיפה בלי מספר גרסה חדש רק נבנית ונבדקת.
-
-החתימה דורשת שני secrets בריפו: `KEYSTORE_B64` (קובץ המפתח ב-base64) ו-`KEYSTORE_PASSWORD`.
-
-## בנייה מקומית
-
-באובונטו 24.04 או ב-WSL, בלי Android SDK. הפקודות בראש `build.sh`:
-
-```bash
-KEYSTORE=/path/to/kolmus-release.p12 KEYPASS='...' ./build.sh
-adb install -r build/Kolmus.apk
-```
-
-**מפתח החתימה לא נמצא כאן בכוונה.** אנדרואיד מתקין עדכון מעל האפליקציה רק אם נחתם באותו מפתח.
-
-בדיקות על המחשב, עם הקלטות במקום מיקרופון: `test/run.sh`.
-
-## דברים שכדאי לדעת
-
-- המודל העברי כותב גם אנגלית, באותו משפט. לכן עברית ואנגלית ביחד הן מודל אחד, בלי זיהוי שפה.
-- כשנבחרו גם רוסית או אוקראינית, `tinylid` מזהה את השפה לכל משפט, והמשפט נכתב מחדש אם התבררה שפה אחרת. מעבר באמצע משפט לא מזוהה.
-- משקל המילון (`2.5f` ב-`jni/kolmus.c`) נבחר בניסוי. ברירת המחדל של המנוע, 1.3, לא השפיעה על מילים בעברית, ומ-8 ומעלה הוא חוזר על מילים שלא נאמרו. המנוע מתחשב בעד 32 מילים.
-- Play Protect חוסם התקנה ממנהל קבצים בגלל שירות הנגישות. ב-`adb install` ההתקנה אמורה לעבור כשהוא פעיל.
+המנוע והמודלים: [TinyASR](https://github.com/dkaraush/tinyasr) של טלגרם (Apache 2.0) ו-[Silero VAD](https://github.com/snakers4/silero-vad) (MIT).

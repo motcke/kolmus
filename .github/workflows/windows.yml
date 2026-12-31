@@ -1,0 +1,71 @@
+# Every change to the Windows app is built and tested on a real Windows desktop. When the version in windows/Cargo.toml
+# has no release yet, Kolmus.exe is published as release windows-v<version>.
+name: windows
+on:
+  push:
+    branches: [master]
+    paths: [windows/**, patches/**, engine.sh, clips.sh, .github/workflows/windows.yml]
+  workflow_dispatch:
+concurrency: windows
+permissions:
+  contents: write
+jobs:
+  clips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: clips
+          key: clips-${{ hashFiles('clips.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && ./clips.sh clips
+      - uses: actions/upload-artifact@v4
+        with: {name: clips, path: clips, retention-days: 1}
+  exe:
+    needs: clips
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {name: clips, path: clips}
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            windows/target
+          key: windows-${{ hashFiles('windows/Cargo.lock', 'engine.sh', 'patches/**') }}
+      - run: ./engine.sh
+      - name: Test
+        working-directory: windows
+        run: |
+          mkdir -p shots
+          CLIPS=$(cygpath -m "$PWD/../clips") SHOTS=$(cygpath -m "$PWD/shots") cargo test --release --features tape -- --nocapture
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: screenshots, path: windows/shots, retention-days: 7, if-no-files-found: ignore}
+      - name: Build
+        working-directory: windows
+        run: cargo build --release && mv target/release/kolmus.exe Kolmus.exe && ls -l Kolmus.exe
+      - name: Release
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=windows-v$(sed -n 's/^version = "\(.*\)"/\1/p' windows/Cargo.toml | head -1)
+          if gh release view "$V" > /dev/null 2>&1; then
+            echo "::notice::Built and tested. $V is already released; raise the version in windows/Cargo.toml to release again."
+            exit 0
+          fi
+          # what is new: the message of the commit that raised the version
+          git log -1 --format=%B -- windows/Cargo.toml > notes.md
+          # "latest" stays with the Android app: its download link relies on it
+          gh release create "$V" windows/Kolmus.exe --latest=false --target "$GITHUB_SHA" --title "קולמוס ל-Windows ${V#windows-v}" --notes-file notes.md

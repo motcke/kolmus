@@ -1,6 +1,7 @@
 build/
+target/
 keys/
 *.p12
 *.keystore
 *.apk
-engine/
+/engine
