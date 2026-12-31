@@ -1,0 +1,227 @@
+package il.kolmus;
+
+import android.content.Context;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.util.Log;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadFactory;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Microphone to text. One thread records, so nothing is lost while the model loads; one thread recognizes. The text
+ * comes while you speak and corrects itself until a sentence ends, so only the last one is left to do when you stop.
+ */
+final class Engine {
+    /** Called on the main thread. After cancel() nothing more is called. */
+    interface Listener {
+        void level(float loudness);
+        /** The text so far; its last `fresh` characters are the newest guesses. */
+        void heard(String soFar, int fresh);
+        void done(String text, boolean mute);
+        void failed(String why);
+    }
+
+    private static final String TAG = "Kolmus";
+    private static final int RATE = 16000, FRAME = 800, LIMIT = RATE * 60 * 15;
+    private static final int MODELS_VERSION = 1;  // raise when the files in assets change
+    private static final long KEEP_LOADED = 10 * 60 * 1000;
+
+    private final Context context;
+    private final Prefs prefs;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService asr = Executors.newSingleThreadExecutor(new ThreadFactory() {
+        @Override public Thread newThread(final Runnable r) {
+            return new Thread(new Runnable() {
+                @Override public void run() { Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY); r.run(); }
+            }, "recognize");
+        }
+    });
+    // recognition thread only
+    private long model;
+    private String loaded;
+    private Take active;   // the one whose native take is open: the model must outlive it
+
+    private final Runnable unload = new Runnable() {
+        @Override public void run() {
+            later(new Runnable() { @Override public void run() { if (active == null) drop(); } });
+        }
+    };
+
+    /** On the recognition thread; nothing once the service has stopped. */
+    private void later(Runnable r) {
+        try { asr.execute(r); } catch (RejectedExecutionException e) { Log.i(TAG, "stopped"); }
+    }
+
+    Engine(Context c, Prefs p) { context = c; prefs = p; }
+
+    /** One dictation. */
+    final class Take {
+        private final String lang, words;
+        private final Listener listener;
+        private volatile boolean stop, cancelled;
+        private long take;          // recognition thread only
+        private boolean broken;     // recognition thread only
+        private final Text.Live text = new Text.Live();
+
+        private Take(String lang, String words, Listener l) { this.lang = lang; this.words = words; listener = l; }
+
+        void finish() { stop = true; }
+        void cancel() { cancelled = true; stop = true; }
+
+        private void fail(final String why, Throwable e) {
+            Log.w(TAG, why, e);
+            stop = true;
+            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.failed(why); } } });
+        }
+
+        private void record() {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
+            AudioRecord mic = null;
+            int total = 0, peak = 0;
+            try {
+                int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
+                if (mic.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("state " + mic.getState());
+                mic.startRecording();
+                if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("busy");
+                boolean last = false;
+                while (!cancelled && total < LIMIT) {
+                    if (stop) { if (last) break; last = true; }   // one more frame, for the end of the last word
+                    final short[] pcm = new short[FRAME];
+                    final int n = mic.read(pcm, 0, FRAME);
+                    if (n <= 0) throw new IllegalStateException("read " + n);
+                    total += n;
+                    double sum = 0;
+                    for (int i = 0; i < n; i++) { sum += pcm[i] * (double) pcm[i]; peak = Math.max(peak, Math.abs(pcm[i])); }
+                    final float loud = (float) Math.min(1, Math.sqrt(sum / n) / 3500);
+                    main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.level(loud); } });
+                    later(new Runnable() { @Override public void run() { push(pcm, n); } });
+                }
+            } catch (RuntimeException e) {
+                fail("אין גישה למיקרופון. אולי אפליקציה אחרת משתמשת בו.", e);
+            } finally {
+                if (mic != null) mic.release();
+            }
+            final boolean mute = peak == 0;
+            later(new Runnable() { @Override public void run() { end(mute); } });
+        }
+
+        // ---- recognition thread ----
+
+        private void open() {
+            if (cancelled) return;
+            try {
+                load(lang);
+                byte[] c = words.isEmpty() ? null : (words + "\0").getBytes(StandardCharsets.UTF_8);
+                if (active != null) active.close();
+                take = Native.open(model, Lang.code(lang), c);
+                active = this;
+            } catch (Exception e) { broken = true; fail("טעינת המודל נכשלה: " + e.getMessage(), e);
+            } catch (LinkageError e) { broken = true; fail("המנוע לא נטען בטלפון הזה: " + e.getMessage(), e); }
+        }
+
+        private void push(short[] pcm, int n) {
+            if (cancelled || broken || take == 0) return;
+            try { hear(Native.push(take, pcm, n)); }
+            catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
+        }
+
+        private void hear(byte[] events) throws org.json.JSONException {
+            if (events == null || !text.accept(new String(events, StandardCharsets.UTF_8))) return;
+            final String s = text.all();
+            final int fresh = text.fresh();
+            main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.heard(s, fresh); } });
+        }
+
+        private void close() {
+            if (take != 0) Native.close(take);
+            take = 0;
+            if (active == this) active = null;
+        }
+
+        private void end(final boolean mute) {
+            if (take != 0) {
+                try { if (!cancelled && !broken) hear(Native.finish(take)); }
+                catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
+                close();
+            }
+            main.removeCallbacks(unload);
+            main.postDelayed(unload, KEEP_LOADED);
+            if (broken) return;
+            final String s = text.all();
+            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.done(s, mute); } } });
+        }
+    }
+
+    Take start(String lang, String words, Listener l) {
+        main.removeCallbacks(unload);
+        main.postDelayed(unload, KEEP_LOADED);
+        final Take t = new Take(lang, words, l);
+        later(new Runnable() { @Override public void run() { t.open(); } });
+        new Thread(new Runnable() { @Override public void run() { t.record(); } }, "microphone").start();
+        return t;
+    }
+
+    /** Loads ahead of the first dictation. */
+    void warm(final String lang) {
+        main.removeCallbacks(unload);
+        main.postDelayed(unload, KEEP_LOADED);
+        later(new Runnable() {
+            @Override public void run() {
+                if (active != null) return;
+                try { load(lang); } catch (Exception e) { Log.w(TAG, "warm", e); } catch (LinkageError e) { Log.w(TAG, "warm", e); }
+            }
+        });
+    }
+
+    void destroy() {
+        main.removeCallbacks(unload);
+        later(new Runnable() { @Override public void run() { drop(); } });
+        asr.shutdown();
+    }
+
+    private void drop() {
+        if (active != null) active.close();
+        if (model != 0) Native.unload(model);
+        model = 0; loaded = null;
+    }
+
+    private void load(String lang) throws IOException {
+        String pack = Lang.pack(lang);
+        if (model != 0 && pack.equals(loaded)) return;
+        drop();
+        if (prefs.unpacked() != MODELS_VERSION) {
+            for (String f : new String[] {"he", "en", "vad"}) unpack(f);
+            prefs.unpacked(MODELS_VERSION);
+        }
+        int cores = Runtime.getRuntime().availableProcessors();
+        model = Native.load(file(pack).getPath(), file("vad").getPath(), Math.max(1, Math.min(4, cores / 2)));
+        loaded = pack;
+    }
+
+    private File file(String name) { return new File(context.getFilesDir(), name + ".model"); }
+
+    private void unpack(String name) throws IOException {
+        File part = new File(context.getFilesDir(), name + ".part");
+        InputStream in = new GZIPInputStream(context.getAssets().open(name + ".bin"), 1 << 16);
+        try {
+            OutputStream out = new FileOutputStream(part);
+            try { byte[] b = new byte[1 << 16]; for (int n; (n = in.read(b)) > 0;) out.write(b, 0, n); } finally { out.close(); }
+        } finally { in.close(); }
+        if (!part.renameTo(file(name))) throw new IOException("no room for the model");
+    }
+}

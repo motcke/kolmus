@@ -1,0 +1,381 @@
+package il.kolmus;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * The bubble above the keyboard. Tap: speak freely, tap again (the same spot) to insert, or X to drop. Hold: speak
+ * while holding, let go to insert. Drag: move it. The words show above it as they are heard. The small
+ * button beside it goes around the languages: both, Hebrew only, English only.
+ */
+final class Bubble implements Engine.Listener {
+    private static final int INK = 0xFF1D1A13, SUN = 0xFFFFCF33, RED = 0xFFFF5A4D, WHITE = 0xFFFFFFFF;
+    private static final int IDLE = 0, PRESSED = 1, HOLD = 2, FREE = 3, BUSY = 4;
+    private static final int SIZE = 54, LONG = 210, HELD = 150, CHIP = 58, CHIP_HIGH = 34, GAP = 6, EDGE = 8, HOLD_MS = 280;
+
+    private final BubbleService service;
+    private final Prefs prefs;
+    private final Engine engine;
+    private final Target target;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final WindowManager wm;
+    private final WindowManager.LayoutParams at;
+    private final LinearLayout root;
+    private final TextView words;
+    private final Bar bar;
+    private final float dp;
+
+    private int state = IDLE, keyboard = -1;
+    private boolean attached, wanted;
+    private Engine.Take take;
+
+    Bubble(BubbleService s, Prefs p, Engine e, Target t) {
+        service = s; prefs = p; engine = e; target = t;
+        dp = s.getResources().getDisplayMetrics().density;
+        wm = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE);
+
+        words = new TextView(s) {
+            // when there is more than fits, the end is what matters
+            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                super.onLayout(changed, l, t, r, b);
+                if (getLayout() != null) scrollTo(0, Math.max(0, getLayout().getHeight() - (getHeight() - getPaddingTop() - getPaddingBottom())));
+            }
+        };
+        words.setTextColor(WHITE);
+        words.setTextSize(17);
+        words.setMaxLines(6);
+        words.setGravity(Gravity.BOTTOM | Gravity.START);
+        words.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        words.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
+        words.setPadding(px(14), px(9), px(14), px(9));
+        GradientDrawable back = new GradientDrawable();
+        back.setColor(0xF01D1A13); back.setCornerRadius(px(16));
+        words.setBackground(back);
+        words.setVisibility(View.GONE);
+
+        bar = new Bar(s);
+        root = new LinearLayout(s);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
+        wl.bottomMargin = px(GAP);
+        root.addView(words, wl);
+        root.addView(bar, new LinearLayout.LayoutParams(-2, -2));
+
+        at = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        at.gravity = Gravity.TOP | Gravity.LEFT;
+        at.setTitle("קולמוס");
+        // Whole-screen coordinates, like the keyboard's bounds: newer than the jar this is compiled against, so by name
+        try { WindowManager.LayoutParams.class.getMethod("setFitInsetsTypes", int.class).invoke(at, 0); } catch (Exception x) { Log.w("Kolmus", x); }
+        try { WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(at, 3); } catch (Exception x) { Log.w("Kolmus", x); }
+    }
+
+    private int px(float v) { return Math.round(v * dp); }
+
+    // ---------- where it is ----------
+
+    void show(int keyboardTop) {
+        wanted = true;
+        if (!bar.dragging) { keyboard = keyboardTop; place(); }
+    }
+
+    void hide() {
+        wanted = false;
+        if (state != IDLE || !attached) return;   // a dictation goes on; it hides when that is over
+        try { wm.removeView(root); } catch (RuntimeException e) { Log.w("Kolmus", e); }
+        attached = false;
+    }
+
+    void destroy() {
+        if (take != null) take.cancel();
+        take = null;
+        main.removeCallbacksAndMessages(null);
+        state = IDLE;
+        hide();
+    }
+
+    /** Fits the window to its content: the bar keeps its edge and its height above the keyboard, words go above it. */
+    private void place() {
+        Point screen = screen();
+        words.setWidth(Math.min(px(420), screen.x - px(2 * EDGE)));   // one width, so the panel does not jump while words come
+        boolean right = prefs.right();
+        ((LinearLayout.LayoutParams) words.getLayoutParams()).gravity = right ? Gravity.RIGHT : Gravity.LEFT;
+        ((LinearLayout.LayoutParams) bar.getLayoutParams()).gravity = right ? Gravity.RIGHT : Gravity.LEFT;
+        int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        root.requestLayout();
+        root.measure(any, any);
+        at.width = root.getMeasuredWidth();
+        at.height = root.getMeasuredHeight();
+        int bottom = Math.max(px(40) + px(SIZE), Math.min(screen.y - px(EDGE), keyboard - px(prefs.above())));
+        at.x = right ? screen.x - at.width - px(EDGE) : px(EDGE);
+        at.y = Math.max(0, bottom - at.height);
+        put();
+    }
+
+    private void put() {
+        try {
+            if (attached) wm.updateViewLayout(root, at); else { wm.addView(root, at); attached = true; }
+        } catch (RuntimeException e) { Log.w("Kolmus", "overlay", e); attached = false; }
+    }
+
+    @SuppressWarnings("deprecation") private Point screen() {
+        Point p = new Point();
+        wm.getDefaultDisplay().getRealSize(p);
+        return p;
+    }
+
+    private void become(int s) {
+        state = s;
+        if (s == IDLE) { words.setText(""); words.setVisibility(View.GONE); }
+        else if (words.getVisibility() == View.GONE) { words.setText(gray("מקשיב…", 6)); words.setVisibility(View.VISIBLE); }
+        bar.changed();
+        if (s == IDLE && !wanted) hide(); else if (attached) place();
+    }
+
+    private void say(String text) { Toast.makeText(service, text, Toast.LENGTH_LONG).show(); }
+
+    void languages() { bar.changed(); if (attached && state == IDLE) place(); }
+
+    // ---------- a dictation ----------
+
+    private boolean begin() {
+        if (service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            say("צריך לאשר לקולמוס גישה למיקרופון");
+            service.startActivity(new Intent(service, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return false;
+        }
+        bar.clearWave();
+        take = engine.start(prefs.mode(), Text.context(prefs.dictionary()), this);
+        return true;
+    }
+
+    private void drop() {
+        if (take != null) take.cancel();
+        take = null;
+        become(IDLE);
+    }
+
+    /** Stops listening and inserts what was said. */
+    void finish() {
+        if (state != HOLD && state != FREE) return;
+        take.finish();
+        become(BUSY);
+    }
+
+    @Override public void level(float loud) { bar.level(loud); }
+
+    @Override public void heard(String soFar, int fresh) {
+        if (state == IDLE) return;
+        String s = polish(soFar);
+        if (s.isEmpty()) return;
+        words.setText(gray(s, Math.min(fresh, s.length())));
+        words.setVisibility(View.VISIBLE);
+        if (state != PRESSED) place();
+    }
+
+    /** The last n characters gray: words that may still change. */
+    private static CharSequence gray(String s, int n) {
+        SpannableString t = new SpannableString(s);
+        t.setSpan(new ForegroundColorSpan(0xFFB9B09A), s.length() - n, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return t;
+    }
+
+    private String polish(String s) { return Text.polish(s, prefs.dictionary(), prefs.fillers(), prefs.commands()); }
+
+    @Override public void done(String heard, boolean mute) {
+        take = null;
+        String text = polish(heard);
+        if (text.isEmpty()) {
+            say(mute ? "המיקרופון החזיר שקט מוחלט. בדוק שהמיקרופון לא חסום בהגדרות המהירות." : "לא שמעתי דיבור");
+        } else {
+            prefs.remember(text);
+            if (!target.write(text)) say("לא מצאתי שדה טקסט. הטקסט הועתק, אפשר להדביק.");
+        }
+        become(IDLE);
+        service.soon();
+    }
+
+    @Override public void failed(String why) { take = null; say(why); become(IDLE); }
+
+    // ---------- the bar itself ----------
+
+    private final class Bar extends View {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final float[] wave = new float[16];
+        boolean dragging;
+        private boolean onMain;
+        private float downX, downY;
+        private int startX, startY;
+        private final Runnable hold = new Runnable() {
+            @Override public void run() {
+                if (state != PRESSED) return;
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                become(HOLD);
+            }
+        };
+
+        Bar(Context c) {
+            super(c);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            setContentDescription("הכתבה");
+        }
+
+        void changed() { requestLayout(); invalidate(); }
+        void clearWave() { java.util.Arrays.fill(wave, 0); }
+        void level(float v) {
+            System.arraycopy(wave, 1, wave, 0, wave.length - 1);
+            wave[wave.length - 1] = v;
+            invalidate();
+        }
+
+        private boolean chip() { return state <= PRESSED && prefs.modes().size() > 1; }
+        private float w() { return state == FREE ? LONG : state == HOLD ? HELD : chip() ? SIZE + GAP + CHIP : SIZE; }
+
+        @Override protected void onMeasure(int a, int b) { setMeasuredDimension(px(w()), px(SIZE)); }
+
+        /** The middle of the round button at the screen's edge: the bubble, and "insert" while speaking. */
+        private float mainX() { return prefs.right() ? getWidth() - px(SIZE / 2f) : px(SIZE / 2f); }
+        private float farX(float size) { return prefs.right() ? px(size / 2) : getWidth() - px(size / 2); }
+
+        @Override protected void onDraw(Canvas c) {
+            float cy = getHeight() / 2f, mx = mainX(), half = px(SIZE) / 2f;
+            if (state == FREE || state == HOLD) {
+                fill.setColor(INK);
+                r.set(0, 0, getWidth(), getHeight());
+                c.drawRoundRect(r, half, half, fill);
+                fill.setColor(state == FREE ? SUN : RED);
+                c.drawCircle(mx, cy, half - px(5), fill);
+                if (state == FREE) { check(c, mx, cy); cross(c, farX(SIZE), cy); } else mic(c, mx, cy, INK);
+                float left = state == FREE ? px(SIZE) : prefs.right() ? px(18) : px(SIZE), right = state == FREE ? getWidth() - px(SIZE) : prefs.right() ? getWidth() - px(SIZE) : getWidth() - px(18);
+                float step = (right - left) / wave.length;
+                line.setColor(WHITE); line.setStrokeWidth(px(3));
+                for (int i = 0; i < wave.length; i++) {
+                    float x = left + step * (i + .5f), h = px(1.5f) + wave[i] * px(15);
+                    c.drawLine(x, cy - h, x, cy + h, line);
+                }
+                return;
+            }
+            fill.setColor(INK);
+            c.drawCircle(mx, cy, half - px(1), fill);
+            line.setColor(0x55FFFFFF); line.setStrokeWidth(px(1));
+            c.drawCircle(mx, cy, half - px(1), line);
+            if (state == BUSY) {
+                line.setColor(SUN); line.setStrokeWidth(px(4));
+                float q = px(13), turn = (SystemClock.uptimeMillis() % 900) * 360f / 900;
+                r.set(mx - q, cy - q, mx + q, cy + q);
+                c.drawArc(r, turn, 270, false, line);
+                postInvalidateOnAnimation();
+                return;
+            }
+            mic(c, mx, cy, SUN);
+            if (chip()) {
+                float x = farX(CHIP);
+                fill.setColor(0xE61D1A13);
+                r.set(x - px(CHIP) / 2f, cy - px(CHIP_HIGH) / 2f, x + px(CHIP) / 2f, cy + px(CHIP_HIGH) / 2f);
+                c.drawRoundRect(r, px(CHIP_HIGH) / 2f, px(CHIP_HIGH) / 2f, fill);
+                fill.setColor(WHITE); fill.setTextSize(px(13)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
+                c.drawText(Lang.brief(prefs.mode()), x, cy + px(4.5f), fill);
+            }
+        }
+
+        private void mic(Canvas c, float x, float y, int color) {
+            fill.setColor(color); line.setColor(color); line.setStrokeWidth(px(2.6f));
+            r.set(x - px(4.5f), y - px(13), x + px(4.5f), y + px(3));
+            c.drawRoundRect(r, px(4.5f), px(4.5f), fill);
+            r.set(x - px(9), y - px(9), x + px(9), y + px(8));
+            c.drawArc(r, 15, 150, false, line);
+            c.drawLine(x, y + px(8), x, y + px(13), line);
+        }
+        private void check(Canvas c, float x, float y) {
+            line.setColor(INK); line.setStrokeWidth(px(3.6f));
+            c.drawLine(x - px(8), y + px(1), x - px(2), y + px(7), line);
+            c.drawLine(x - px(2), y + px(7), x + px(9), y - px(6), line);
+        }
+        private void cross(Canvas c, float x, float y) {
+            line.setColor(0xCCFFFFFF); line.setStrokeWidth(px(3));
+            c.drawLine(x - px(6), y - px(6), x + px(6), y + px(6), line);
+            c.drawLine(x - px(6), y + px(6), x + px(6), y - px(6), line);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX(); downY = e.getRawY(); startX = at.x; startY = at.y; dragging = false;
+                    onMain = Math.abs(e.getX() - mainX()) <= px(SIZE) / 2f + px(2);
+                    if (state == IDLE && onMain && begin()) {
+                        // listening starts with the touch, so the first word is not cut
+                        state = PRESSED;
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        main.postDelayed(hold, HOLD_MS);
+                    }
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    if (!dragging && state <= PRESSED && Math.hypot(dx, dy) > px(12)) {
+                        main.removeCallbacks(hold);
+                        dragging = true;
+                        if (state == PRESSED) drop();
+                    }
+                    if (dragging) { at.x = startX + Math.round(dx); at.y = startY + Math.round(dy); put(); }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    main.removeCallbacks(hold);
+                    if (dragging) settle();
+                    else if (state == PRESSED) become(FREE);
+                    else if (state == HOLD) finish();
+                    else if (state == FREE && onMain) { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); finish(); }
+                    else if (state == FREE && Math.abs(e.getX() - farX(SIZE)) <= px(SIZE) / 2f) drop();
+                    else if (state == IDLE && !onMain && chip()) {
+                        prefs.next();
+                        engine.warm(prefs.mode());
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        invalidate();
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    main.removeCallbacks(hold);
+                    if (dragging) settle(); else if (state == PRESSED) drop(); else if (state == HOLD) finish();
+                    return true;
+            }
+            return true;
+        }
+
+        /** Let go after a drag: to the nearer edge, at this height above the keyboard. */
+        private void settle() {
+            dragging = false;
+            boolean right = at.x + at.width / 2 > screen().x / 2;
+            prefs.place(right, Math.round((keyboard - (at.y + at.height)) / dp));
+            place();
+            invalidate();
+        }
+    }
+}

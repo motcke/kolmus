@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#1D1A13</color>
+    <color name="sun">#FFCF33</color>
+    <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight" >
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorAccent">#B07A00</item>
+    </style>
+</resources>

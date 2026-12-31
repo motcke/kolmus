@@ -1,0 +1,3 @@
+package android.media; public class AudioRecord { public static final int STATE_INITIALIZED = 1, RECORDSTATE_RECORDING = 3; public static volatile short[] tape; public static volatile boolean busy; public static volatile int frame = 10; int at;
+  public AudioRecord(int a, int b, int c, int d, int e) {} public static int getMinBufferSize(int a, int b, int c) { return 1280; } public int getState() { return 1; } public int getRecordingState() { return busy ? 1 : 3; } public void startRecording() {} public void release() {}
+  public int read(short[] b, int o, int n) { try { Thread.sleep(frame); } catch (InterruptedException e) {} for (int i = 0; i < n; i++) b[o + i] = at < tape.length ? tape[at++] : 0; return n; } }

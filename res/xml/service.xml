@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- accessibilityFlags: flagRetrieveInteractiveWindows (0x40: see when a keyboard is open). flags.py adds
+     flagInputMethodEditor (0x8000, Android 13: type into the focused field), which this aapt does not know -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowsChanged|typeWindowStateChanged|typeViewFocused"
+    android:accessibilityFeedbackType="feedbackGeneric" android:notificationTimeout="50"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows" android:canRetrieveWindowContent="true"
+    android:description="@string/service_description" android:summary="@string/service_summary"
+    android:settingsActivity="il.kolmus.MainActivity" />

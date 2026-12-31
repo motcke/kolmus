@@ -1,0 +1,111 @@
+package il.kolmus;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** What happens to the words between the engine and the text field. No Android here, so it runs in a plain JVM test. */
+final class Text {
+    private Text() {}
+    // a letter or digit on either side means we are inside a word (\b does not know Hebrew without flags)
+    private static final String L = "(?<![\\p{L}\\p{N}])", R = "(?![\\p{L}\\p{N}])";
+    private static final Pattern FILLER = Pattern.compile(L + "(?:א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,}|[Uu]m+|[Uu]h+|[Hh]mm+)" + R + "[,.…]*\\s*");
+// only when said on its own, between pauses: "add a new line to the table" stays as it is
+    private static final Pattern NEW_LINE = Pattern.compile("(^|[.,?!:;])\\s*(?:שורה חדשה|[Nn]ew line)\\s*(?:[.,!]+\\s*|$)");
+
+    /** What was heard so far: finished sentences, the open one (still being corrected), and the newest guesses. */
+    static final class Live {
+        private final StringBuilder done = new StringBuilder();
+        private String open = "", all = "";
+
+        /** Takes the engine's events. True if the text changed. */
+        boolean accept(String json) throws JSONException {
+            JSONArray events = new JSONArray(json);
+            boolean changed = false;
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.getJSONObject(i);
+                String type = e.getString("type");
+                if (type.equals("commit")) {
+                    append(done, e.getJSONArray("words"));
+                    open = all = done.toString();
+                } else if (type.equals("partial")) {
+                    StringBuilder b = new StringBuilder(done);
+                    append(b, e.getJSONArray("open"));
+                    open = b.toString();
+                    append(b, e.getJSONArray("tail"));
+                    all = b.toString();
+                } else continue;
+                changed = true;
+            }
+            return changed;
+        }
+        String all() { return all; }
+        /** How many characters at the end are the newest guesses. */
+        int fresh() { return all.length() - open.length(); }
+    }
+
+    private static void append(StringBuilder out, JSONArray words) throws JSONException {
+        for (int i = 0; i < words.length(); i++) {
+            JSONObject w = words.getJSONObject(i);
+            String t = w.getString("text");
+            if (t.isEmpty()) continue;
+            boolean space = out.length() > 0 && !w.optBoolean("join", false)
+                    && !Character.isWhitespace(out.charAt(out.length() - 1)) && !Character.isWhitespace(t.charAt(0));
+            if (space) out.append(' ');
+            out.append(t);
+        }
+    }
+
+    static String polish(String s, String dictionary, boolean fillers, boolean commands) {
+        s = s.replaceAll("\\s*(?:\\.{3}|…)", "");   // the engine's mark for "stopped in mid-thought"; nobody dictates it
+        if (fillers) s = FILLER.matcher(s).replaceAll("");
+        if (commands) {
+            Matcher m = NEW_LINE.matcher(s);
+            StringBuffer b = new StringBuffer();
+            while (m.find()) m.appendReplacement(b, (m.group(1).equals(",") ? "" : m.group(1)) + "\n");
+            s = m.appendTail(b).toString();
+        }
+        for (String line : dictionary.split("\n")) {
+            int eq = line.indexOf('=');
+            if (eq < 1) continue;
+            String from = line.substring(0, eq).trim(), to = line.substring(eq + 1).trim();
+            if (from.isEmpty()) continue;
+            s = Pattern.compile(L + Pattern.quote(from) + R, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                    .matcher(s).replaceAll(Matcher.quoteReplacement(to));
+        }
+        return s.replaceAll("[ \\t]{2,}", " ").trim();
+    }
+
+    /** The dictionary's words for the engine to listen for: plain lines, and the right side of "heard = written". */
+    static String context(String dictionary) {
+        List<String> w = new ArrayList<String>();
+        for (String line : dictionary.split("\n")) {
+            String t = line.substring(line.indexOf('=') + 1).trim();
+            if (!t.isEmpty()) w.add(t);
+        }
+        StringBuilder b = new StringBuilder();
+        for (String t : w) b.append(b.length() > 0 ? ", " : "").append(t);
+        return b.toString();
+    }
+
+    /** old with text in place of the selection (or at the end, when there is none); cursor[0]: where it ends. */
+    static String splice(String old, int from, int to, String text, int[] cursor) {
+        if (from < 0 || to < 0 || from > old.length() || to > old.length()) from = to = old.length();
+        String head = old.substring(0, Math.min(from, to));
+        head += join(head, text);
+        cursor[0] = head.length();
+        return head + old.substring(Math.max(from, to));
+    }
+
+    /** text as it goes in after the character before the cursor: with a space where one is due. */
+    static String join(CharSequence before, String text) {
+        if (before == null || before.length() == 0 || text.isEmpty()) return text;
+        char b = before.charAt(before.length() - 1);
+        if (Character.isWhitespace(b) || "([{\"'«“‘@#/־-".indexOf(b) >= 0 || ".,?!;:)\n".indexOf(text.charAt(0)) >= 0) return text;
+        return " " + text;
+    }
+}

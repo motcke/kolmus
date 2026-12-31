@@ -1,0 +1,1 @@
+package android.util; public class Log { public static int w(String t, String m, Throwable e) { System.out.println("LOG " + m + " " + e); return 0; } public static int w(String t, Throwable e) { return w(t, "", e); } public static int i(String t, String m) { System.out.println("LOG " + m); return 0; } }

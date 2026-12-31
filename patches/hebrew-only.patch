@@ -1,0 +1,76 @@
+diff --git a/src/model.rs b/src/model.rs
+index d9b2588..d59a18f 100644
+--- a/src/model.rs
++++ b/src/model.rs
+@@ -1625,7 +1625,7 @@ impl Model {
+         if le.len() < n * d0 {
+             return Err(SHAPE);
+         }
+-        let lang_vec = (0..n).map(|k| le[k * d0..(k + 1) * d0].to_vec()).collect();
++        let lang_vec: Vec<Vec<f32>> = (0..n).map(|k| le[k * d0..(k + 1) * d0].to_vec()).collect();
+         // decoder: embedding (vocabulary x dec_dim, dec_dim in groups of 4) and its convolution over `context` tokens
+         let (dd, demb) = w.take("decoder.embedding.weight")?;
+         let dec_dim: usize = dd.get(1..).map_or(0, |r| r.iter().product());
+@@ -1711,7 +1711,21 @@ impl Model {
+         // "first_block_all" (TZF5, 2026-11-23, fr-de): 0 = block 0 is the first language's own, not English for every
+         // language (the fr-de model has no English block: its de must not write fr pieces); absent or 1: as before
+         let first_all = w.cfg.get("first_block_all").is_none_or(|&v| v != 0);
+-        let out = (0..n as u32)
++        let rows_of = |ids: Vec<u32>| {
++            let lw = match &jw {
++                Ok(q) => Weight::I8(QuantF::new(ids.len(), jdim, |j, p| q.code(ids[j] as usize, p), |j| q.scale(ids[j] as usize, 0))),
++                Err(jw) => {
++                    let mut rows = Vec::with_capacity(ids.len() * jdim);
++                    for &i in &ids {
++                        rows.extend_from_slice(&jw[i as usize * jdim..(i as usize + 1) * jdim]);
++                    }
++                    Weight::F32(Packed::from_rows(&rows, ids.len(), jdim))
++                }
++            };
++            let b = ids.iter().map(|&i| jb[i as usize]).collect();
++            (Linear { w: lw, b: Some(b) }, ids)
++        };
++        let mut out = (0..n as u32)
+             .map(|k| {
+                 // shared block + English + the language's own block; a piece with a letter another language owns (ґ:
+                 // Ukrainian; TZF6 Chinese: zh owns the Simplified-only characters, zh_tw the Traditional-only ones, so
+@@ -1726,23 +1740,27 @@ impl Model {
+                 if !theirs.is_empty() {
+                     ids.retain(|&i| !w.pieces.get(i as usize).is_some_and(|p| p.chars().any(|c| theirs.contains(&c))));
+                 }
+-                let lw = match &jw {
+-                    Ok(q) => Weight::I8(QuantF::new(ids.len(), jdim, |j, p| q.code(ids[j] as usize, p), |j| q.scale(ids[j] as usize, 0))),
+-                    Err(jw) => {
+-                        let mut rows = Vec::with_capacity(ids.len() * jdim);
+-                        for &i in &ids {
+-                            rows.extend_from_slice(&jw[i as usize * jdim..(i as usize + 1) * jdim]);
+-                        }
+-                        Weight::F32(Packed::from_rows(&rows, ids.len(), jdim))
+-                    }
+-                };
+-                let b = ids.iter().map(|&i| jb[i as usize]).collect();
+-                (Linear { w: lw, b: Some(b) }, ids)
++                rows_of(ids)
+             })
+             .collect::<Vec<_>>();
+         if out.iter().any(|(_, ids)| ids.first() != Some(&0)) {
+             return Err(SHAPE); // the blank (0) is every language's first output
+         }
++        // Kolmus: the Hebrew model also writes English, in Latin letters. "he-Hebr" is the same language with every
++        // piece that has a Latin letter left out, so what is said in English comes in Hebrew letters.
++        let (mut langs, mut lang_vec, mut lang_dec) = (langs, lang_vec, lang_dec);
++        if let Some(k) = langs.iter().position(|l| l.code == "he") {
++            let ids: Vec<u32> = out[k].1.iter().copied().filter(|&i| !w.pieces.get(i as usize).is_some_and(|p| p.chars().any(|c| c.is_ascii_alphabetic()) && !p.starts_with('<'))).collect();
++            out.push(rows_of(ids));
++            let l = &langs[k];
++            let only = LangInfo { code: "he-Hebr".into(), code0: "he-Hebr\0".into(), full_stop: l.full_stop, quotes: l.quotes, own: l.own.clone(), units: l.units, ends: l.ends.clone(), trim: l.trim.clone() };
++            langs.push(only);
++            let v = lang_vec[k].clone();
++            lang_vec.push(v);
++            if let Some(v) = lang_dec.get(k).cloned() {
++                lang_dec.push(v);
++            }
++        }
+         let joiner = Joiner { enc, dec: w.linear("joiner.decoder_proj", true, Some(jdim), dec_dim)?, out };
+         let dur = if w.has("joiner.duration_linear.weight") { Some(w.linear("joiner.duration_linear", true, None, jdim)?) } else { None };
+         if dur.as_ref().is_some_and(|d| d.n() < 2) {

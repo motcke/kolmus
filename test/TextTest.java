@@ -1,0 +1,26 @@
+package il.kolmus;
+/** The text rules, on a plain JVM. */
+public class TextTest {
+    static int bad = 0;
+    static void eq(String got, String want) { if (!got.equals(want)) { bad++; System.out.println("BAD [" + got.replace("\n","\\n") + "] want [" + want.replace("\n","\\n") + "]"); } }
+    public static void main(String[] x) throws Exception {
+        eq(Text.polish("אממ, שלום, אההה מה נשמע", "", true, true), "שלום, מה נשמע");
+        eq(Text.polish("אמם של הילדים באה, ואמא גם", "", true, true), "אמם של הילדים באה, ואמא גם");
+        eq(Text.polish("ממש ממתק um yes umbrella", "", true, true), "ממש ממתק yes umbrella");
+        eq(Text.polish("שלום לך, שורה חדשה, מה נשמע?", "", true, true), "שלום לך\nמה נשמע?");
+        eq(Text.polish("מה נשמע? שורה חדשה. הכול טוב.", "", true, true), "מה נשמע?\nהכול טוב.");
+        eq(Text.polish("הוסף שורה חדשה לטבלה", "", true, true), "הוסף שורה חדשה לטבלה");
+        eq(Text.polish("הגיטהאבים עלו, גיטהאב.", "כרישים\nגיטהאב = GitHub", true, true), "הגיטהאבים עלו, GitHub.");
+        eq(Text.context("כרישים\n\nגיטהאב = GitHub\n"), "כרישים, GitHub");
+        eq(Text.join("ם", "שלום"), " שלום"); eq(Text.join("", "שלום"), "שלום"); eq(Text.join("\n", "שלום"), "שלום"); eq(Text.join("ם", ", כן"), ", כן");
+        eq(Text.polish("אני חושב... שכן. ואז...", "", true, true), "אני חושב שכן. ואז");
+        int[] at = new int[1];
+        eq(Text.splice("", -1, -1, "שלום", at) + at[0], "שלום4"); eq(Text.splice("אבא בא", 3, 3, "שלי", at) + at[0], "אבא שלי בא7");
+        eq(Text.splice("אבא בא", 4, 6, "הלך.", at) + at[0], "אבא הלך.8"); eq(Text.splice("אבא", 9, 9, "בא", at) + at[0], "אבא בא6"); eq(Text.splice("אבא בא", 6, 4, "הלך", at) + at[0], "אבא הלך7");
+        Text.Live l = new Text.Live();
+        l.accept("[{\"type\":\"partial\",\"open\":[{\"text\":\"שלום\"}],\"tail\":[{\"text\":\"לכ\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכ/3");
+        l.accept("[{\"type\":\"commit\",\"words\":[{\"text\":\"שלום\"},{\"text\":\"לכם.\"}]},{\"type\":\"eou\",\"at\":1,\"p\":1}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם./0");
+        l.accept("[{\"type\":\"partial\",\"open\":[],\"tail\":[{\"text\":\"Hello\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם. Hello/6");
+        System.out.println(bad == 0 ? "ALL GOOD" : bad + " BAD");
+    }
+}
