@@ -6,12 +6,18 @@
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
 # signed with the same one. TINYASR (optional): a checkout of the engine; without it, it is fetched next to this folder
-# (about 1.3 GB, because its models come with it).
+# (only the models in the app, about 75 MB).
 set -euo pipefail
 cd "$(dirname "$0")"; : "${KEYSTORE:?}" "${KEYPASS:?}"; export JAVA_TOOL_OPTIONS=
 COMMIT=c2e03f26442ab2e4b9e14c3919a85eede2f86d84
 TINYASR=${TINYASR:-$PWD/../tinyasr}
-[ -d "$TINYASR" ] || { git init -q "$TINYASR"; git -C "$TINYASR" fetch -q --depth 1 https://github.com/dkaraush/tinyasr $COMMIT; git -C "$TINYASR" checkout -q FETCH_HEAD; }
+if [ ! -d "$TINYASR" ]; then
+  git init -q "$TINYASR"
+  git -C "$TINYASR" remote add origin https://github.com/dkaraush/tinyasr
+  git -C "$TINYASR" sparse-checkout set --no-cone '/*' '!/models/*' /models/he.tzf.gz /models/en-ru-uk.tzf.gz /models/silero_vad.onnx.gz /models/tinylid.bin.gz
+  git -C "$TINYASR" fetch -q --depth 1 --filter=blob:none origin $COMMIT
+  git -C "$TINYASR" checkout -q FETCH_HEAD
+fi
 P=$PWD/patches/hebrew-only.patch   # applied once
 if git -C "$TINYASR" apply --check "$P" 2>/dev/null; then git -C "$TINYASR" apply "$P"; else git -C "$TINYASR" apply --check -R "$P"; fi
 T=aarch64-linux-android; B=$PWD/build; mkdir -p "$B/native"; export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$B/cargo}
@@ -28,7 +34,7 @@ ld.lld -m aarch64linux -shared -soname libkolmus.so -z max-page-size=16384 -z re
   "$CARGO_TARGET_DIR/$T/release/libtinyasr.a" -Lbuild/native -lc -lm -ldl
 rm -rf build/apk; mkdir -p build/apk/{gen,stubs,classes,assets,root/lib/arm64-v8a}
 cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin
-cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/LICENSE" build/apk/assets/TinyASR-LICENSE.txt
+cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp "$TINYASR/LICENSE" build/apk/assets/TinyASR-LICENSE.txt
 cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 aapt package -f -m -J build/apk/gen -M AndroidManifest.xml -S res -A build/apk/assets -0 bin -I /usr/share/android-framework-res/framework-res.apk -F build/apk/raw.apk

@@ -29,7 +29,7 @@ import android.widget.Toast;
 /**
  * The bubble above the keyboard. Tap: speak freely, tap again (the same spot) to insert, or X to drop. Hold: speak
  * while holding, let go to insert. Drag: move it. The words show above it as they are heard. The small
- * button beside it goes around the languages: both, Hebrew only, English only.
+ * button beside it goes around the languages: all of them together, then each one alone.
  */
 final class Bubble implements Engine.Listener {
     private static final int INK = 0xFF1D1A13, SUN = 0xFFFFCF33, RED = 0xFFFF5A4D, WHITE = 0xFFFFFFFF;
@@ -160,7 +160,8 @@ final class Bubble implements Engine.Listener {
 
     private void say(String text) { Toast.makeText(service, text, Toast.LENGTH_LONG).show(); }
 
-    void languages() { bar.changed(); if (attached && state == IDLE) place(); }
+    /** Languages or looks changed in the app. */
+    void settings() { bar.changed(); if (attached && state == IDLE) place(); }
 
     // ---------- a dictation ----------
 
@@ -171,7 +172,7 @@ final class Bubble implements Engine.Listener {
             return false;
         }
         bar.clearWave();
-        take = engine.start(prefs.mode(), Text.context(prefs.dictionary()), this);
+        take = engine.start(prefs.choice(), Text.context(prefs.dictionary()), this);
         return true;
     }
 
@@ -247,9 +248,12 @@ final class Bubble implements Engine.Listener {
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
             setContentDescription("הכתבה");
+            fade();
         }
 
-        void changed() { requestLayout(); invalidate(); }
+        void changed() { fade(); requestLayout(); invalidate(); }
+        /** See-through while it waits, solid once it is touched. */
+        void fade() { setAlpha(state == IDLE && !dragging ? prefs.solid() / 100f : 1); }
         void clearWave() { java.util.Arrays.fill(wave, 0); }
         void level(float v) {
             System.arraycopy(wave, 1, wave, 0, wave.length - 1);
@@ -257,7 +261,7 @@ final class Bubble implements Engine.Listener {
             invalidate();
         }
 
-        private boolean chip() { return state <= PRESSED && prefs.modes().size() > 1; }
+        private boolean chip() { return state <= PRESSED && prefs.circle().size() > 1; }
         private float w() { return state == FREE ? LONG : state == HOLD ? HELD : chip() ? SIZE + GAP + CHIP : SIZE; }
 
         @Override protected void onMeasure(int a, int b) { setMeasuredDimension(px(w()), px(SIZE)); }
@@ -303,7 +307,7 @@ final class Bubble implements Engine.Listener {
                 r.set(x - px(CHIP) / 2f, cy - px(CHIP_HIGH) / 2f, x + px(CHIP) / 2f, cy + px(CHIP_HIGH) / 2f);
                 c.drawRoundRect(r, px(CHIP_HIGH) / 2f, px(CHIP_HIGH) / 2f, fill);
                 fill.setColor(WHITE); fill.setTextSize(px(13)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
-                c.drawText(Lang.brief(prefs.mode()), x, cy + px(4.5f), fill);
+                c.drawText(Lang.brief(prefs.choice()), x, cy + px(4.5f), fill);
             }
         }
 
@@ -334,6 +338,7 @@ final class Bubble implements Engine.Listener {
                     if (state == IDLE && onMain && begin()) {
                         // listening starts with the touch, so the first word is not cut
                         state = PRESSED;
+                        fade();
                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                         main.postDelayed(hold, HOLD_MS);
                     }
@@ -343,7 +348,7 @@ final class Bubble implements Engine.Listener {
                     if (!dragging && state <= PRESSED && Math.hypot(dx, dy) > px(12)) {
                         main.removeCallbacks(hold);
                         dragging = true;
-                        if (state == PRESSED) drop();
+                        if (state == PRESSED) drop(); else fade();
                     }
                     if (dragging) { at.x = startX + Math.round(dx); at.y = startY + Math.round(dy); put(); }
                     return true;
@@ -356,7 +361,7 @@ final class Bubble implements Engine.Listener {
                     else if (state == FREE && Math.abs(e.getX() - farX(SIZE)) <= px(SIZE) / 2f) drop();
                     else if (state == IDLE && !onMain && chip()) {
                         prefs.next();
-                        engine.warm(prefs.mode());
+                        engine.warm(prefs.choice());
                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                         invalidate();
                     }
@@ -375,7 +380,7 @@ final class Bubble implements Engine.Listener {
             boolean right = at.x + at.width / 2 > screen().x / 2;
             prefs.place(right, Math.round((keyboard - (at.y + at.height)) / dp));
             place();
-            invalidate();
+            changed();
         }
     }
 }

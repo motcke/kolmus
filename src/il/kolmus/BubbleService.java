@@ -35,7 +35,7 @@ public class BubbleService extends AccessibilityService {
         bubble = new Bubble(this, prefs, engine, target);
         registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         running = this;
-        engine.warm(prefs.mode());
+        engine.warm(prefs.choice());
         soon();
     }
 
@@ -59,8 +59,8 @@ public class BubbleService extends AccessibilityService {
     @Override public void onInterrupt() {}
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); soon(); }
 
-    /** The languages changed in the app. */
-    void languages() { if (bubble != null) { bubble.languages(); engine.warm(new Prefs(this).mode()); } }
+    /** Languages or looks changed in the app. */
+    void settings() { if (bubble != null) { bubble.settings(); engine.warm(new Prefs(this).choice()); } }
 
     /** Window events come in bursts while a keyboard slides in, and the last one can miss its final height. */
     void soon() {

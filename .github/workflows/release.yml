@@ -1,0 +1,73 @@
+# Every push to master is built and tested. When versionName in AndroidManifest.xml has no release yet, the signed APK
+# is published as release v<versionName>.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_B64       the signing key kolmus-release.p12, in base64
+#   KEYSTORE_PASSWORD  its password
+name: release
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency: release
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange android-framework-res \
+            libandroid-23-java libandroid-json-java clang lld zip rustc-1.97 cargo-1.97 rust-1.97-src openjdk-21-jdk-headless
+      - name: Text rules
+        run: ./test/run.sh
+      - uses: actions/cache@v4
+        with:
+          path: |
+            engine
+            build/cargo
+          key: engine-${{ hashFiles('build.sh', 'patches/**') }}
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          K=$RUNNER_TEMP/key.p12
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf %s "$KEYSTORE_B64" | base64 -d > "$K"
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+          else
+            # a throwaway key, only to see that everything builds
+            KEYSTORE_PASSWORD=throwaway
+            keytool -genkeypair -keystore "$K" -storetype PKCS12 -storepass throwaway -alias test -keyalg RSA -dname CN=test
+            echo "SIGNED=no" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE=$K" >> "$GITHUB_ENV"
+          printf %s "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/pass"
+      - name: Build
+        run: TINYASR=$PWD/engine KEYPASS=$(cat "$RUNNER_TEMP/pass") ./build.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # the certificate of the app on the phones; an APK signed with another key would not install over it
+          CERT: f8bcc01c6783183497ccdd1000603e4c5675175ab1c4cd31306bfcbb6a79595a
+        run: |
+          V=$(aapt dump badging build/Kolmus.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "::notice::Built and tested. v$V is already released; raise versionCode and versionName to release again."
+            exit 0
+          fi
+          if [ "$SIGNED" = no ]; then
+            echo "::error::The app builds, but the secrets KEYSTORE_B64 and KEYSTORE_PASSWORD are missing, so v$V was not released."
+            exit 1
+          fi
+          apksigner verify --min-sdk-version 30 --print-certs build/Kolmus.apk | grep -q "$CERT" || { echo "::error::Signed with the wrong key."; exit 1; }
+          git log -1 --format=%B > notes.md
+          gh release create "v$V" build/Kolmus.apk --target "$GITHUB_SHA" --title "קולמוס $V" --notes-file notes.md
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/pass"

@@ -22,6 +22,12 @@ public class TextTest {
         l.accept("[{\"type\":\"partial\",\"open\":[{\"text\":\"שלום\"}],\"tail\":[{\"text\":\"לכ\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכ/3");
         l.accept("[{\"type\":\"commit\",\"words\":[{\"text\":\"שלום\"},{\"text\":\"לכם.\"}]},{\"type\":\"eou\",\"at\":1,\"p\":1}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם./0");
         l.accept("[{\"type\":\"partial\",\"open\":[],\"tail\":[{\"text\":\"Hello\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם. Hello/6");
+        java.util.List<String> all = java.util.Arrays.asList(Lang.ALL);
+        eq("" + Lang.circle(all, Lang.split("")), "[he,en,ru,uk]"); eq("" + Lang.circle(all, Lang.split("en")), "[en]"); eq("" + Lang.circle(all, Lang.split("en,he")), "[en,he, en, he]");
+        eq(Lang.brief("en,he") + " " + Lang.brief("he") + " " + Lang.brief("he,en,ru"), "EN/עב עב הכול");
+        eq("" + Lang.detect("he,en") + Lang.detect("he") + Lang.detect("he,ru") + Lang.detect("ru,en"), "falsefalsetruetrue");
+        eq(Lang.engine("he", "he") + " " + Lang.engine("he", "ru,he,en") + " " + Lang.engine("en", "en,he") + " " + Lang.engine("en", "en,ru") + " " + Lang.engine("he", "he,ru"), "he-Hebr he he en he-Hebr");
         System.out.println(bad == 0 ? "ALL GOOD" : bad + " BAD");
+        if (bad > 0) System.exit(1);
     }
 }

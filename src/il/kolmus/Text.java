@@ -21,6 +21,7 @@ final class Text {
     static final class Live {
         private final StringBuilder done = new StringBuilder();
         private String open = "", all = "";
+        private int kept;
 
         /** Takes the engine's events. True if the text changed. */
         boolean accept(String json) throws JSONException {
@@ -42,6 +43,22 @@ final class Text {
                 changed = true;
             }
             return changed;
+        }
+        /** Everything finished so far stays for good. */
+        void keep() { kept = done.length(); }
+        /** Forgets what came after keep(): another language will write it again. */
+        void rewind() { done.setLength(kept); open = all = done.toString(); }
+
+        /** The time (s) the last finished word in these events ends at, or -1 when no sentence ended. */
+        static double ended(String json) throws JSONException {
+            JSONArray events = new JSONArray(json);
+            double at = -1;
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject e = events.getJSONObject(i);
+                JSONArray w = e.getString("type").equals("commit") ? e.getJSONArray("words") : null;
+                if (w != null && w.length() > 0) at = w.getJSONObject(w.length() - 1).getDouble("end");
+            }
+            return at;
         }
         String all() { return all; }
         /** How many characters at the end are the newest guesses. */

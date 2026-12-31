@@ -13,4 +13,12 @@ final class Native {
     static native byte[] push(long take, short[] pcm, int n);
     static native byte[] finish(long take);
     static native void close(long take);
+
+    static native long detector(byte[] model, byte[] vad, int threads);
+    static native void freeDetector(long detector);
+    /**
+     * Which of the candidates ("he,ru") is spoken. Returns {seconds of speech, probability}; its code goes to lang, up
+     * to a 0. With less than `least` seconds of speech it does not decide: the probability is 0.
+     */
+    static native float[] detect(long detector, short[] pcm, int n, String candidates, float least, byte[] lang);
 }

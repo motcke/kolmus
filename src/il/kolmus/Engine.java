@@ -13,7 +13,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -36,7 +38,7 @@ final class Engine {
 
     private static final String TAG = "Kolmus";
     private static final int RATE = 16000, FRAME = 800, LIMIT = RATE * 60 * 15;
-    private static final int MODELS_VERSION = 1;  // raise when the files in assets change
+    private static final int MODELS_VERSION = 2;  // raise when the files in assets change
     private static final long KEEP_LOADED = 10 * 60 * 1000;
 
     private final Context context;
@@ -50,9 +52,9 @@ final class Engine {
         }
     });
     // recognition thread only
-    private long model;
-    private String loaded;
-    private Take active;   // the one whose native take is open: the model must outlive it
+    private final Map<String, Long> loaded = new HashMap<String, Long>();
+    private long detector;
+    private Take active;   // the one whose native session is open: the models must outlive it
 
     private final Runnable unload = new Runnable() {
         @Override public void run() {
@@ -72,9 +74,8 @@ final class Engine {
         private final String lang, words;
         private final Listener listener;
         private volatile boolean stop, cancelled;
-        private long take;          // recognition thread only
+        private Speech speech;      // recognition thread only
         private boolean broken;     // recognition thread only
-        private final Text.Live text = new Text.Live();
 
         private Take(String lang, String words, Listener l) { this.lang = lang; this.words = words; listener = l; }
 
@@ -125,44 +126,42 @@ final class Engine {
         private void open() {
             if (cancelled) return;
             try {
-                load(lang);
-                byte[] c = words.isEmpty() ? null : (words + "\0").getBytes(StandardCharsets.UTF_8);
                 if (active != null) active.close();
-                take = Native.open(model, Lang.code(lang), c);
+                speech = new Speech(models, lang, words);
                 active = this;
             } catch (Exception e) { broken = true; fail("טעינת המודל נכשלה: " + e.getMessage(), e);
             } catch (LinkageError e) { broken = true; fail("המנוע לא נטען בטלפון הזה: " + e.getMessage(), e); }
         }
 
         private void push(short[] pcm, int n) {
-            if (cancelled || broken || take == 0) return;
-            try { hear(Native.push(take, pcm, n)); }
+            if (cancelled || broken || speech == null) return;
+            try { if (speech.push(pcm, n)) heard(); }
             catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
         }
 
-        private void hear(byte[] events) throws org.json.JSONException {
-            if (events == null || !text.accept(new String(events, StandardCharsets.UTF_8))) return;
-            final String s = text.all();
-            final int fresh = text.fresh();
+        private void heard() {
+            final String s = speech.all();
+            final int fresh = speech.fresh();
             main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.heard(s, fresh); } });
         }
 
         private void close() {
-            if (take != 0) Native.close(take);
-            take = 0;
+            if (speech != null) speech.close();
+            speech = null;
             if (active == this) active = null;
         }
 
         private void end(final boolean mute) {
-            if (take != 0) {
-                try { if (!cancelled && !broken) hear(Native.finish(take)); }
+            String all = "";
+            if (speech != null) {
+                try { if (!cancelled && !broken) { speech.finish(); all = speech.all(); } }
                 catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
                 close();
             }
             main.removeCallbacks(unload);
             main.postDelayed(unload, KEEP_LOADED);
             if (broken) return;
-            final String s = text.all();
+            final String s = all;
             main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.done(s, mute); } } });
         }
     }
@@ -183,7 +182,7 @@ final class Engine {
         later(new Runnable() {
             @Override public void run() {
                 if (active != null) return;
-                try { load(lang); } catch (Exception e) { Log.w(TAG, "warm", e); } catch (LinkageError e) { Log.w(TAG, "warm", e); }
+                try { models.model(Lang.engine(Lang.split(lang).get(0), lang)); if (Lang.detect(lang)) models.detector(); } catch (Exception e) { Log.w(TAG, "warm", e); } catch (LinkageError e) { Log.w(TAG, "warm", e); }
             }
         });
     }
@@ -196,21 +195,38 @@ final class Engine {
 
     private void drop() {
         if (active != null) active.close();
-        if (model != 0) Native.unload(model);
-        model = 0; loaded = null;
+        for (long m : loaded.values()) Native.unload(m);
+        loaded.clear();
+        if (detector != 0) Native.freeDetector(detector);
+        detector = 0;
     }
 
-    private void load(String lang) throws IOException {
-        String pack = Lang.pack(lang);
-        if (model != 0 && pack.equals(loaded)) return;
-        drop();
-        if (prefs.unpacked() != MODELS_VERSION) {
-            for (String f : new String[] {"he", "en", "vad"}) unpack(f);
-            prefs.unpacked(MODELS_VERSION);
+    private final Speech.Models models = new Speech.Models() {
+        @Override public long model(String engineCode) throws IOException {
+            String pack = Lang.pack(engineCode);
+            Long m = loaded.get(pack);
+            if (m == null) {
+                unpack();
+                m = Native.load(file(pack).getPath(), file("vad").getPath(), threads());
+                loaded.put(pack, m);
+            }
+            return m;
         }
-        int cores = Runtime.getRuntime().availableProcessors();
-        model = Native.load(file(pack).getPath(), file("vad").getPath(), Math.max(1, Math.min(4, cores / 2)));
-        loaded = pack;
+        @Override public long detector() throws IOException {
+            if (detector == 0) {
+                unpack();
+                detector = Native.detector(Files.readAllBytes(file("lid").toPath()), Files.readAllBytes(file("vad").toPath()), threads());
+            }
+            return detector;
+        }
+    };
+
+    private static int threads() { return Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)); }
+
+    private void unpack() throws IOException {
+        if (prefs.unpacked() == MODELS_VERSION) return;
+        for (String f : new String[] {"he", "en", "vad", "lid"}) unpack(f);
+        prefs.unpacked(MODELS_VERSION);
     }
 
     private File file(String name) { return new File(context.getFilesDir(), name + ".model"); }

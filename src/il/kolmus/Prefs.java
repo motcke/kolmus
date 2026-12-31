@@ -14,22 +14,35 @@ final class Prefs {
 
     Prefs(Context c) { p = c.getSharedPreferences("kolmus", Context.MODE_PRIVATE); }
 
-    /** What the next dictation is in: the main choice, until the button by the bubble moves on. */
-    String mode() {
-        String v = p.getString("mode", "");
-        return modes().contains(v) ? v : main();
-    }
-    void mode(String v) { p.edit().putString("mode", v).apply(); }
-    void next() { List<String> l = modes(); mode(l.get((l.indexOf(mode()) + 1) % l.size())); }
-    String main() { return p.getString("main", "both"); }
-    void main(String v) { p.edit().putString("main", v).putString("mode", v).apply(); }
-    boolean circle(String mode) { return p.getBoolean("circle." + mode, Lang.usual(mode)); }
-    /** The circle: the main one first, then the others that are on. */
-    List<String> modes() {
-        List<String> l = new ArrayList<String>();
-        l.add(main());
-        for (String s : Lang.ALL) if (circle(s) && !l.contains(s)) l.add(s);
+    /** All languages, in the user's order. */
+    List<String> order() {
+        List<String> l = Lang.split(p.getString("order", ""));
+        for (String s : Lang.ALL) if (!l.contains(s)) l.add(s);
         return l;
+    }
+    boolean on(String lang) { return p.getBoolean("on." + lang, lang.equals("he") || lang.equals("en")); }
+    void on(String lang, boolean v) { p.edit().putBoolean("on." + lang, v).apply(); }
+    void move(String lang, int by) {
+        List<String> l = order();
+        int at = l.indexOf(lang), to = at + by;
+        if (at < 0 || to < 0 || to >= l.size()) return;
+        l.remove(at); l.add(to, lang);
+        p.edit().putString("order", Lang.join(l)).apply();
+    }
+    /** The choices the button by the bubble goes through. With one, there is no button. */
+    List<String> circle() {
+        List<String> on = new ArrayList<String>();
+        for (String s : order()) if (on(s)) on.add(s);
+        return Lang.circle(order(), on);
+    }
+    /** The choice for the next dictation: the first of the circle, until the button moves on. */
+    String choice() {
+        String v = p.getString("choice", "");
+        return circle().contains(v) ? v : circle().get(0);
+    }
+    void next() {
+        List<String> l = circle();
+        p.edit().putString("choice", l.get((l.indexOf(choice()) + 1) % l.size())).apply();
     }
     boolean fillers() { return p.getBoolean("fillers", true); }
     boolean commands() { return p.getBoolean("commands", true); }
@@ -40,6 +53,10 @@ final class Prefs {
     }
     String dictionary() { return p.getString("dictionary", ""); }
     void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
+
+    /** How solid the waiting bubble is, 20 to 100. */
+    int solid() { return p.getInt("solid", 55); }
+    void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
     /** The bubble's place: which edge, and how far above the keyboard (in dp). */
     boolean right() { return p.getBoolean("right", true); }

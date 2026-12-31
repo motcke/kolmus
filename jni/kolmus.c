@@ -2,8 +2,12 @@
 // Text crosses as UTF-8 bytes, because NewStringUTF wants Java's modified UTF-8.
 #include <jni.h>
 #include "tinyasr.h"
+#include "tinylid.h"
 
-extern size_t strlen(const char *s);  // no libc headers in this build
+// no libc headers in this build
+extern size_t strlen(const char *s);
+extern void *malloc(size_t n);
+extern void free(void *p);
 #define F(ret, name) JNIEXPORT ret JNICALL Java_il_kolmus_Native_##name
 #define MAX 1600
 
@@ -67,3 +71,44 @@ F(jbyteArray, push)(JNIEnv *env, jclass k, jlong s, jshortArray pcm, jint n) {
 F(jbyteArray, finish)(JNIEnv *env, jclass k, jlong s) { return bytes(env, tinyasr_session_finish((tinyasr_session *)s)); }
 
 F(void, close)(JNIEnv *env, jclass k, jlong s) { tinyasr_session_free((tinyasr_session *)s); }
+
+// ---- which language is spoken (tinylid)
+
+F(jlong, detector)(JNIEnv *env, jclass k, jbyteArray model, jbyteArray vad, jint threads) {
+    jbyte *m = (*env)->GetByteArrayElements(env, model, 0);
+    TinylidModel *l = m ? tinylid_load((const uint8_t *)m, (size_t)(*env)->GetArrayLength(env, model)) : 0;
+    if (m) (*env)->ReleaseByteArrayElements(env, model, m, JNI_ABORT);
+    jbyte *v = l ? (*env)->GetByteArrayElements(env, vad, 0) : 0;
+    int ok = v && tinylid_set_vad(l, (const uint8_t *)v, (size_t)(*env)->GetArrayLength(env, vad)) == 0;
+    if (v) (*env)->ReleaseByteArrayElements(env, vad, v, JNI_ABORT);
+    if (!ok) { tinylid_free(l); fail(env, "language detection did not load"); return 0; }
+    tinylid_set_threads(l, (uint32_t)threads);
+    return (jlong)l;
+}
+
+F(void, freeDetector)(JNIEnv *env, jclass k, jlong l) { tinylid_free((TinylidModel *)l); }
+
+F(jfloatArray, detect)(JNIEnv *env, jclass k, jlong l, jshortArray pcm, jint n, jstring candidates, jfloat least, jbyteArray lang) {
+    if (n < 1 || n > (*env)->GetArrayLength(env, pcm) || (*env)->GetArrayLength(env, lang) < 32) { fail(env, "bad audio length"); return 0; }
+    float *x = malloc(sizeof(float) * 2 * (size_t)n);
+    jshort *in = x ? (*env)->GetShortArrayElements(env, pcm, 0) : 0;
+    if (!in) { free(x); return 0; }
+    for (int i = 0; i < n; i++) x[i] = (float)in[i] / 32768.0f;
+    (*env)->ReleaseShortArrayElements(env, pcm, in, JNI_ABORT);
+    int64_t speech = tinylid_speech((const TinylidModel *)l, x, (size_t)n, x + n);
+    jfloat r[2] = {speech > 0 ? (float)speech / 16000.0f : 0.0f, 0.0f};
+    char code[32]; code[0] = 0;
+    if (r[0] >= least) {
+        const char *c = (*env)->GetStringUTFChars(env, candidates, 0);
+        if (c) {
+            float p = 0;
+            if (tinylid_detect((const TinylidModel *)l, x, (size_t)n, c, code, sizeof code, &p) == 1) r[1] = p;
+            (*env)->ReleaseStringUTFChars(env, candidates, c);
+        }
+    }
+    free(x);
+    (*env)->SetByteArrayRegion(env, lang, 0, (jsize)strlen(code) + 1, (const jbyte *)code);
+    jfloatArray a = (*env)->NewFloatArray(env, 2);
+    if (a) (*env)->SetFloatArrayRegion(env, a, 0, 2, r);
+    return a;
+}

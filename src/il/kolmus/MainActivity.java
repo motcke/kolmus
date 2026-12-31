@@ -29,12 +29,12 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.List;
 import org.json.JSONArray;
 
 /** Setup, a place to try, and settings. */
@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
         head("לנסות כאן");
         EditText tryIt = field("לחץ כאן, וכשהמקלדת נפתחת לחץ על הבועה ודבר", "", 3);
         page.addView(tryIt);
-        page.addView(note("לחיצה קצרה: מדברים חופשי, והמילים מופיעות תוך כדי. לחיצה נוספת באותו מקום מכניסה את הטקסט. איקס מבטל.\nלחיצה ארוכה: מדברים כל עוד האצבע על הבועה.\nגרירה: מזיזה את הבועה.\nהכפתור הקטן: עובר בין עברית ואנגלית ביחד, עברית בלבד ואנגלית בלבד."));
+        page.addView(note("לחיצה קצרה: מדברים חופשי, והמילים מופיעות תוך כדי. לחיצה נוספת באותו מקום מכניסה את הטקסט. איקס מבטל.\nלחיצה ארוכה: מדברים כל עוד האצבע על הבועה.\nגרירה: מזיזה את הבועה.\nהכפתור הקטן: מחליף שפה, לפי מה שסומן למטה."));
 
         head("מילון אישי");
         final EditText words = field("כרישים\nגיטהאב = GitHub", prefs.dictionary(), 4);
@@ -95,12 +95,26 @@ public class MainActivity extends Activity {
         page.addView(words);
         page.addView(note("מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב."));
 
-        head("שפת ברירת המחדל");
+        head("שפות");
         languages = column();
         page.addView(languages);
         languages();
 
         head("הגדרות");
+        TextView see = text("שקיפות הבועה בהמתנה", 17, ink);
+        see.setPadding(0, 0, 0, px(4));
+        page.addView(see);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(80);   // 0: solid, 80: barely there
+        bar.setProgress(100 - prefs.solid());
+        bar.setMinimumHeight(px(48));
+        bar.setContentDescription("שקיפות הבועה בהמתנה");
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int v, boolean user) { if (user) prefs.solid(100 - v); }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) { if (BubbleService.running != null) BubbleService.running.settings(); }
+        });
+        page.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         toggle("להשמיט ״אממ״ ו״אההה״", "fillers", prefs.fillers());
         toggle("״שורה חדשה״ יורדת שורה", "commands", prefs.commands());
         toggle("לשמור את ההכתבות האחרונות בטלפון", "history", prefs.history());
@@ -109,7 +123,7 @@ public class MainActivity extends Activity {
         recent = column();
         page.addView(recent);
 
-        page.addView(note("\nגרסה 1.2.2. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
+        page.addView(note("\nגרסה " + version() + ". מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
         setContentView(scroll);
     }
 
@@ -222,35 +236,61 @@ public class MainActivity extends Activity {
         steps.addView(box, p);
     }
 
+    /** Every language with its mark and its place, and in words what the choice means. */
     private void languages() {
         languages.removeAllViews();
-        RadioGroup g = new RadioGroup(this);
-        for (final String l : Lang.ALL) {
-            RadioButton b = new RadioButton(this);
-            b.setId(View.generateViewId());
-            b.setText(Lang.name(l)); b.setTextSize(17); b.setTextColor(ink); b.setMinHeight(px(48));
-            g.addView(b, new RadioGroup.LayoutParams(-1, -2));
-            if (l.equals(prefs.main())) g.check(b.getId());
-            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs.main(l); languages(); changed(); } });
-        }
-        languages.addView(g);
-        languages.addView(note("ביחד: אפשר לערבב עברית ואנגלית, גם באותו משפט. ״בלבד״ מתאים כשהוא טועה וכותב בשפה השנייה."));
-        TextView t = text("מה עוד במעגל", 17, ink);
-        t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, px(14), 0, 0);
-        languages.addView(t);
-        languages.addView(note("כל לחיצה על כפתור השפה שליד הבועה עוברת לבאה בתור."));
-        for (final String l : Lang.ALL) {
-            if (l.equals(prefs.main())) continue;
+        final List<String> order = prefs.order();
+        for (int i = 0; i < order.size(); i++) {
+            final String l = order.get(i);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(round(card, 12));
+            row.setPadding(px(10), 0, px(4), 0);
             CheckBox c = new CheckBox(this);
-            c.setText(Lang.name(l)); c.setTextSize(17); c.setTextColor(ink); c.setMinHeight(px(48)); c.setChecked(prefs.circle(l));
+            c.setText(Lang.name(l)); c.setTextSize(18); c.setTextColor(ink); c.setMinHeight(px(54)); c.setChecked(prefs.on(l));
             c.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.set("circle." + l, v); changed(); }
+                @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.on(l, v); changed(); }
             });
-            languages.addView(c, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(arrow("▲", "להעלות את " + Lang.name(l), l, -1, i > 0));
+            row.addView(arrow("▼", "להוריד את " + Lang.name(l), l, 1, i < order.size() - 1));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.bottomMargin = px(6);
+            languages.addView(row, p);
         }
+        List<String> circle = prefs.circle();
+        String means;
+        if (circle.size() > 1) {
+            StringBuilder b = new StringBuilder("הכפתור שליד הבועה עובר במעגל:\n");
+            for (int i = 0; i < circle.size(); i++) b.append(i > 0 ? "\n" : "").append(i + 1).append(". ").append(i == 0 ? "ביחד: " : "רק ").append(names(circle.get(i)));
+            means = b.toString();
+        } else if (circle.get(0).contains(",")) means = "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.";
+        else means = "רק " + names(circle.get(0)) + ". אין כפתור שפה ליד הבועה.";
+        languages.addView(note(means));
     }
 
-    private void changed() { if (BubbleService.running != null) BubbleService.running.languages(); }
+    private static String names(String choice) {
+        StringBuilder b = new StringBuilder();
+        for (String l : Lang.split(choice)) b.append(b.length() > 0 ? ", " : "").append(Lang.name(l));
+        return b.toString();
+    }
+
+    private View arrow(String sign, String says, final String lang, final int by, boolean can) {
+        TextView t = new TextView(this);
+        t.setText(sign); t.setTextSize(18); t.setTextColor(ink); t.setGravity(Gravity.CENTER);
+        t.setContentDescription(says);
+        t.setAlpha(can ? 1 : .25f);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33888888), null, round(0xFFFFFFFF, 24)));
+        if (can) t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs.move(lang, by); changed(); } });
+        t.setLayoutParams(new LinearLayout.LayoutParams(px(48), px(48)));
+        return t;
+    }
+
+    private void changed() {
+        // after the touch is over: the row that was touched is replaced
+        main.post(new Runnable() { @Override public void run() { languages(); } });
+        if (BubbleService.running != null) BubbleService.running.settings();
+    }
 
     private void recent() {
         recent.removeAllViews();
@@ -273,6 +313,11 @@ public class MainActivity extends Activity {
         clear.setPadding(0, px(12), 0, px(12));
         clear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs.clear(); recent(); } });
         recent.addView(clear);
+    }
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (PackageManager.NameNotFoundException e) { return "?"; }
     }
 
     // ---------- small builders ----------
