@@ -8,12 +8,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.util.Log;
+import java.io.DataInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -215,7 +216,7 @@ final class Engine {
         @Override public long detector() throws IOException {
             if (detector == 0) {
                 unpack();
-                detector = Native.detector(Files.readAllBytes(file("lid").toPath()), Files.readAllBytes(file("vad").toPath()), threads());
+                detector = Native.detector(read("lid"), read("vad"), threads());
             }
             return detector;
         }
@@ -227,6 +228,13 @@ final class Engine {
         if (prefs.unpacked() == MODELS_VERSION) return;
         for (String f : new String[] {"he", "en", "vad", "lid"}) unpack(f);
         prefs.unpacked(MODELS_VERSION);
+    }
+
+    private byte[] read(String name) throws IOException {
+        byte[] b = new byte[(int) file(name).length()];
+        DataInputStream in = new DataInputStream(new FileInputStream(file(name)));
+        try { in.readFully(b); } finally { in.close(); }
+        return b;
     }
 
     private File file(String name) { return new File(context.getFilesDir(), name + ".model"); }
