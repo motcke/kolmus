@@ -10,8 +10,10 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityWindowInfo;
+import android.widget.Toast;
 
 /** Shows the bubble while a keyboard is open, over any app. */
 public class BubbleService extends AccessibilityService {
@@ -59,8 +61,8 @@ public class BubbleService extends AccessibilityService {
     @Override public void onInterrupt() {}
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); soon(); }
 
-    /** Languages or looks changed in the app. */
-    void settings() { if (bubble != null) { bubble.settings(); engine.warm(new Prefs(this).choice()); } }
+    /** Something changed in the app. */
+    void settings() { nextLook = 0; if (bubble != null) { bubble.settings(); engine.warm(new Prefs(this).choice()); } }
 
     /** Window events come in bursts while a keyboard slides in, and the last one can miss its final height. */
     void soon() {
@@ -71,8 +73,33 @@ public class BubbleService extends AccessibilityService {
 
     private void check() {
         if (bubble == null) return;
+        updates();
         int top = keyboardTop();
         if (top >= 0 && target.wantsText()) bubble.show(top); else bubble.hide();
+    }
+
+    private long nextLook;
+    /** Once a day, if the user wants it, looks for a newer version. The app shows what was found. */
+    private void updates() {
+        final long now = System.currentTimeMillis();
+        if (now < nextLook) return;
+        nextLook = now + Update.DAY / 24;
+        final Prefs prefs = new Prefs(this);
+        if (!prefs.updates() || now >= prefs.looked() && now - prefs.looked() < Update.DAY) return;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final String newest = Update.ask();
+                    main.post(new Runnable() { @Override public void run() { found(prefs, now, newest); } });
+                } catch (Exception e) { Log.i("Kolmus", "no answer about versions: " + e); }   // again in an hour
+            }
+        }, "updates").start();
+    }
+
+    private void found(Prefs prefs, long now, String newest) {
+        boolean tell = running == this && !newest.equals(prefs.newest()) && Update.newer(newest, MainActivity.version(this));
+        prefs.looked(now, newest);
+        if (tell) Toast.makeText(this, "יש גרסה חדשה של קולמוס: " + newest + ". ההורדה מתוך האפליקציה.", Toast.LENGTH_LONG).show();
     }
 
     /** The y of the keyboard's upper edge on the screen, or -1 when none is open. */

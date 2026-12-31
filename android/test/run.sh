@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."; TINYASR=${TINYASR:-$PWD/../engine}; H=build/host; mkdir -p $H/classes
 JSON=$(dpkg -L libandroid-json-java | grep jar$ | head -1)
-javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') src/il/kolmus/{Native,Text,Lang,Speech,Engine}.java test/*.java
+javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') src/il/kolmus/{Native,Text,Lang,Speech,Engine,Update}.java test/*.java
 java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" il.kolmus.TextTest
 [ -n "${CLIPS:-}" ] || exit 0
 (cd "$TINYASR" && cargo build -q --release --features c-api --target-dir "$OLDPWD/$H/cargo")

@@ -5,9 +5,9 @@ use crate::engine::{Engine, News, Take};
 use crate::field::{self, Field};
 use crate::pill::{self, Pill, Show};
 use crate::prefs::{self, Prefs};
-use crate::{keys, lang, settings, startup, text};
+use crate::{keys, lang, settings, startup, text, update};
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
@@ -25,9 +25,12 @@ pub const WM_KEY: u32 = WM_APP;
 pub const WM_NEWS: u32 = WM_APP + 1;
 const WM_ICON: u32 = WM_APP + 2;
 const WM_AGAIN: u32 = WM_APP + 3;
+const WM_NEWEST: u32 = WM_APP + 4;
+const UPDATES: usize = 2; // a timer
 
 const OPEN_SETTINGS: usize = 1;
 const EXIT: usize = 2;
+const DOWNLOAD: usize = 3;
 const LANGUAGES: usize = 100;
 const RECENT: usize = 200;
 
@@ -84,6 +87,35 @@ impl App {
         let name = self.keys_name();
         self.engine.warm(&self.prefs.choice());
         icon(NIM_MODIFY, name);
+    }
+
+    /// The newer version, when one was found.
+    fn newer(&self) -> Option<&str> {
+        (self.prefs.updates == Some(true) && update::newer(&self.prefs.newest, env!("CARGO_PKG_VERSION"))).then_some(&*self.prefs.newest)
+    }
+
+    /// Once a day, if the user wants it. The answer comes in WM_NEWEST.
+    pub fn look_for_updates(&mut self) {
+        let now = seconds();
+        if self.prefs.updates != Some(true) || (now >= self.prefs.looked && now - self.prefs.looked < update::DAY) {
+            return;
+        }
+        std::thread::spawn(|| {
+            if let Some(v) = update::ask() {
+                let l = LPARAM(Box::into_raw(Box::new(v)) as isize);
+                let _ = unsafe { PostMessageW(Some(main_window()), WM_NEWEST, WPARAM(0), l) };
+            }
+        });
+    }
+
+    fn found(&mut self, newest: String) {
+        let news = newest != self.prefs.newest;
+        self.prefs.looked = seconds();
+        self.prefs.newest = newest;
+        self.prefs.save();
+        if news && let Some(v) = self.newer() {
+            self.note(&format!("יש גרסה חדשה של קולמוס: {v}. ההורדה בתפריט שליד השעון."));
+        }
     }
 
     fn keys_name(&self) -> &'static str {
@@ -264,6 +296,32 @@ impl Dictation {
     }
 }
 
+fn seconds() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Opens a file or an address in the program that Windows has for it.
+pub fn launch(what: &str) {
+    unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide(what).as_ptr()), None, None, SW_SHOWNORMAL) };
+}
+
+/// Asks once, in so many words, whether it may use the internet.
+fn ask_about_updates() {
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    if with(|a| a.prefs.updates.is_some()) || ASKING.swap(true, Relaxed) {
+        return;
+    }
+    let text = "קולמוס לא ניגש לאינטרנט. האם לאפשר לו גישה, רק כדי לבדוק פעם ביום אם יצאה גרסה חדשה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.";
+    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_RTLREADING | MB_RIGHT | MB_SETFOREGROUND;
+    let answer = unsafe { MessageBoxW(settings::window(), PCWSTR(wide(text).as_ptr()), w!("קולמוס"), style) };
+    with(|a| {
+        a.prefs.updates = Some(answer == IDYES);
+        a.prefs.save();
+        a.look_for_updates();
+    });
+    settings::refresh();
+}
+
 fn copy(text: &str) {
     let t = wide(text);
     unsafe {
@@ -308,13 +366,17 @@ fn icon(what: NOTIFY_ICON_MESSAGE, keys: &str) {
 }
 
 fn menu(window: HWND) {
-    let (circle, choice, recent) = with(|a| (a.prefs.circle(), a.prefs.choice(), a.prefs.recent.clone()));
+    let (circle, choice, recent, newer) = with(|a| (a.prefs.circle(), a.prefs.choice(), a.prefs.recent.clone(), a.newer().map(String::from)));
     let add = |m: HMENU, id: usize, text: &str, on: bool| {
         let flags = MF_STRING | if on { MF_CHECKED } else { MF_UNCHECKED };
         let _ = unsafe { AppendMenuW(m, flags, id, PCWSTR(wide(&text.replace('&', "&&")).as_ptr())) };
     };
     unsafe {
         let (Ok(m), Ok(old)) = (CreatePopupMenu(), CreatePopupMenu()) else { return };
+        if let Some(v) = newer {
+            add(m, DOWNLOAD, &format!("להורדת גרסה {v}"), false);
+            let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
+        }
         if circle.len() > 1 {
             for (i, c) in circle.iter().enumerate() {
                 add(m, LANGUAGES + i, &if i == 0 { format!("{} ביחד", lang::names(c)) } else { format!("רק {}", lang::names(c)) }, *c == choice);
@@ -339,7 +401,8 @@ fn menu(window: HWND) {
         }
         let _ = DestroyMenu(m);
         match id {
-            OPEN_SETTINGS => settings::open(),
+            OPEN_SETTINGS => open_settings(),
+            DOWNLOAD => launch(update::PAGE),
             EXIT => drop(DestroyWindow(window)),
             RECENT.. => copy(&recent[id - RECENT]),
             LANGUAGES.. => with(|a| {
@@ -349,6 +412,11 @@ fn menu(window: HWND) {
             _ => {}
         }
     }
+}
+
+fn open_settings() {
+    settings::open();
+    ask_about_updates();
 }
 
 extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -363,13 +431,19 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
                 .collect();
             news.into_iter().zip(late).filter(|(_, late)| !late).for_each(|(n, _)| with(|a| a.news(n)));
         }
+        WM_ICON if matches!(l.0 as u32, WM_LBUTTONUP | WM_RBUTTONUP) => menu(window),
+        WM_AGAIN => open_settings(),
+        WM_NEWEST => {
+            // SAFETY: look_for_updates made it, and sends it once
+            let v = unsafe { Box::from_raw(l.0 as *mut String) };
+            with(|a| a.found(*v));
+        }
+        WM_TIMER if w.0 == UPDATES => with(App::look_for_updates),
         WM_TIMER => {
             if !with(|a| a.pill.tick()) {
                 let _ = unsafe { KillTimer(Some(window), 1) };
             }
         }
-        WM_ICON if matches!(l.0 as u32, WM_LBUTTONUP | WM_RBUTTONUP) => menu(window),
-        WM_AGAIN => settings::open(),
         WM_DESTROY => {
             icon(NIM_DELETE, "");
             unsafe { PostQuitMessage(0) };
@@ -410,10 +484,13 @@ pub fn run() {
         if startup::is_on() {
             startup::set(true); // the program may have moved
         }
+        SetTimer(Some(window), UPDATES, 60 * 60 * 1000, None);
+        with(App::look_for_updates);
         if first {
-            settings::open();
+            open_settings();
         } else if !std::env::args().any(|a| a == startup::QUIET) {
             with(|a| a.note(&format!("קולמוס מוכן. מחזיקים {} ומדברים.", a.keys_name())));
+            ask_about_updates();
         }
 
         let mut m = MSG::default();

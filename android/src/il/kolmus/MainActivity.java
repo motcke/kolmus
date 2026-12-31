@@ -2,6 +2,9 @@ package il.kolmus;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -34,6 +37,9 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.List;
 import org.json.JSONArray;
 
@@ -41,6 +47,7 @@ import org.json.JSONArray;
 public class MainActivity extends Activity {
     private Prefs prefs;
     private LinearLayout page, steps, recent, languages;
+    private Switch updates;
     private int bg, ink, soft, card, sun;
     private float dp;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -118,13 +125,43 @@ public class MainActivity extends Activity {
         toggle("להשמיט ״אממ״ ו״אההה״", "fillers", prefs.fillers());
         toggle("״שורה חדשה״ יורדת שורה", "commands", prefs.commands());
         toggle("לשמור את ההכתבות האחרונות בטלפון", "history", prefs.history());
+        updates = toggle("לבדוק באינטרנט אם יש גרסה חדשה", "updates", prefs.updates());
+        page.addView(note("פעם ביום, מול GitHub. זה השימוש היחיד של קולמוס באינטרנט."));
 
         head("הכתבות אחרונות");
         recent = column();
         page.addView(recent);
 
-        page.addView(note("\nגרסה " + version() + ". מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
+        page.addView(note("\nגרסה " + version(this) + ". קוד פתוח, ברישיון Apache 2.0. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
+        TextView licenses = text("רישיונות", 16, ink);
+        licenses.setPadding(0, px(12), 0, px(12));
+        licenses.setPaintFlags(licenses.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        licenses.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { licenses(); } });
+        page.addView(licenses, new LinearLayout.LayoutParams(-2, -2));
         setContentView(scroll);
+        if (!prefs.askedAboutUpdates()) askAboutUpdates();
+    }
+
+    private void askAboutUpdates() {
+        DialogInterface.OnClickListener answer = new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, int which) {
+                updates.setChecked(which == DialogInterface.BUTTON_POSITIVE);
+                prefs.set("updates", updates.isChecked());
+                if (BubbleService.running != null) BubbleService.running.settings();
+            }
+        };
+        new AlertDialog.Builder(this).setTitle("לבדוק אם יש גרסה חדשה?")
+                .setMessage("קולמוס לא ניגש לאינטרנט. האם לאפשר לו גישה, רק כדי לבדוק פעם ביום אם יצאה גרסה חדשה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהטלפון. אפשר לשנות את זה בהגדרות.")
+                .setPositiveButton("כן, לבדוק", answer).setNegativeButton("לא", answer).setCancelable(false).show();
+    }
+
+    private void licenses() {
+        StringBuilder all = new StringBuilder();
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("licenses.txt"), "UTF-8"));
+            try { for (String l; (l = in.readLine()) != null;) all.append(l).append('\n'); } finally { in.close(); }
+        } catch (IOException e) { all.append(e.getMessage()); }
+        new AlertDialog.Builder(this).setMessage(all).setPositiveButton("סגירה", null).show();
     }
 
     @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); recent(); }
@@ -141,11 +178,14 @@ public class MainActivity extends Activity {
         // the switch is on but Android has not started the service, as after a crash or a force stop
         String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean stuck = !on && enabled != null && enabled.contains(getPackageName() + "/");
-        boolean kept = kept();
-        int now = (mic ? 1 : 0) + (on ? 2 : 0) + (stuck ? 4 : 0) + (kept ? 8 : 0) + (refused ? 16 : 0);
+        boolean kept = kept(), fresh = prefs.updates() && Update.newer(prefs.newest(), version(this));
+        int now = (mic ? 1 : 0) + (on ? 2 : 0) + (stuck ? 4 : 0) + (kept ? 8 : 0) + (refused ? 16 : 0) + (fresh ? 32 : 0);
         if (now == shown) return;
         shown = now;
         steps.removeAllViews();
+        if (fresh) step("יש גרסה חדשה: " + prefs.newest(), "ההורדה נפתחת בדפדפן, ומתקינים מעל הגרסה הקיימת. ההגדרות נשמרות.", "להורדה", new View.OnClickListener() {
+            @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Update.PAGE))); }
+        });
         if (mic && on) {
             TextView t = text("הכול מוכן. הבועה תופיע בכל פעם שהמקלדת נפתחת.", 18, ink);
             t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, px(12));
@@ -317,8 +357,8 @@ public class MainActivity extends Activity {
         recent.addView(clear);
     }
 
-    private String version() {
-        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+    static String version(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
         catch (PackageManager.NameNotFoundException e) { return "?"; }
     }
 
@@ -350,14 +390,15 @@ public class MainActivity extends Activity {
         e.setBackground(round(card, 14)); e.setPadding(px(14), px(12), px(14), px(12));
         return e;
     }
-    private void toggle(String label, final String key, boolean on) {
+    private Switch toggle(String label, final String key, boolean on) {
         Switch s = new Switch(this);
         s.setText(label); s.setTextSize(17); s.setTextColor(ink); s.setChecked(on);
         s.setTextDirection(View.TEXT_DIRECTION_RTL);
         s.setMinHeight(px(52));
         s.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.set(key, v); if (key.equals("history")) recent(); }
+            @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.set(key, v); if (key.equals("history")) recent(); if (key.equals("updates") && BubbleService.running != null) BubbleService.running.settings(); }
         });
         page.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        return s;
     }
 }

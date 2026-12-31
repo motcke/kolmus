@@ -24,7 +24,7 @@ ld.lld -m aarch64linux -shared -soname libkolmus.so -z max-page-size=16384 -z re
   "$CARGO_TARGET_DIR/$T/release/libtinyasr.a" -Lbuild/native -lc -lm -ldl
 rm -rf build/apk; mkdir -p build/apk/{gen,stubs,classes,assets,root/lib/arm64-v8a}
 cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin
-cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp "$TINYASR/LICENSE" build/apk/assets/TinyASR-LICENSE.txt
+cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp ../THIRD-PARTY.txt build/apk/assets/licenses.txt
 cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 aapt package -f -m -J build/apk/gen -M AndroidManifest.xml -S res -A build/apk/assets -0 bin -I /usr/share/android-framework-res/framework-res.apk -F build/apk/raw.apk

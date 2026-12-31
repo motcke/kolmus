@@ -27,6 +27,8 @@ public class TextTest {
         eq(Lang.brief("en,he") + " " + Lang.brief("he") + " " + Lang.brief("he,en,ru"), "EN/עב עב הכול");
         eq("" + Lang.detect("he,en") + Lang.detect("he") + Lang.detect("he,ru") + Lang.detect("ru,en"), "falsefalsetruetrue");
         eq(Lang.engine("he", "he") + " " + Lang.engine("he", "ru,he,en") + " " + Lang.engine("en", "en,he") + " " + Lang.engine("en", "en,ru") + " " + Lang.engine("he", "he,ru"), "he-Hebr he he en he-Hebr");
+        eq(Update.newest("[{\"tag_name\":\"windows-v9.0\"},{\"tag_name\": \"android-v1.4\"},{\"tag_name\":\"android-v1.10\"},{\"tag_name\":\"android-v1.3.3\"}]") + Update.newest("{}"), "1.10");
+        eq("" + Update.newer("1.10", "1.4") + Update.newer("1.4", "1.3.3") + Update.newer("1.4", "1.4") + Update.newer("1.4", "1.4.1") + Update.newer("", "1.4"), "truetruefalsefalsefalse");
         System.out.println(bad == 0 ? "ALL GOOD" : bad + " BAD");
         if (bad > 0) System.exit(1);
     }

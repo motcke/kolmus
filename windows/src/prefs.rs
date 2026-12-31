@@ -18,6 +18,11 @@ pub struct Prefs {
     pub fillers: bool,
     pub commands: bool,
     pub history: bool,
+    /// Looking for newer versions. None: not asked yet, and so off.
+    pub updates: Option<bool>,
+    /// When it last looked (seconds since 1970), and the newest version it found.
+    pub looked: u64,
+    pub newest: String,
     pub dictionary: String,
     pub recent: Vec<String>,
     /// Dictations in a row without going on by Space, and without being told of it.
@@ -56,6 +61,9 @@ impl Prefs {
             fillers: yes("fillers"),
             commands: yes("commands"),
             history: yes("history"),
+            updates: get("updates").map(|v| v == "yes"),
+            looked: get("looked").and_then(|v| v.parse().ok()).unwrap_or(0),
+            newest: get("newest").unwrap_or_default(),
             dictionary: read("dictionary.txt").unwrap_or_default().replace("\r\n", "\n"),
             recent: read("recent.txt").unwrap_or_default().lines().map(|l| l.replace('\u{b}', "\n")).collect(),
             count: get("count").and_then(|c| c.parse().ok()).unwrap_or(0),
@@ -66,7 +74,7 @@ impl Prefs {
 
     pub fn save(&self) {
         let yes = |b: bool| if b { "yes" } else { "no" };
-        let s = [
+        let mut s = vec![
             ("order", self.order.join(",")),
             ("languages", self.on.join(",")),
             ("choice", self.choice.clone()),
@@ -77,6 +85,9 @@ impl Prefs {
             ("count", self.count.to_string()),
             ("first_ones", self.first_ones.to_string()),
         ];
+        if let Some(on) = self.updates {
+            s.extend([("updates", yes(on).into()), ("looked", self.looked.to_string()), ("newest", self.newest.clone())]);
+        }
         write("settings.txt", &s.iter().map(|(k, v)| format!("{k}={v}\n")).collect::<String>());
     }
 
@@ -146,12 +157,16 @@ mod tests {
         p.choose("he");
         p.shortcut = 2;
         p.commands = false;
+        assert!(p.updates.is_none() && { p.save(); Prefs::load().updates.is_none() }, "not asked is not no");
+        p.updates = Some(true);
+        p.newest = "2.0".into();
         p.dictionary = "כרישים\nא = ב".into();
         p.remember("שורה\nועוד", false);
         p.save();
         p.save_dictionary();
         let mut q = Prefs::load();
         assert_eq!((q.count, q.first_ones), (0, 1));
+        assert!(q.updates == Some(true) && q.newest == "2.0");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();

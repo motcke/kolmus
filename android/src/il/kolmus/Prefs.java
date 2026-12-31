@@ -58,6 +58,14 @@ final class Prefs {
     int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
+    /** Looking for newer versions: off until the user says yes. */
+    boolean updates() { return p.getBoolean("updates", false); }
+    boolean askedAboutUpdates() { return p.contains("updates"); }
+    /** When it last looked, and the newest version it found. */
+    long looked() { return p.getLong("looked", 0); }
+    String newest() { return p.getString("newest", ""); }
+    void looked(long when, String newest) { p.edit().putLong("looked", when).putString("newest", newest).apply(); }
+
     /** The bubble's place: which edge, and how far above the keyboard (in dp). */
     boolean right() { return p.getBoolean("right", true); }
     int above() { return p.getInt("above", 10); }

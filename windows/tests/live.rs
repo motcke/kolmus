@@ -140,13 +140,16 @@ impl Drop for Kolmus {
 
 impl Kolmus {
     fn start() -> Kolmus {
+        Kolmus::with("languages=he,en\nupdates=no\n", &["--quiet"])
+    }
+    fn with(settings: &str, args: &[&str]) -> Kolmus {
         let home = std::env::temp_dir().join("kolmus-live");
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(&home).unwrap();
-        std::fs::write(home.join("settings.txt"), "languages=he,en\n").unwrap();
+        std::fs::write(home.join("settings.txt"), settings).unwrap();
         // SAFETY: nothing else runs yet
         unsafe { std::env::set_var("KOLMUS_HOME", &home) };
-        let program = Command::new(env!("CARGO_BIN_EXE_kolmus")).arg("--quiet").spawn().unwrap();
+        let program = Command::new(env!("CARGO_BIN_EXE_kolmus")).args(args).spawn().unwrap();
         Kolmus { home, program, seconds: 0.0 }
     }
     fn tape(&mut self, clip: &str) {
@@ -465,6 +468,18 @@ fn live() {
         println!("{}", String::from_utf8_lossy(&o.stdout));
     }
     check("still running", matches!(k.program.try_wait(), Ok(None)));
+    drop(k);
+
+    // the first time, it asks about the internet
+    let k = Kolmus::with("languages=he,en\n", &[]);
+    wait(3000);
+    shot("question");
+    let q = unsafe { FindWindowW(w!("#32770"), w!("קולמוס")) }.unwrap_or_default();
+    let saved = || std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
+    let before = saved();
+    let _ = unsafe { PostMessageW(Some(q), WM_COMMAND, WPARAM(7), LPARAM(0)) }; // No
+    wait(1500);
+    check("asks once about new versions, and No is kept", !q.is_invalid() && !before.contains("updates=") && saved().contains("updates=no"));
     drop(k);
     assert!(bad.is_empty(), "{bad:#?}");
 }

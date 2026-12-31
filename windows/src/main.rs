@@ -8,6 +8,7 @@ mod lang;
 mod prefs;
 mod speech;
 mod text;
+mod update;
 
 #[cfg(windows)]
 mod engine;

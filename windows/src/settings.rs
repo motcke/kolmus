@@ -1,6 +1,7 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
-use crate::{chord, lang, startup, wide, with};
+use crate::app::launch;
+use crate::{chord, lang, prefs, startup, wide, with};
 use std::cell::Cell;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
@@ -27,6 +28,8 @@ const COMMANDS: usize = 204;
 const HISTORY: usize = 205;
 const DICTIONARY: usize = 206;
 const NOTE: usize = 207;
+const UPDATES: usize = 208;
+const LICENSES: usize = 209;
 
 thread_local! {
     static WINDOW: Cell<Option<HWND>> = const { Cell::new(None) };
@@ -121,18 +124,26 @@ fn build(window: HWND) {
     add(w!("Static"), "קיצור", 0, 0, [left, y, half, 22], bold);
     add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, SHORTCUT, [left, y + 26, half, 200], plain);
     y += 66;
-    for (text, id) in [("להפעיל עם Windows", STARTUP), ("להשמיט ״אממ״ ו״אההה״", FILLERS), ("״שורה חדשה״ יורדת שורה", COMMANDS), ("לשמור את ההכתבות האחרונות במחשב", HISTORY)] {
+    for (text, id) in [("להפעיל עם Windows", STARTUP), ("להשמיט ״אממ״ ו״אההה״", FILLERS), ("״שורה חדשה״ יורדת שורה", COMMANDS), ("לשמור את ההכתבות האחרונות במחשב", HISTORY), ("לבדוק באינטרנט אם יש גרסה חדשה", UPDATES)] {
         add(w!("Button"), text, BS_AUTOCHECKBOX as u32 | tab, id, [left, y, half, 26], plain);
         y += 28;
     }
-    y += 10;
+    y += 6;
     add(w!("Static"), "מילון אישי", 0, 0, [left, y, half, 22], bold);
     let style = (ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32 | WS_VSCROLL.0 | tab;
-    add(w!("Edit"), "", style, DICTIONARY, [left, y + 26, half, 96], plain);
-    add(w!("Static"), "מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", 0, NOTE, [left, y + 128, half, 84], plain);
-    let about = format!("גרסה {}. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT).", env!("CARGO_PKG_VERSION"));
-    add(w!("Static"), &about, 0, NOTE, [right, HIGH - 32, WIDE - 48, 22], plain);
+    add(w!("Edit"), "", style, DICTIONARY, [left, y + 26, half, 80], plain);
+    add(w!("Static"), "מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", 0, NOTE, [left, y + 110, half, 84], plain);
+    let about = format!("גרסה {}. קוד פתוח (Apache 2.0). מנוע: TinyASR של טלגרם ו-Silero VAD.", env!("CARGO_PKG_VERSION"));
+    add(w!("Static"), &about, 0, NOTE, [right, HIGH - 34, WIDE - 150, 22], plain);
+    add(w!("Button"), "רישיונות", tab, LICENSES, [WIDE - 114, HIGH - 38, 90, 28], plain);
     fill(window);
+}
+
+/// Shows what changed elsewhere.
+pub fn refresh() {
+    if let Some(w) = WINDOW.get() {
+        fill(w);
+    }
 }
 
 fn item(window: HWND, id: usize) -> HWND {
@@ -149,7 +160,7 @@ fn fill(window: HWND) {
     FILLING.set(true);
     let (order, on, checks, shortcut, dictionary) = with(|a| {
         let p = &a.prefs;
-        (p.order.clone(), p.on.clone(), [(FILLERS, p.fillers), (COMMANDS, p.commands), (HISTORY, p.history)], p.shortcut, p.dictionary.replace('\n', "\r\n"))
+        (p.order.clone(), p.on.clone(), [(FILLERS, p.fillers), (COMMANDS, p.commands), (HISTORY, p.history), (UPDATES, p.updates == Some(true))], p.shortcut, p.dictionary.replace('\n', "\r\n"))
     });
     for (i, l) in order.iter().enumerate() {
         let id = LANGUAGE + 10 * i;
@@ -218,6 +229,20 @@ fn command(window: HWND, id: usize, what: u32) {
             let _ = unsafe { InvalidateRect(Some(window), None, true) };
         }
         (STARTUP, BN_CLICKED) => startup::set(checked()),
+        (UPDATES, BN_CLICKED) => {
+            let v = checked();
+            with(|a| {
+                a.prefs.updates = Some(v);
+                a.prefs.save();
+                a.look_for_updates();
+            });
+        }
+        (LICENSES, BN_CLICKED) => {
+            let f = prefs::folder().join("licenses.txt");
+            if std::fs::write(&f, include_str!("../../THIRD-PARTY.txt")).is_ok() {
+                launch(&f.display().to_string());
+            }
+        }
         (FILLERS | COMMANDS | HISTORY, BN_CLICKED) => {
             let v = checked();
             with(|a| {
