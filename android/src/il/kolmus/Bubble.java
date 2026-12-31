@@ -35,7 +35,7 @@ import android.widget.Toast;
 final class Bubble implements Engine.Listener {
     private static final int INK = 0xFF1D1A13, SUN = 0xFFFFCF33, RED = 0xFFFF5A4D, WHITE = 0xFFFFFFFF;
     private static final int IDLE = 0, PRESSED = 1, HOLD = 2, FREE = 3, BUSY = 4;
-    private static final int SIZE = 54, LONG = 210, HELD = 150, GAP = 6, EDGE = 8, HOLD_MS = 280;
+    private static final int SIZE = 54, STRIP = 36, LONG = 210, HELD = 150, GAP = 6, EDGE = 8, HOLD_MS = 280;
     // the language label: it sits on the bubble and adds nothing to its width, so it hides no more of the text beside it
     private static final int LABEL = 20, RISE = 15, REACH = 23;   // its height, how far it stands above, and the touch area from the top
 
@@ -130,6 +130,8 @@ final class Bubble implements Engine.Listener {
         boolean right = prefs.right();
         ((LinearLayout.LayoutParams) words.getLayoutParams()).gravity = right ? Gravity.RIGHT : Gravity.LEFT;
         ((LinearLayout.LayoutParams) bar.getLayoutParams()).gravity = right ? Gravity.RIGHT : Gravity.LEFT;
+        // the strip is slimmer than its view, and the words sit right above what is seen
+        ((LinearLayout.LayoutParams) words.getLayoutParams()).bottomMargin = px(state == HOLD || state == FREE ? GAP - (SIZE - STRIP) / 2f : GAP);
         int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         root.requestLayout();
         root.measure(any, any);
@@ -233,7 +235,7 @@ final class Bubble implements Engine.Listener {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF(), r2 = new RectF();
         private final Path shape = new Path(), label = new Path();
-        private final float[] wave = new float[16];
+        private final float[] wave = new float[36];
         boolean dragging;
         private boolean onMain;
         private float downX, downY;
@@ -274,17 +276,24 @@ final class Bubble implements Engine.Listener {
         @Override protected void onDraw(Canvas c) {
             float half = px(SIZE) / 2f, cy = getHeight() - half, mx = mainX();
             if (state == FREE || state == HOLD) {
+                // a slim strip in the middle of the view; above and below it is still room for the finger
+                float slim = px(STRIP) / 2f, end = prefs.right() ? getWidth() - slim : slim, far = getWidth() - end;
                 fill.setColor(INK);
-                r.set(0, 0, getWidth(), getHeight());
-                c.drawRoundRect(r, half, half, fill);
+                r.set(0, cy - slim, getWidth(), cy + slim);
+                c.drawRoundRect(r, slim, slim, fill);
                 fill.setColor(state == FREE ? SUN : RED);
-                c.drawCircle(mx, cy, half - px(5), fill);
-                if (state == FREE) { check(c, mx, cy); cross(c, farX(SIZE), cy); } else mic(c, mx, cy, INK, 0);
-                float left = state == FREE ? px(SIZE) : prefs.right() ? px(18) : px(SIZE), right = state == FREE ? getWidth() - px(SIZE) : prefs.right() ? getWidth() - px(SIZE) : getWidth() - px(18);
+                c.drawCircle(end, cy, slim - px(3.5f), fill);
+                c.save();
+                c.scale(.78f, .78f, end, cy);
+                if (state == FREE) check(c, end, cy); else mic(c, end, cy, INK, 0);
+                c.restore();
+                if (state == FREE) { c.save(); c.scale(.78f, .78f, far, cy); cross(c, far, cy); c.restore(); }
+                float button = px(STRIP + 5), empty = state == FREE ? button : px(16);
+                float left = prefs.right() ? empty : button, right = getWidth() - (prefs.right() ? button : empty);
                 float step = (right - left) / wave.length;
-                line.setColor(WHITE); line.setStrokeWidth(px(3));
+                line.setColor(WHITE); line.setStrokeWidth(step * .5f);
                 for (int i = 0; i < wave.length; i++) {
-                    float x = left + step * (i + .5f), h = px(1.5f) + wave[i] * px(15);
+                    float x = left + step * (i + .5f), h = px(1) + wave[i] * px(10);
                     c.drawLine(x, cy - h, x, cy + h, line);
                 }
                 return;
