@@ -13,8 +13,10 @@ const INK: [f32; 3] = [29.0, 26.0, 19.0];
 const SUN: [f32; 3] = [255.0, 207.0, 51.0];
 const RED: [f32; 3] = [255.0, 90.0, 77.0];
 const WHITE: [f32; 3] = [255.0, 255.0, 255.0];
-const BARS: usize = 18;
-const HIGH: f32 = 44.0;
+const BARS: usize = 36;
+/// From one line of the wave to the next.
+const STEP: f32 = 3.2;
+const HIGH: f32 = 30.0;
 
 #[derive(Clone, PartialEq)]
 pub enum Show {
@@ -99,19 +101,19 @@ impl Pill {
         };
         let words = (!text.is_empty()).then(|| Words::new(&text, s, (m.rcWork.right - m.rcWork.left) as f32 - 260.0 * s));
         let bars = matches!(self.show, Show::Listen { .. });
-        let wide = words.as_ref().map_or(0.0, |w| w.w as f32 / s + 16.0) + if bars { BARS as f32 * 6.0 + 60.0 } else if words.is_some() { 24.0 } else { 80.0 };
+        let wide = words.as_ref().map_or(0.0, |w| w.w as f32 / s + 16.0) + if bars { BARS as f32 * STEP + 48.0 } else if words.is_some() { 24.0 } else { 80.0 };
         let mut c = Canvas::new((wide * s).ceil() as i32, (HIGH * s).ceil() as i32);
         let (w, h) = (c.w as f32, c.h as f32);
         c.bar(0.0, 0.0, w, h, h / 2.0, INK, 0.95);
-        let mut right = w - 20.0 * s;
+        let mut right = w - 16.0 * s;
         if let Show::Listen { free, .. } = self.show {
-            let r = 6.0 * s;
+            let r = 4.5 * s;
             c.bar(right - 2.0 * r, h / 2.0 - r, right, h / 2.0 + r, r, if free { SUN } else { RED }, 1.0);
-            right -= 2.0 * r + 12.0 * s;
+            right -= 2.0 * r + 9.0 * s;
             for v in self.wave.iter().rev() {
-                let tall = (2.0 + v * 13.0) * s;
-                c.bar(right - 3.0 * s, h / 2.0 - tall, right, h / 2.0 + tall, 1.5 * s, WHITE, 1.0);
-                right -= 6.0 * s;
+                let tall = (1.3 + v * 8.7) * s;
+                c.bar(right - 1.6 * s, h / 2.0 - tall, right, h / 2.0 + tall, 0.8 * s, WHITE, 1.0);
+                right -= STEP * s;
             }
             right -= 6.0 * s;
         }
