@@ -65,8 +65,8 @@ jobs:
             exit 0
           fi
           if [ "$SIGNED" = no ]; then
-            echo "::error::The app builds, but the secrets KEYSTORE_B64 and KEYSTORE_PASSWORD are missing, so android-v$V was not released."
-            exit 1
+            echo "::warning::Built and tested. android-v$V was not released: that needs the secrets KEYSTORE_B64 and KEYSTORE_PASSWORD."
+            exit 0
           fi
           apksigner verify --min-sdk-version 30 --print-certs android/build/Kolmus.apk | grep -q "$CERT" || { echo "::error::Signed with the wrong key."; exit 1; }
           # what is new: the message of the commit that raised the version
