@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.RectF;
@@ -230,7 +231,8 @@ final class Bubble implements Engine.Listener {
 
     private final class Bar extends View {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
+        private final RectF r = new RectF(), r2 = new RectF();
+        private final Path shape = new Path(), label = new Path();
         private final float[] wave = new float[16];
         boolean dragging;
         private boolean onMain;
@@ -250,12 +252,9 @@ final class Bubble implements Engine.Listener {
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
             setContentDescription("הכתבה");
-            fade();
         }
 
-        void changed() { fade(); requestLayout(); invalidate(); }
-        /** See-through while it waits, solid once it is touched. */
-        void fade() { setAlpha(state == IDLE && !dragging ? prefs.solid() / 100f : 1); }
+        void changed() { requestLayout(); invalidate(); }
         void clearWave() { java.util.Arrays.fill(wave, 0); }
         void level(float v) {
             System.arraycopy(wave, 1, wave, 0, wave.length - 1);
@@ -280,7 +279,7 @@ final class Bubble implements Engine.Listener {
                 c.drawRoundRect(r, half, half, fill);
                 fill.setColor(state == FREE ? SUN : RED);
                 c.drawCircle(mx, cy, half - px(5), fill);
-                if (state == FREE) { check(c, mx, cy); cross(c, farX(SIZE), cy); } else mic(c, mx, cy, INK);
+                if (state == FREE) { check(c, mx, cy); cross(c, farX(SIZE), cy); } else mic(c, mx, cy, INK, 0);
                 float left = state == FREE ? px(SIZE) : prefs.right() ? px(18) : px(SIZE), right = state == FREE ? getWidth() - px(SIZE) : prefs.right() ? getWidth() - px(SIZE) : getWidth() - px(18);
                 float step = (right - left) / wave.length;
                 line.setColor(WHITE); line.setStrokeWidth(px(3));
@@ -290,10 +289,24 @@ final class Bubble implements Engine.Listener {
                 }
                 return;
             }
-            fill.setColor(INK);
-            c.drawCircle(mx, cy, half - px(1), fill);
-            line.setColor(0x55FFFFFF); line.setStrokeWidth(px(1));
-            c.drawCircle(mx, cy, half - px(1), line);
+            // waiting, the black is see-through as the user chose, and the yellow stays strong with a black edge
+            float solid = state == IDLE && !dragging ? prefs.solid() / 100f : 1;
+            String name = chip() ? Lang.brief(prefs.choice()) : null;
+            shape.rewind();
+            shape.addCircle(mx, cy, half - px(1), Path.Direction.CW);
+            if (name != null) {
+                // the label is on the shoulder at the screen's edge, away from the text
+                fill.setTextSize(px(12)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
+                float wide = Math.min(getWidth(), Math.max(px(26), fill.measureText(name) + px(12)));
+                if (prefs.right()) r.set(getWidth() - wide, 0, getWidth(), px(LABEL)); else r.set(0, 0, wide, px(LABEL));
+                label.rewind();
+                label.addRoundRect(r, px(LABEL) / 2f, px(LABEL) / 2f, Path.Direction.CW);
+                shape.op(label, Path.Op.UNION);   // one shape: where they meet it is not twice as dark
+            }
+            fill.setColor(alpha(INK, solid));
+            c.drawPath(shape, fill);
+            line.setColor(alpha(WHITE, solid / 3)); line.setStrokeWidth(px(1));
+            c.drawPath(shape, line);
             if (state == BUSY) {
                 line.setColor(SUN); line.setStrokeWidth(px(4));
                 float q = px(13), turn = (SystemClock.uptimeMillis() % 900) * 360f / 900;
@@ -302,29 +315,27 @@ final class Bubble implements Engine.Listener {
                 postInvalidateOnAnimation();
                 return;
             }
-            mic(c, mx, cy, SUN);
-            if (chip()) {
-                // on the shoulder at the screen's edge, away from the text
-                String name = Lang.brief(prefs.choice());
-                fill.setTextSize(px(11)); fill.setTextAlign(Paint.Align.CENTER); fill.setFakeBoldText(true);
-                float wide = Math.min(getWidth(), Math.max(px(26), fill.measureText(name) + px(12)));
-                if (prefs.right()) r.set(getWidth() - wide, 0, getWidth(), px(LABEL)); else r.set(0, 0, wide, px(LABEL));
-                fill.setColor(INK);
-                c.drawRoundRect(r, px(LABEL) / 2f, px(LABEL) / 2f, fill);
-                r.inset(px(1.5f), px(1.5f));
-                fill.setColor(SUN);
-                c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill);
-                fill.setColor(INK);
-                c.drawText(name, r.centerX(), r.centerY() + px(4), fill);
+            mic(c, mx, cy, INK, 3);
+            mic(c, mx, cy, SUN, 0);
+            if (name != null) {
+                float y = r.centerY() + px(4.3f);   // r is still the label
+                fill.setColor(INK); fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(px(3)); fill.setStrokeJoin(Paint.Join.ROUND);
+                c.drawText(name, r.centerX(), y, fill);
+                fill.setColor(SUN); fill.setStyle(Paint.Style.FILL);
+                c.drawText(name, r.centerX(), y, fill);
             }
         }
 
-        private void mic(Canvas c, float x, float y, int color) {
-            fill.setColor(color); line.setColor(color); line.setStrokeWidth(px(2.6f));
-            r.set(x - px(4.5f), y - px(13), x + px(4.5f), y + px(3));
-            c.drawRoundRect(r, px(4.5f), px(4.5f), fill);
-            r.set(x - px(9), y - px(9), x + px(9), y + px(8));
-            c.drawArc(r, 15, 150, false, line);
+        private int alpha(int color, float a) { return (Math.round(255 * a) << 24) | (color & 0xFFFFFF); }
+
+        /** `more`: how much wider than the microphone itself, for its edge. */
+        private void mic(Canvas c, float x, float y, int color, float more) {
+            fill.setColor(color); line.setColor(color); line.setStrokeWidth(px(2.6f + more));
+            float e = px(more / 2);
+            r2.set(x - px(4.5f) - e, y - px(13) - e, x + px(4.5f) + e, y + px(3) + e);
+            c.drawRoundRect(r2, px(4.5f) + e, px(4.5f) + e, fill);
+            r2.set(x - px(9), y - px(9), x + px(9), y + px(8));
+            c.drawArc(r2, 15, 150, false, line);
             c.drawLine(x, y + px(8), x, y + px(13), line);
         }
         private void check(Canvas c, float x, float y) {
@@ -346,7 +357,7 @@ final class Bubble implements Engine.Listener {
                     if (state == IDLE && onMain && begin()) {
                         // listening starts with the touch, so the first word is not cut
                         state = PRESSED;
-                        fade();
+                        invalidate();
                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                         main.postDelayed(hold, HOLD_MS);
                     }
@@ -356,7 +367,7 @@ final class Bubble implements Engine.Listener {
                     if (!dragging && state <= PRESSED && Math.hypot(dx, dy) > px(12)) {
                         main.removeCallbacks(hold);
                         dragging = true;
-                        if (state == PRESSED) drop(); else fade();
+                        if (state == PRESSED) drop(); else invalidate();
                     }
                     if (dragging) { at.x = startX + Math.round(dx); at.y = startY + Math.round(dy); put(); }
                     return true;

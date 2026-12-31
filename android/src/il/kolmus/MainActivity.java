@@ -105,10 +105,10 @@ public class MainActivity extends Activity {
         see.setPadding(0, 0, 0, px(4));
         page.addView(see);
         SeekBar bar = new SeekBar(this);
-        bar.setMax(80);   // 0: solid, 80: barely there
+        bar.setMax(100);   // 0: solid, 100: only the yellow is left
         bar.setProgress(100 - prefs.solid());
         bar.setMinimumHeight(px(48));
-        bar.setContentDescription("שקיפות הבועה בהמתנה");
+        bar.setContentDescription("שקיפות הרקע השחור בהמתנה");
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean user) { see.setText(seeThrough(v)); if (user) prefs.solid(100 - v); }
             @Override public void onStartTrackingTouch(SeekBar b) {}
@@ -269,7 +269,7 @@ public class MainActivity extends Activity {
         languages.addView(note(means));
     }
 
-    private static String seeThrough(int percent) { return "שקיפות הבועה בהמתנה: " + percent + "%"; }
+    private static String seeThrough(int percent) { return "שקיפות הרקע השחור בהמתנה: " + percent + "%"; }
 
     private static String names(String choice) {
         StringBuilder b = new StringBuilder();

@@ -54,7 +54,7 @@ final class Prefs {
     String dictionary() { return p.getString("dictionary", ""); }
     void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
 
-    /** How solid the waiting bubble is, 20 to 100. */
+    /** How solid the black of the waiting bubble is, 0 to 100. */
     int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
