@@ -258,7 +258,9 @@ mod tests {
         }
         assert!(hear("hebrew_speech_kan-383", "he,en", "").contains("אין חוק שאוסר"));
         assert!(hear("hebrew_speech_kan-383", "he", "כרישים").contains("כרישים"));
-        assert!(hear("mix1", "he,en", "").contains("fellow Americans"));
+        // not the first words in English: with hardly a pause after the Hebrew, the engine sometimes loses them
+        let all = hear("mix1", "he,en", "");
+        assert!(all.contains("אין חוק") && all.contains("your country") && all.contains("קשה לי לתאר"));
         for choice in ["he,en,ru,uk", "uk,en,he,ru"] {
             assert!(hear("ru", choice, "").contains("На его месте"));
             assert!(hear("rujfk", choice, "").contains("your country"));

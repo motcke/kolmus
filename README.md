@@ -19,4 +19,6 @@
 
 הכללים של השפות, הניקוי והמילון כתובים פעמיים, ב-Java וב-Rust. שינוי באחד צריך לעשות גם בשני: `Lang`, `Text`, `Speech`.
 
+חולשה ידועה של המנוע: במעבר מעברית לאנגלית כמעט בלי הפסקה, הוא מאבד לפעמים את המילים הראשונות באנגלית.
+
 המנוע והמודלים: [TinyASR](https://github.com/dkaraush/tinyasr) של טלגרם (Apache 2.0) ו-[Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
