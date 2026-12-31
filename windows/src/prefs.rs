@@ -151,7 +151,7 @@ mod tests {
         p.save();
         p.save_dictionary();
         let mut q = Prefs::load();
-        assert_eq!(q.count, 1);
+        assert_eq!((q.count, q.first_ones), (0, 1));
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();
