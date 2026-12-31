@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Tools
         run: |
           sudo apt-get update -q
@@ -25,7 +27,7 @@ jobs:
             libandroid-23-java libandroid-json-java clang lld zip rustc-1.97 cargo-1.97 rust-1.97-src openjdk-21-jdk-headless
       - name: Text rules
         run: ./test/run.sh
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             engine
@@ -66,7 +68,8 @@ jobs:
             exit 1
           fi
           apksigner verify --min-sdk-version 30 --print-certs build/Kolmus.apk | grep -q "$CERT" || { echo "::error::Signed with the wrong key."; exit 1; }
-          git log -1 --format=%B > notes.md
+          # what is new: the message of the commit that raised the version
+          git log -1 --format=%B -- AndroidManifest.xml > notes.md
           gh release create "v$V" build/Kolmus.apk --target "$GITHUB_SHA" --title "קולמוס $V" --notes-file notes.md
       - name: Remove the key
         if: always()
