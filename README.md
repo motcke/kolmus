@@ -9,16 +9,18 @@
 | | איך מכתיבים | הורדה |
 |---|---|---|
 | [Windows](windows/README.md) 10 ו-11 | מחזיקים Ctrl+Win ומדברים, והטקסט נכתב במקום שהסמן נמצא | [Kolmus.exe](https://github.com/motcke/kolmus/releases?q=windows&expanded=true) |
+| [מק](mac/README.md) עם macOS 12 ומעלה | מחזיקים Control+Command ומדברים, והטקסט נכתב במקום שהסמן נמצא | [Kolmus.dmg](https://github.com/motcke/kolmus/releases?q=mac&expanded=true) |
 | [אנדרואיד](android/README.md) 11 ומעלה | לוחצים על הבועה שמעל המקלדת ומדברים | [Kolmus.apk](https://github.com/motcke/kolmus/releases?q=android&expanded=true) |
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="הפס שמופיע בתחתית המסך בזמן הכתבה ב-Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="חלון ההגדרות ב-Windows"></p>
+<p align="center"><img src="docs/mac-settings.png" width="620" alt="חלון ההגדרות במק"></p>
 
 ## פרטיות
 
 - **הקול והטקסט לא יוצאים מהמכשיר.** התמלול נעשה במודל שנמצא בתוך האפליקציה.
 - **האינטרנט** משמש רק לבדיקה אם יש גרסה חדשה, פעם ביום מול GitHub. היא כבויה עד שמאשרים אותה, ולא נשלח בה שום מידע על המשתמש.
-- **ב-Windows** התוכנה מאזינה למקלדת כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. היא לא שומרת מקשים.
+- **ב-Windows ובמק** התוכנה מאזינה למקלדת כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. היא לא שומרת מקשים.
 - **באנדרואיד** הרשאת הנגישות משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.
 - **20 ההכתבות האחרונות** נשמרות במכשיר בטקסט רגיל, כדי שאפשר יהיה להעתיק אותן שוב. אפשר לכבות את זה בהגדרות.
 
@@ -30,16 +32,17 @@
 
 ## בנייה ותרומה
 
-הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md) וב-[android/README.md](android/README.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
+הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md) וב-[android/README.md](android/README.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
 
 | קובץ | תפקיד |
 |---|---|
+| `core` | מה שמשותף ל-Windows ולמק: ההכתבה, השפות, הניקוי, המילון וההגדרות |
 | `engine.sh` | מביא את המנוע והמודלים לתיקייה `engine`, ומחיל את התוספת שלנו |
 | `patches/hebrew-only.patch` | תוספת למנוע: מצב "עברית בלבד" |
 | `clips.sh` | מביא הקלטות פתוחות לבדיקות |
 | `third_party.py` | כותב את `THIRD-PARTY.txt`, הרישיונות של מה שבתוך האפליקציות |
 
-הכללים של השפות, הניקוי והמילון כתובים פעמיים, ב-Java וב-Rust. שינוי באחד צריך לעשות גם בשני: `Lang`, `Text`, `Speech`, `Update`.
+הכללים של השפות, הניקוי והמילון כתובים פעמיים, ב-Java (`android`) וב-Rust (`core`). שינוי באחד צריך לעשות גם בשני: `Lang`, `Text`, `Speech`, `Update`.
 
 ## רישיון
 

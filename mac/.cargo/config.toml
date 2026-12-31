@@ -1,0 +1,4 @@
+# Without this the app would load every framework that the crates know of, a hundred of them. One that is used only
+# through its classes would be left out too, so each needs a constant or a function that is used: today all have one.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-arg=-Wl,-dead_strip_dylibs"]

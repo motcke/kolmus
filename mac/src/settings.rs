@@ -1,0 +1,339 @@
+//! The settings window, of the Mac's own controls. Every change is saved as it is made. What the user still has to allow
+//! is at its top, with a button to the right place.
+
+use crate::app::{launch, with};
+use crate::mic::{self, Access};
+use crate::{chord, keys, startup};
+use kolmus_core::{lang, prefs};
+use objc2::rc::Retained;
+use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2_app_kit::*;
+use objc2_foundation::*;
+use std::cell::{Cell, RefCell};
+
+const WIDE: f64 = 720.0;
+const BAND: f64 = 84.0;
+const STEP: f64 = 92.0;
+const BODY: f64 = 444.0;
+
+// controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
+const LANGUAGE: isize = 100;
+const SHORTCUT: isize = 201;
+const STARTUP: isize = 202;
+const FILLERS: isize = 203;
+const COMMANDS: isize = 204;
+const HISTORY: isize = 205;
+const UPDATES: isize = 208;
+const LICENSES: isize = 209;
+const ALLOW_KEYS: isize = 210;
+const ALLOW_MIC: isize = 211;
+
+thread_local! {
+    static WINDOW: RefCell<Option<(Retained<NSWindow>, Retained<Controls>)>> = const { RefCell::new(None) };
+    /// What was missing when the window was last built.
+    static MISSING: Cell<[bool; 3]> = const { Cell::new([false; 3]) };
+}
+
+define_class!(
+    /// Counts from the top, and paints the yellow band there.
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "KolmusSheet"]
+    struct Sheet;
+
+    impl Sheet {
+        #[unsafe(method(isFlipped))]
+        fn flipped(&self) -> bool {
+            true
+        }
+        #[unsafe(method(drawRect:))]
+        fn draw(&self, _: NSRect) {
+            NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 207.0 / 255.0, 0.2, 1.0).setFill();
+            NSRectFill(rect([0.0, 0.0, WIDE, BAND]));
+        }
+    }
+);
+
+define_class!(
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "KolmusControls"]
+    pub struct Controls;
+
+    impl Controls {
+        #[unsafe(method(changed:))]
+        fn changed(&self, sender: &NSControl) {
+            changed(sender);
+        }
+    }
+
+    unsafe impl NSObjectProtocol for Controls {}
+    unsafe impl NSTextDelegate for Controls {
+        #[unsafe(method(textDidChange:))]
+        fn text(&self, n: &NSNotification) {
+            if let Some(t) = n.object().and_then(|o| o.downcast::<NSText>().ok()) {
+                let words = t.string().to_string();
+                with(|a| {
+                    a.prefs.dictionary = words;
+                    a.prefs.save_dictionary();
+                });
+            }
+        }
+    }
+    unsafe impl NSTextViewDelegate for Controls {}
+);
+
+fn rect([x, y, w, h]: [f64; 4]) -> NSRect {
+    NSRect::new(NSPoint::new(x, y), NSSize::new(w, h))
+}
+
+/// Not in Applications, keys not allowed, microphone not allowed. The first comes alone: until then the others are lost.
+fn missing() -> [bool; 3] {
+    if startup::misplaced() { [true, false, false] } else { [false, !keys::allowed(), mic::access() != Access::Yes] }
+}
+
+pub fn ready() -> bool {
+    missing() == [false; 3]
+}
+
+pub fn is_open() -> bool {
+    WINDOW.with_borrow(|w| w.as_ref().is_some_and(|w| w.0.isVisible()))
+}
+
+pub fn open(mtm: MainThreadMarker) {
+    let window = WINDOW.with_borrow_mut(|w| {
+        w.get_or_insert_with(|| {
+            let style = NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable;
+            let frame = rect([0.0, 0.0, WIDE, BAND + BODY]);
+            let window = unsafe { NSWindow::initWithContentRect_styleMask_backing_defer(NSWindow::alloc(mtm), frame, style, NSBackingStoreType::Buffered, false) };
+            unsafe { window.setReleasedWhenClosed(false) };
+            window.setTitle(&NSString::from_str("קולמוס"));
+            (window, unsafe { msg_send![Controls::alloc(mtm), init] })
+        })
+        .0
+        .clone()
+    });
+    let was = window.isVisible();
+    refresh();
+    if !was {
+        window.center();
+    }
+    NSApplication::sharedApplication(mtm).activate();
+    window.makeKeyAndOrderFront(None);
+    window.orderFrontRegardless();
+}
+
+/// Called once a second while the window is open: what the user allows elsewhere shows here.
+pub fn tick() {
+    if is_open() && missing() != MISSING.get() {
+        refresh();
+    }
+}
+
+/// Builds the controls anew, with what is so now.
+pub fn refresh() {
+    let Some((window, controls)) = WINDOW.with_borrow(|w| w.clone()) else { return };
+    let mtm = window.mtm();
+    let lack = missing();
+    MISSING.set(lack);
+    let steps = lack.iter().filter(|m| **m).count() as f64;
+    let high = BAND + steps * STEP + BODY;
+    let sheet: Retained<Sheet> = unsafe { msg_send![Sheet::alloc(mtm), initWithFrame: rect([0.0, 0.0, WIDE, high])] };
+    build(&sheet, &controls, lack, mtm);
+    // grows down: the title stays in its place
+    let old = window.frame();
+    let new = window.frameRectForContentRect(rect([0.0, 0.0, WIDE, high])).size;
+    window.setFrame_display(NSRect::new(NSPoint::new(old.origin.x, old.origin.y + old.size.height - new.height), new), true);
+    window.setContentView(Some(&sheet));
+}
+
+fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMarker) {
+    let (order, on, checks, shortcut, dictionary) = with(|a| {
+        let p = &a.prefs;
+        let checks = [("להפעיל בכניסה למק", STARTUP, startup::is_on()), ("להשמיט ״אממ״ ו״אההה״", FILLERS, p.fillers), ("״שורה חדשה״ יורדת שורה", COMMANDS, p.commands), ("לשמור את ההכתבות האחרונות במחשב", HISTORY, p.history), ("לבדוק באינטרנט אם יש גרסה חדשה", UPDATES, p.updates == Some(true))];
+        (p.order.clone(), p.on.clone(), checks, p.shortcut, p.dictionary.clone())
+    });
+    let target: &AnyObject = controls;
+    let ink = NSColor::labelColor();
+    let gray = NSColor::secondaryLabelColor();
+    let black = NSColor::colorWithSRGBRed_green_blue_alpha(29.0 / 255.0, 26.0 / 255.0, 19.0 / 255.0, 1.0);
+    let (plain, bold, big) = unsafe { (NSFont::systemFontOfSize(13.0), NSFont::systemFontOfSize_weight(13.0, NSFontWeightSemibold), NSFont::systemFontOfSize_weight(26.0, NSFontWeightBold)) };
+    // x is counted from the right edge
+    let place = |v: &NSView, [x, y, w, h]: [f64; 4]| {
+        v.setFrame(rect([WIDE - x - w, y, w, h]));
+        sheet.addSubview(v);
+    };
+    let text = |s: &str, font: &NSFont, color: &NSColor, at: [f64; 4]| {
+        let t = NSTextField::wrappingLabelWithString(&NSString::from_str(s), mtm);
+        t.setFont(Some(font));
+        t.setTextColor(Some(color));
+        t.setAlignment(NSTextAlignment::Right);
+        t.setBaseWritingDirection(NSWritingDirection::RightToLeft);
+        t.setSelectable(false);
+        place(&t, at);
+    };
+    let button = |s: &str, tag: isize, at: [f64; 4]| {
+        let b = unsafe { NSButton::buttonWithTitle_target_action(&NSString::from_str(s), Some(target), Some(sel!(changed:)), mtm) };
+        b.setTag(tag);
+        place(&b, at);
+        b
+    };
+    let check = |s: &str, tag: isize, on: bool, at: [f64; 4]| {
+        let b = unsafe { NSButton::checkboxWithTitle_target_action(&NSString::from_str(s), Some(target), Some(sel!(changed:)), mtm) };
+        b.setUserInterfaceLayoutDirection(NSUserInterfaceLayoutDirection::RightToLeft);
+        b.setImagePosition(NSCellImagePosition::ImageRight);
+        b.setAlignment(NSTextAlignment::Right);
+        b.setTag(tag);
+        b.setState(if on { NSControlStateValueOn } else { NSControlStateValueOff });
+        place(&b, at);
+    };
+
+    let name = chord::CHOICES[shortcut].1;
+    text("קולמוס", &big, &black, [24.0, 24.0, 120.0, 36.0]);
+    let how = format!("מחזיקים {name} ומדברים, והטקסט נכתב במקום שהסמן נמצא. עוזבים, וסיימת.\nרווח תוך כדי החזקה: מדברים בלי להחזיק, וכל מקש מסיים. Esc מבטל ומוחק.");
+    text(&how, &plain, &black, [150.0, 25.0, WIDE - 174.0, 40.0]);
+
+    let mut top = BAND;
+    let mut step = |title: &str, more: &str, action: Option<(&str, isize)>| {
+        text(title, &bold, &ink, [24.0, top + 14.0, WIDE - 48.0, 18.0]);
+        text(more, &plain, &gray, [24.0, top + 34.0, WIDE - 210.0, 52.0]);
+        if let Some((s, tag)) = action {
+            button(s, tag, [WIDE - 170.0, top + 36.0, 150.0, 30.0]);
+        }
+        top += STEP;
+    };
+    if lack[0] {
+        step("קודם כול, להעביר את קולמוס לתיקיית Applications", "סוגרים את קולמוס מהתפריט שלמעלה, גוררים אותו לתיקיית Applications, ופותחים משם. אחרת המק ישכח בכל פעם את מה שאישרת.", None);
+    }
+    if lack[1] {
+        step("לאשר לקולמוס להקליד בתוכנות אחרות", "בהגדרות המערכת, תחת פרטיות ואבטחה, נגישות (Accessibility), מפעילים את המתג של Kolmus. אם הוא כבר דולק אחרי עדכון, מסירים את Kolmus מהרשימה בכפתור המינוס ומאשרים מחדש.", Some(("לפתיחת ההגדרות", ALLOW_KEYS)));
+    }
+    if lack[2] {
+        step("לאשר לקולמוס להשתמש במיקרופון", "הקול לא יוצא מהמחשב. אם ההודעה לא קופצת, מפעילים את המתג של Kolmus תחת פרטיות ואבטחה, מיקרופון.", Some(("לאישור המיקרופון", ALLOW_MIC)));
+    }
+
+    let (right, left, half) = (24.0, 384.0, 312.0);
+    let mut y = top + 14.0;
+    text("שפות", &bold, &ink, [right, y, half, 18.0]);
+    y += 26.0;
+    for (i, l) in order.iter().enumerate() {
+        let id = LANGUAGE + 10 * i as isize;
+        check(lang::name(l), id, on.contains(l), [right, y, half - 100.0, 22.0]);
+        button("▲", id + 1, [right + half - 96.0, y - 4.0, 48.0, 28.0]).setEnabled(i > 0);
+        button("▼", id + 2, [right + half - 48.0, y - 4.0, 48.0, 28.0]).setEnabled(i + 1 < order.len());
+        y += 32.0;
+    }
+    text(&means(), &plain, &gray, [right, y + 4.0, half, 120.0]);
+
+    let mut y = top + 14.0;
+    text("קיצור", &bold, &ink, [left, y, half, 18.0]);
+    let choose = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), rect([0.0, 0.0, half, 26.0]), false);
+    for c in chord::CHOICES {
+        choose.addItemWithTitle(&NSString::from_str(c.1));
+    }
+    choose.selectItemAtIndex(shortcut as isize);
+    choose.setTag(SHORTCUT);
+    unsafe {
+        choose.setTarget(Some(target));
+        choose.setAction(Some(sel!(changed:)));
+    }
+    place(&choose, [left, y + 24.0, half, 26.0]);
+    y += 62.0;
+    for (s, tag, on) in checks {
+        check(s, tag, on, [left, y, half, 22.0]);
+        y += 26.0;
+    }
+    y += 10.0;
+    text("מילון אישי", &bold, &ink, [left, y, half, 18.0]);
+    let scroll = NSTextView::scrollableTextView(mtm);
+    if let Some(t) = scroll.documentView().and_then(|v| v.downcast::<NSTextView>().ok()) {
+        t.setRichText(false);
+        t.setFont(Some(&plain));
+        t.setString(&NSString::from_str(&dictionary));
+        t.setBaseWritingDirection(NSWritingDirection::RightToLeft);
+        t.setAlignment(NSTextAlignment::Right);
+        t.setAutomaticQuoteSubstitutionEnabled(false);
+        t.setAutomaticSpellingCorrectionEnabled(false);
+        t.setDelegate(Some(ProtocolObject::from_ref(controls)));
+    }
+    scroll.setBorderType(NSBorderType::BezelBorder);
+    place(&scroll, [left, y + 24.0, half, 84.0]);
+    text("מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", &plain, &gray, [left, y + 114.0, half, 70.0]);
+    let about = format!("גרסה {}. קוד פתוח (Apache 2.0). מנוע: TinyASR של טלגרם ו-Silero VAD.", env!("CARGO_PKG_VERSION"));
+    let foot = top + BODY - 34.0;
+    text(&about, &plain, &gray, [right, foot + 4.0, WIDE - 160.0, 18.0]);
+    button("רישיונות", LICENSES, [WIDE - 120.0, foot - 2.0, 100.0, 28.0]);
+}
+
+/// What the choice of languages means, in words.
+fn means() -> String {
+    let circle = with(|a| a.prefs.circle());
+    if circle.len() > 1 {
+        let mut s = String::from("בתפריט שלמעלה אפשר לעבור ביניהן:");
+        for (i, c) in circle.iter().enumerate() {
+            s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
+        }
+        s
+    } else if circle[0].contains(',') {
+        "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
+    } else {
+        format!("רק {}.", lang::names(&circle[0]))
+    }
+}
+
+fn changed(sender: &NSControl) {
+    let tag = sender.tag();
+    let on = sender.downcast_ref::<NSButton>().is_some_and(|b| b.state() == NSControlStateValueOn);
+    match tag {
+        LANGUAGE..=199 => with(|a| {
+            let l = a.prefs.order[(tag - LANGUAGE) as usize / 10];
+            match (tag - LANGUAGE) % 10 {
+                0 if a.prefs.on.contains(&l) => a.prefs.on.retain(|x| *x != l),
+                0 => a.prefs.on.push(l),
+                1 => a.prefs.move_language(l, -1),
+                _ => a.prefs.move_language(l, 1),
+            }
+            a.settings_changed();
+        }),
+        SHORTCUT => with(|a| {
+            let i = sender.downcast_ref::<NSPopUpButton>().map_or(0, |p| p.indexOfSelectedItem()).max(0) as usize;
+            a.prefs.shortcut = i.min(chord::CHOICES.len() - 1);
+            a.settings_changed();
+        }),
+        STARTUP => startup::set(on),
+        UPDATES => with(|a| {
+            a.prefs.updates = Some(on);
+            a.prefs.save();
+            a.look_for_updates();
+        }),
+        FILLERS | COMMANDS | HISTORY => with(|a| {
+            match tag {
+                FILLERS => a.prefs.fillers = on,
+                COMMANDS => a.prefs.commands = on,
+                _ => {
+                    a.prefs.history = on;
+                    a.prefs.save_recent();
+                }
+            }
+            a.settings_changed();
+        }),
+        LICENSES => {
+            let f = prefs::folder().join("licenses.txt");
+            if std::fs::write(&f, include_str!("../../THIRD-PARTY.txt")).is_ok() {
+                launch(&f.display().to_string());
+            }
+        }
+        ALLOW_KEYS => {
+            keys::ask();
+            launch("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
+        }
+        ALLOW_MIC if mic::access() == Access::Unasked => mic::request(),
+        ALLOW_MIC => launch("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"),
+        _ => {}
+    }
+    if matches!(tag, LANGUAGE..=201) {
+        // after the click is over: the control that was clicked is replaced
+        dispatch2::DispatchQueue::main().exec_async(refresh);
+    }
+}

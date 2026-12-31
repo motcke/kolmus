@@ -1,0 +1,75 @@
+# Every change to the Mac app is built and tested on a real Mac. When the version in mac/Cargo.toml has no release yet,
+# Kolmus.dmg is published as release mac-v<version>.
+name: mac
+on:
+  push:
+    branches: [master]
+    paths: [mac/**, core/**, patches/**, engine.sh, clips.sh, .github/workflows/mac.yml]
+  workflow_dispatch:
+concurrency: mac
+permissions:
+  contents: write
+jobs:
+  clips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: clips
+          key: clips-${{ hashFiles('clips.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && ./clips.sh clips
+      - uses: actions/upload-artifact@v4
+        with: {name: clips, path: clips, retention-days: 1}
+  dmg:
+    needs: clips
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {name: clips, path: clips}
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            mac/target
+          key: mac-${{ hashFiles('mac/Cargo.lock', 'engine.sh', 'patches/**') }}
+      - run: ./engine.sh
+      - name: Test
+        working-directory: mac
+        run: |
+          mkdir -p shots
+          CLIPS=$PWD/../clips SHOTS=$PWD/shots cargo test --release --features tape -- --nocapture
+      - name: Test the engine as on an Intel Mac
+        working-directory: core
+        run: rustup target add x86_64-apple-darwin && CLIPS=$PWD/../clips cargo test --release --target x86_64-apple-darwin -- --nocapture
+      - name: Build
+        run: mac/build.sh
+      - name: Open the app as its user will
+        run: |
+          open mac/build/dmg/Kolmus.app && sleep 20 && screencapture -x mac/shots/installed.png
+          P=$(pgrep -f 'Kolmus.app/Contents/MacOS') && ps -o rss=,time= -p $P
+          M=$(ps -o rss= -p $P); kill $P
+          cat ~/Library/Application\ Support/Kolmus/error.txt 2> /dev/null && exit 1
+          [ $M -gt 100000 ]   # the models are loaded
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: screenshots, path: mac/shots, retention-days: 7, if-no-files-found: ignore}
+      - name: Release
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=mac-v$(sed -n 's/^version = "\(.*\)"/\1/p' mac/Cargo.toml | head -1)
+          if gh release view "$V" > /dev/null 2>&1; then
+            echo "::notice::Built and tested. $V is already released; raise the version in mac/Cargo.toml to release again."
+            exit 0
+          fi
+          # what is new: the message of the commit that raised the version
+          git log -1 --format=%B -- mac/Cargo.toml > notes.md
+          # "latest" stays with the Android app: its download link relies on it
+          gh release create "$V" mac/build/Kolmus.dmg --latest=false --target "$GITHUB_SHA" --title "קולמוס למק ${V#mac-v}" --notes-file notes.md
