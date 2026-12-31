@@ -103,7 +103,7 @@ impl App {
             Some(d) if d.ending => Show::Busy,
             Some(d) => {
                 let hidden = d.place.as_ref().is_some_and(|p| !p.open);
-                Show::Listen { free: d.free, text: if hidden { d.before.clone() } else { String::new() } }
+                Show::Listen { free: d.free, tell: self.prefs.tell_of_space(), text: if hidden { d.before.clone() } else { String::new() } }
             }
         };
         self.show(s);
@@ -202,7 +202,7 @@ impl App {
                 }
                 d.arrive(&now, last);
                 let done = d.write(&now);
-                self.prefs.remember(&now);
+                self.prefs.remember(&now, d.free);
                 self.show_state();
                 if done {
                     self.last = d.place.as_ref().zip(now.chars().last()).map(|(p, c)| (p.window, c));

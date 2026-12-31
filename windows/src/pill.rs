@@ -21,8 +21,9 @@ const HIGH: f32 = 30.0;
 #[derive(Clone, PartialEq)]
 pub enum Show {
     Nothing,
-    /// Listening. `free`: without holding the keys. `text`: what was heard, when it cannot go into a field.
-    Listen { free: bool, text: String },
+    /// Listening. `free`: without holding the keys. `tell`: that Space does it. `text`: what was heard, when it cannot
+    /// go into a field.
+    Listen { free: bool, tell: bool, text: String },
     Busy,
     Note(String),
 }
@@ -94,6 +95,7 @@ impl Pill {
         let text = match &self.show {
             Show::Listen { text, .. } if !text.is_empty() => tail(text, 64),
             Show::Listen { free: true, .. } => "כל מקש מסיים, Esc מבטל".into(),
+            Show::Listen { tell: true, .. } => "רווח: להמשיך בלי להחזיק".into(),
             Show::Note(t) => t.clone(),
             _ => String::new(),
         };
