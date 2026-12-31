@@ -1,8 +1,8 @@
 //! The small dark strip at the bottom of the screen: that it listens, how loud, and what there is to say. It never takes
 //! the focus, and clicks go through it.
 
-use crate::{mic, wide};
-use std::sync::atomic::Ordering::Relaxed;
+use crate::wide;
+use kolmus_core::{dictation::Show, mic};
 use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
@@ -17,16 +17,6 @@ const BARS: usize = 36;
 /// From one line of the wave to the next.
 const STEP: f32 = 3.2;
 const HIGH: f32 = 30.0;
-
-#[derive(Clone, PartialEq)]
-pub enum Show {
-    Nothing,
-    /// Listening. `free`: without holding the keys. `tell`: that Space does it. `text`: what was heard, when it cannot
-    /// go into a field.
-    Listen { free: bool, tell: bool, text: String },
-    Busy,
-    Note(String),
-}
 
 pub struct Pill {
     window: HWND,
@@ -75,7 +65,7 @@ impl Pill {
             }
             Show::Listen { .. } if self.ticks % 2 == 0 => {
                 self.wave.rotate_left(1);
-                self.wave[BARS - 1] = f32::from_bits(mic::LEVEL.load(Relaxed));
+                self.wave[BARS - 1] = mic::level();
             }
             _ => {}
         }

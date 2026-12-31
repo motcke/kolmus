@@ -14,10 +14,24 @@ const SURE: [(f32, f32); 5] = [(1.0, 0.85), (2.0, 0.75), (4.0, 0.6), (7.0, 0.6),
 /// The engine's default (1.3) did not move Hebrew words in tests, and from 8 up it repeats them where nobody said them.
 const DICTIONARY_WEIGHT: f32 = 2.5;
 
+/// A model of the engine, unpacked. On Windows they are inside the program, which is one file.
 macro_rules! model {
-    ($f:literal) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../engine/models/", $f))
-    };
+    ($f:literal) => {{
+        #[cfg(not(target_os = "macos"))]
+        let gz = Ok(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../engine/models/", $f)));
+        #[cfg(target_os = "macos")]
+        let gz = resource($f);
+        gz.and_then(|gz| unpack(&gz[..]))
+    }};
+}
+
+/// On a Mac they are in Kolmus.app, once for both kinds of processors.
+#[cfg(target_os = "macos")]
+fn resource(name: &str) -> Result<Vec<u8>, String> {
+    let program = std::env::current_exe().map_err(|e| e.to_string())?;
+    let inside = program.parent().unwrap_or(&program).join("../Resources").join(name);
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/models").join(name); // for tests
+    std::fs::read(&inside).or_else(|_| std::fs::read(source)).map_err(|e| format!("{name}: {e}"))
 }
 
 fn unpack(gz: &[u8]) -> Result<Vec<u8>, String> {
@@ -31,8 +45,8 @@ fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 4))
 }
 
-fn load(asr: &[u8]) -> Result<Models, String> {
-    let mut m = Models::load(Files { asr: &unpack(asr)?, vad: &unpack(model!("silero_vad.onnx.gz"))? })?;
+fn load(asr: Result<Vec<u8>, String>) -> Result<Models, String> {
+    let mut m = Models::load(Files { asr: &asr?, vad: &model!("silero_vad.onnx.gz")? })?;
     m.set_threads(threads());
     Ok(m)
 }
@@ -48,8 +62,8 @@ fn model(engine: &str) -> Result<&'static Models, String> {
 fn detector() -> Result<&'static lid::Model, String> {
     static LID: OnceLock<Result<lid::Model, String>> = OnceLock::new();
     let load = || {
-        let mut m = lid::Model::from_bytes(&unpack(model!("tinylid.bin.gz"))?)?;
-        m.set_vad(&unpack(model!("silero_vad.onnx.gz"))?)?;
+        let mut m = lid::Model::from_bytes(&model!("tinylid.bin.gz")?)?;
+        m.set_vad(&model!("silero_vad.onnx.gz")?)?;
         m.set_threads(threads());
         Ok(m)
     };

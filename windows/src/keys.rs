@@ -3,8 +3,9 @@
 //! The hook runs on a thread that does nothing else. Every key on the computer waits for it, and Windows drops a hook
 //! that is slow.
 
-use crate::chord::{self, Chord, Say};
+use crate::chord::{self, Chord};
 use crate::{WM_KEY, main_window};
+use kolmus_core::dictation::Say;
 use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};

@@ -1,0 +1,11 @@
+//! What the Windows and the Mac app share: from the sound to the text in the field. The rules of the languages, of the
+//! text and of versions are also in the Android app, in Java.
+
+pub mod dictation;
+pub mod engine;
+pub mod lang;
+pub mod mic;
+pub mod prefs;
+pub mod speech;
+pub mod text;
+pub mod update;

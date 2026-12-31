@@ -1,0 +1,277 @@
+//! Each dictation, from the shortcut to the text in the field.
+
+use crate::engine::{Engine, News, Open, Take};
+use crate::prefs::Prefs;
+use crate::text;
+use std::marker::PhantomData;
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
+
+/// What the shortcut has to say.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Say {
+    Start,
+    /// From now on without holding.
+    Free,
+    Finish,
+    Cancel,
+    /// A key or a click that may have moved the cursor or changed the text.
+    Touched,
+}
+
+/// What the strip on the screen has to show.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Show {
+    Nothing,
+    /// Listening. `free`: without holding the keys. `tell`: that Space does it. `text`: what was heard, when it cannot
+    /// go into a field.
+    Listen { free: bool, tell: bool, text: String },
+    Busy,
+    Note(String),
+}
+
+/// What is around the cursor. Many programs tell little or nothing, so all of it is a hint: without an answer the text is
+/// typed anyway.
+#[derive(Clone, Copy, Debug)]
+pub struct Field {
+    /// False when the focus is surely not on something to type in: a button, a list, a page that is only read. There
+    /// letters are commands.
+    pub takes_text: bool,
+    /// The character before the cursor. Outer None: unknown. Inner None: the text starts here.
+    pub before: Option<Option<char>>,
+}
+
+impl Default for Field {
+    fn default() -> Field {
+        Field { takes_text: true, before: None }
+    }
+}
+
+/// What a dictation needs of the system it is on.
+pub trait Desktop {
+    /// The keys that paste, for people.
+    const PASTE: &'static str;
+    /// The window in front, or the program, by a number.
+    fn front() -> Option<isize>;
+    /// Asks what is around the cursor. The answer may take a while.
+    fn look() -> Receiver<Field>;
+    /// Deletes so many characters before the cursor, and types.
+    fn type_text(delete: usize, text: &str);
+    /// Whether a mouse button is down, or went down since the last time this was asked.
+    fn clicked() -> bool;
+    /// Clicks are only listened to while they matter: from the first word until the cursor may have moved.
+    fn watch_clicks(on: bool);
+    /// Whether text of the current dictation is already in the field.
+    fn typed(yes: bool);
+    fn copy(text: &str);
+}
+
+struct Dictation {
+    take: Take,
+    began: Instant,
+    /// The keys are up, and the last words are on their way.
+    ending: bool,
+    free: bool,
+    /// Where the text goes: known once there is some.
+    place: Option<Place>,
+    look: Option<Receiver<Field>>,
+    typed: String,
+    before: String,
+}
+
+struct Place {
+    window: Option<isize>,
+    /// Text can go in, and nothing moved the cursor since.
+    open: bool,
+    /// A space before the first word.
+    space: bool,
+}
+
+pub struct Dictations<D: Desktop> {
+    engine: Engine,
+    news: Receiver<News>,
+    list: Vec<Dictation>,
+    /// Where the last dictation ended, and with what, as long as the cursor is still there.
+    last: Option<(Option<isize>, char)>,
+    desktop: PhantomData<D>,
+}
+
+impl<D: Desktop> Dictations<D> {
+    /// `microphone` opens it; `wake` is called from other threads when there is something in news().
+    pub fn new(microphone: Open, wake: fn()) -> Dictations<D> {
+        let (engine, news) = Engine::new(microphone, wake);
+        Dictations { engine, news, list: Vec::new(), last: None, desktop: PhantomData }
+    }
+
+    /// Loads ahead of the first dictation.
+    pub fn warm(&self, prefs: &Prefs) {
+        self.engine.warm(&prefs.choice());
+    }
+
+    pub fn idle(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    /// What the strip has to show for the newest dictation.
+    fn state(&self, prefs: &Prefs) -> Show {
+        match self.list.last() {
+            None => Show::Nothing,
+            Some(d) if d.ending => Show::Busy,
+            Some(d) => {
+                let hidden = d.place.as_ref().is_some_and(|p| !p.open);
+                Show::Listen { free: d.free, tell: prefs.tell_of_space(), text: if hidden { d.before.clone() } else { String::new() } }
+            }
+        }
+    }
+
+    /// None: nothing new to show.
+    pub fn key(&mut self, say: Say, prefs: &Prefs) -> Option<Show> {
+        match say {
+            Say::Start => {
+                self.finish();
+                let take = self.engine.start(&prefs.choice(), text::context(&prefs.dictionary));
+                self.list.push(Dictation {
+                    take,
+                    began: Instant::now(),
+                    ending: false,
+                    free: false,
+                    place: None,
+                    look: Some(D::look()),
+                    typed: String::new(),
+                    before: String::new(),
+                });
+            }
+            Say::Free => {
+                if let Some(d) = self.list.last_mut() {
+                    d.free = true;
+                }
+            }
+            Say::Finish => self.finish(),
+            Say::Cancel => {
+                if let Some(mut d) = self.list.pop_if(|d| !d.ending) {
+                    d.write::<D>("");
+                }
+            }
+            Say::Touched => {
+                // the cursor may be elsewhere now. A dictation with nothing written yet goes to the new place
+                for d in &mut self.list {
+                    match &mut d.place {
+                        Some(p) if !d.typed.is_empty() => p.open = false,
+                        p => (*p, d.look) = (None, None),
+                    }
+                }
+                self.last = None;
+                D::watch_clicks(!self.list.is_empty());
+                return None;
+            }
+        }
+        D::typed(false);
+        D::watch_clicks(!self.list.is_empty() || self.last.is_some());
+        Some(self.state(prefs))
+    }
+
+    fn finish(&mut self) {
+        if let Some(d) = self.list.last_mut() {
+            d.take.finish();
+            d.ending = true;
+        }
+    }
+
+    /// Takes all there is: only the newest text of each dictation matters. None: nothing new to show.
+    pub fn news(&mut self, prefs: &mut Prefs) -> Option<Show> {
+        let mut news = self.news.try_iter().collect::<Vec<_>>().into_iter().peekable();
+        let mut show = None;
+        while let Some(n) = news.next() {
+            if matches!((&n, news.peek()), (News::Heard { id, .. }, Some(News::Heard { id: next, .. } | News::Done { id: next, .. })) if id == next) {
+                continue;
+            }
+            if let Some(note) = self.one(n, prefs) {
+                // unless there is something more urgent to show
+                show = Some(note.filter(|_| self.list.is_empty()).map_or_else(|| self.state(prefs), Show::Note));
+            }
+        }
+        show
+    }
+
+    /// Outer None: nothing changed. Inner: something to tell.
+    fn one(&mut self, n: News, prefs: &mut Prefs) -> Option<Option<String>> {
+        let polish = |s: &str| text::polish(s, &prefs.dictionary, prefs.fillers, prefs.commands);
+        let (News::Heard { id, .. } | News::Done { id, .. } | News::Failed { id, .. }) = &n;
+        let i = self.list.iter().position(|d| d.take.id == *id)?;
+        let mut note = None;
+        match n {
+            News::Heard { all, sure, .. } => {
+                let (now, sure) = (polish(&all), polish(&sure));
+                if now.is_empty() {
+                    return None;
+                }
+                let d = &mut self.list[i];
+                d.arrive::<D>(&now, self.last);
+                let plan = text::plan(&d.typed, &d.before, &now, sure.split(' ').filter(|w| !w.is_empty()).count());
+                d.write::<D>(&plan);
+                d.before = now;
+            }
+            News::Done { all, mute, .. } => {
+                let now = polish(&all);
+                let mut d = self.list.remove(i);
+                if now.is_empty() {
+                    d.write::<D>("");
+                    if mute {
+                        note = Some("המיקרופון החזיר שקט מוחלט. בדוק שהוא לא מושתק, ושהוא המיקרופון שנבחר בהגדרות הקול.".into());
+                    } else if d.began.elapsed() > Duration::from_millis(1500) {
+                        note = Some("לא שמעתי דיבור".into());
+                    }
+                } else {
+                    d.arrive::<D>(&now, self.last);
+                    let done = d.write::<D>(&now);
+                    prefs.remember(&now, d.free);
+                    if done {
+                        self.last = d.place.as_ref().zip(now.chars().last()).map(|(p, c)| (p.window, c));
+                    } else {
+                        D::copy(&now);
+                        let why = if d.typed.is_empty() { "אין כאן שדה טקסט. הטקסט הועתק" } else { "הסמן זז באמצע. הטקסט המלא הועתק" };
+                        note = Some(format!("{why}, ו-{} מדביק אותו.", D::PASTE));
+                    }
+                }
+            }
+            News::Failed { why, .. } => {
+                self.list.remove(i);
+                note = Some(why);
+            }
+        }
+        D::watch_clicks(!self.list.is_empty() || self.last.is_some());
+        Some(note)
+    }
+}
+
+impl Dictation {
+    /// Finds out where the first words go.
+    fn arrive<D: Desktop>(&mut self, first: &str, last: Option<(Option<isize>, char)>) {
+        if self.place.is_some() {
+            return;
+        }
+        D::clicked();
+        let window = D::front();
+        let look = self.look.take().unwrap_or_else(D::look);
+        let f = look.recv_timeout(Duration::from_millis(600)).unwrap_or_default();
+        let before = f.before.unwrap_or(last.filter(|l| l.0 == window).map(|l| l.1));
+        self.place = Some(Place { window, open: f.takes_text && window.is_some(), space: text::spaced(before, first) });
+    }
+
+    /// Makes the field say this instead of what is there from this dictation. False when it no longer can.
+    fn write<D: Desktop>(&mut self, text: &str) -> bool {
+        let Some(p) = &mut self.place else { return false };
+        p.open = p.open && p.window == D::front() && (self.typed.is_empty() || !D::clicked());
+        if !p.open {
+            return false;
+        }
+        let (delete, add) = text::edit(&self.typed, text);
+        // the space before the first word comes and goes with it
+        let space = if p.space && self.typed.is_empty() && !text.is_empty() { " " } else { "" };
+        let delete = delete + (p.space && text.is_empty() && !self.typed.is_empty()) as usize;
+        D::type_text(delete, &format!("{space}{add}"));
+        self.typed = text.into();
+        D::typed(!self.ending && !text.is_empty());
+        true
+    }
+}

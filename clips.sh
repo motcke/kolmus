@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetches the recordings for the tests of both apps, public ones, into the folder given: 16 kHz mono s16le. Needs ffmpeg.
+# Fetches the recordings for the tests of the apps, public ones, into the folder given: 16 kHz mono s16le. Needs ffmpeg.
 set -euo pipefail
 mkdir -p "$1"; cd "$1"
 get() { curl -sSfL --retry 3 -o "$1.in" "https://raw.githubusercontent.com/$2"; ffmpeg -loglevel error -y -i "$1.in" -ac 1 -ar 16000 -f s16le "$1.pcm"; rm "$1.in"; }

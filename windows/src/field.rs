@@ -1,26 +1,12 @@
 //! What is around the cursor, as Windows' accessibility tells it. Many programs tell little or nothing, so everything
 //! here is a hint: without an answer the text is typed anyway.
 
+use kolmus_core::dictation::Field;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
 use windows::Win32::UI::Accessibility::*;
 use windows::core::Result;
-
-#[derive(Clone, Copy, Debug)]
-pub struct Field {
-    /// False when the focus is surely not on something to type in: a button, a list, a page that is only read. There
-    /// letters are commands.
-    pub takes_text: bool,
-    /// The character before the cursor. Outer None: unknown. Inner None: the text starts here.
-    pub before: Option<Option<char>>,
-}
-
-impl Default for Field {
-    fn default() -> Field {
-        Field { takes_text: true, before: None }
-    }
-}
 
 /// Asks on another thread, since the program in front may take its time to answer.
 pub fn look() -> Receiver<Field> {

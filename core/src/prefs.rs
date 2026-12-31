@@ -1,6 +1,7 @@
-//! Settings, the dictionary and the last dictations: three plain text files in %APPDATA%\Kolmus.
+//! Settings, the dictionary and the last dictations: three plain text files, in %APPDATA%\Kolmus on Windows and in
+//! ~/Library/Application Support/Kolmus on a Mac.
 
-use crate::{chord, lang};
+use crate::lang;
 use std::fs;
 use std::path::PathBuf;
 
@@ -13,8 +14,9 @@ pub struct Prefs {
     pub order: Vec<&'static str>,
     pub on: Vec<&'static str>,
     choice: String,
-    /// Index in chord::CHOICES.
+    /// Which of the shortcuts that the app offers, and their names in the file.
     pub shortcut: usize,
+    shortcuts: &'static [&'static str],
     pub fillers: bool,
     pub commands: bool,
     pub history: bool,
@@ -34,7 +36,10 @@ pub struct Prefs {
 }
 
 pub fn folder() -> PathBuf {
-    let base = std::env::var_os("KOLMUS_HOME").or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Kolmus").into()));
+    let base = std::env::var_os("KOLMUS_HOME").or_else(|| {
+        let home = |v, rest| std::env::var_os(v).map(|a| PathBuf::from(a).join(rest).into());
+        if cfg!(target_os = "macos") { home("HOME", "Library/Application Support/Kolmus") } else { home("APPDATA", "Kolmus") }
+    });
     PathBuf::from(base.unwrap_or_else(|| "Kolmus".into()))
 }
 
@@ -45,7 +50,7 @@ fn write(name: &str, text: &str) {
 }
 
 impl Prefs {
-    pub fn load() -> Prefs {
+    pub fn load(shortcuts: &'static [&'static str]) -> Prefs {
         let read = |name: &str| fs::read_to_string(folder().join(name)).map(|s| s.trim_start_matches('\u{feff}').to_string());
         let settings = read("settings.txt");
         let get = |key: &str| settings.as_deref().unwrap_or("").lines().find_map(|l| l.split_once('=').filter(|(k, _)| *k == key).map(|(_, v)| v.to_string()));
@@ -57,7 +62,8 @@ impl Prefs {
             order,
             on: lang::split(&get("languages").unwrap_or("he,en".into())),
             choice: get("choice").unwrap_or_default(),
-            shortcut: chord::CHOICES.iter().position(|c| c.0 == name).unwrap_or(0),
+            shortcut: shortcuts.iter().position(|s| *s == name).unwrap_or(0),
+            shortcuts,
             fillers: yes("fillers"),
             commands: yes("commands"),
             history: yes("history"),
@@ -78,7 +84,7 @@ impl Prefs {
             ("order", self.order.join(",")),
             ("languages", self.on.join(",")),
             ("choice", self.choice.clone()),
-            ("shortcut", chord::CHOICES[self.shortcut].0.into()),
+            ("shortcut", self.shortcuts[self.shortcut].into()),
             ("fillers", yes(self.fillers).into()),
             ("commands", yes(self.commands).into()),
             ("history", yes(self.history).into()),
@@ -145,26 +151,30 @@ impl Prefs {
 mod tests {
     use super::*;
 
+    fn load() -> Prefs {
+        Prefs::load(&["a", "b", "c"])
+    }
+
     #[test]
     fn saved_and_loaded() {
         let dir = std::env::temp_dir().join(format!("kolmus-{}", std::process::id()));
         // SAFETY: the only test that touches the environment
         unsafe { std::env::set_var("KOLMUS_HOME", &dir) };
-        let mut p = Prefs::load();
+        let mut p = load();
         assert!(p.first && p.fillers && p.choice() == "he,en" && p.circle() == ["he,en", "he", "en"]);
         p.move_language("en", -1);
         p.move_language("en", -1);
         p.choose("he");
         p.shortcut = 2;
         p.commands = false;
-        assert!(p.updates.is_none() && { p.save(); Prefs::load().updates.is_none() }, "not asked is not no");
+        assert!(p.updates.is_none() && { p.save(); load().updates.is_none() }, "not asked is not no");
         p.updates = Some(true);
         p.newest = "2.0".into();
         p.dictionary = "כרישים\nא = ב".into();
         p.remember("שורה\nועוד", false);
         p.save();
         p.save_dictionary();
-        let mut q = Prefs::load();
+        let mut q = load();
         assert_eq!((q.count, q.first_ones), (0, 1));
         assert!(q.updates == Some(true) && q.newest == "2.0");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
@@ -173,10 +183,10 @@ mod tests {
         assert_eq!((q.circle(), q.choice()), (vec!["en,he,ru,uk".to_string()], "en,he,ru,uk".to_string()));
         q.history = false;
         q.remember("סוד", true);
-        assert!(Prefs::load().recent.is_empty());
+        assert!(load().recent.is_empty());
         // told in the first 10, and then once in 20 without Space. Using it ends the first ones, and starts the count again
         let told = |uses_space_at: u32| {
-            let mut p = Prefs { count: 0, first_ones: 0, ..Prefs::load() };
+            let mut p = Prefs { count: 0, first_ones: 0, ..load() };
             (1..=60).filter(|n| (p.tell_of_space(), p.remember("א", *n == uses_space_at)).0).collect::<Vec<u32>>()
         };
         assert_eq!((told(99), told(3), told(20)), ([(1..=10).collect(), vec![31, 52]].concat(), vec![1, 2, 3, 24, 45], [(1..=10).collect(), vec![41]].concat()));

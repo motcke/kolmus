@@ -6,12 +6,10 @@ license = "Apache-2.0"
 
 [features]
 # tests on Windows: a recording in place of the microphone
-tape = []
+tape = ["kolmus-core/tape"]
 
 [dependencies]
-tinyasr = { path = "../engine" }
-flate2 = "1"
-regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-gencat", "unicode-case"] }
+kolmus-core = { path = "../core" }
 
 [profile.release]
 lto = "thin"

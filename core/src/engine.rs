@@ -1,13 +1,14 @@
 //! Microphone to text. One thread records, so nothing is lost while the model loads; one thread recognizes. What they
-//! have to say waits in a channel, and a message wakes the main window.
+//! have to say waits in a channel, and the main thread is woken.
 
 use crate::speech::{self, Speech};
-use crate::{WM_NEWS, main_window, mic};
+use crate::mic::{self, Source};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use windows::Win32::Foundation::{LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+
+/// Opens the microphone.
+pub type Open = fn() -> Result<Box<dyn Source>, String>;
 
 pub enum News {
     /// The text so far, and the part of it that stays for good.
@@ -25,8 +26,9 @@ enum Job {
 
 pub struct Engine {
     jobs: Sender<Job>,
-    news: Sender<News>,
+    news: Out,
     count: u32,
+    microphone: Open,
 }
 
 /// One dictation. Dropped without finish(), it is cancelled, and nothing more is heard of it.
@@ -49,18 +51,29 @@ impl Drop for Take {
     }
 }
 
-fn tell(to: &Sender<News>, n: News) {
-    if to.send(n).is_ok() {
-        let _ = unsafe { PostMessageW(Some(main_window()), WM_NEWS, WPARAM(0), LPARAM(0)) };
+#[derive(Clone)]
+struct Out {
+    to: Sender<News>,
+    wake: fn(),
+}
+
+impl Out {
+    fn tell(&self, n: News) {
+        if self.to.send(n).is_ok() {
+            (self.wake)();
+        }
     }
 }
 
 impl Engine {
-    pub fn new() -> (Engine, Receiver<News>) {
-        let ((jobs, todo), (news, heard)) = (channel(), channel());
+    pub fn new(microphone: Open, wake: fn()) -> (Engine, Receiver<News>) {
+        #[cfg(feature = "tape")]
+        let microphone = (microphone, mic::tape::open as Open).1;
+        let ((jobs, todo), (to, heard)) = (channel(), channel());
+        let news = Out { to, wake };
         let out = news.clone();
         std::thread::spawn(move || recognize(todo, out));
-        (Engine { jobs, news, count: 0 }, heard)
+        (Engine { jobs, news, count: 0, microphone }, heard)
     }
 
     pub fn warm(&self, choice: &str) {
@@ -72,21 +85,21 @@ impl Engine {
         let id = self.count;
         let take = Take { id, stop: Arc::default(), cancelled: Arc::default() };
         let _ = self.jobs.send(Job::Start { id, choice: choice.into(), words, cancelled: take.cancelled.clone() });
-        let (stop, jobs, news) = (take.stop.clone(), self.jobs.clone(), self.news.clone());
+        let (stop, jobs, news, open) = (take.stop.clone(), self.jobs.clone(), self.news.clone(), self.microphone);
         std::thread::spawn(move || {
             let audio = |pcm| {
                 let _ = jobs.send(Job::Audio(id, pcm));
             };
-            match mic::record(&stop, audio) {
+            match open().and_then(|mut m| mic::record(&mut *m, &stop, audio)) {
                 Ok(mute) => drop(jobs.send(Job::End { id, mute })),
-                Err(why) => tell(&news, News::Failed { id, why }),
+                Err(why) => news.tell(News::Failed { id, why }),
             }
         });
         take
     }
 }
 
-fn recognize(todo: Receiver<Job>, out: Sender<News>) {
+fn recognize(todo: Receiver<Job>, out: Out) {
     let mut open: Option<(u32, Speech, Arc<AtomicBool>)> = None;
     for job in todo {
         if open.as_ref().is_some_and(|(_, _, cancelled)| cancelled.load(Relaxed)) {
@@ -102,7 +115,7 @@ fn recognize(todo: Receiver<Job>, out: Sender<News>) {
             Job::Audio(id, pcm) => {
                 if let Some((_, s, _)) = open.as_mut().filter(|o| o.0 == id) {
                     match s.push(&pcm) {
-                        Ok(true) => tell(&out, News::Heard { id, all: s.all().into(), sure: s.sure().into() }),
+                        Ok(true) => out.tell(News::Heard { id, all: s.all().into(), sure: s.sure().into() }),
                         Ok(false) => {}
                         Err(why) => failed = Some((id, why)),
                     }
@@ -111,7 +124,7 @@ fn recognize(todo: Receiver<Job>, out: Sender<News>) {
             Job::End { id, mute } => {
                 if let Some((_, mut s, _)) = open.take_if(|o| o.0 == id) {
                     match s.finish() {
-                        Ok(()) => tell(&out, News::Done { id, all: s.all().into(), mute }),
+                        Ok(()) => out.tell(News::Done { id, all: s.all().into(), mute }),
                         Err(why) => failed = Some((id, why)),
                     }
                 }
@@ -119,7 +132,7 @@ fn recognize(todo: Receiver<Job>, out: Sender<News>) {
         }
         if let Some((id, why)) = failed {
             open = None;
-            tell(&out, News::Failed { id, why: format!("התמלול נכשל: {why}") });
+            out.tell(News::Failed { id, why: format!("התמלול נכשל: {why}") });
         }
     }
 }

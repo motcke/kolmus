@@ -4,6 +4,8 @@
 //! shortcut is down, the keys of it are taken back from Windows: it is told they are up, and hears no more of them
 //! until they really are.
 
+use kolmus_core::dictation::Say;
+
 pub const CTRL: &[u16] = &[0xA2, 0xA3, 0x11];
 pub const WIN: &[u16] = &[0x5B, 0x5C];
 pub const ALT: &[u16] = &[0xA4, 0xA5, 0x12];
@@ -15,17 +17,7 @@ const NOTHING: u16 = 0xE8;
 
 /// The shortcuts to choose from: a name for the settings file, one for people, and the keys.
 pub const CHOICES: [(&str, &str, &[&[u16]]); 3] = [("ctrl+win", "Ctrl+Win", &[CTRL, WIN]), ("alt+win", "Alt+Win", &[ALT, WIN]), ("f9", "F9", &[F9])];
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Say {
-    Start,
-    /// From now on without holding.
-    Free,
-    Finish,
-    Cancel,
-    /// A key that may have moved the cursor or changed the text.
-    Touched,
-}
+pub const NAMES: [&str; 3] = [CHOICES[0].0, CHOICES[1].0, CHOICES[2].0];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {

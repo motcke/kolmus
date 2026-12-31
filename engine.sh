@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetches the engine (TinyASR) and its models into engine/, about 77 MB, and applies patches/. Both apps are built with
+# Fetches the engine (TinyASR) and its models into engine/, about 77 MB, and applies patches/. All the apps are built with
 # it. On Windows: run it in Git Bash.
 set -euo pipefail
 cd "$(dirname "$0")"

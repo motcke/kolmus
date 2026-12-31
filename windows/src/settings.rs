@@ -1,7 +1,8 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
 use crate::app::launch;
-use crate::{chord, lang, prefs, startup, wide, with};
+use crate::{chord, startup, wide, with};
+use kolmus_core::{lang, prefs};
 use std::cell::Cell;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::*;

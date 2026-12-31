@@ -4,14 +4,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod chord;
-mod lang;
-mod prefs;
-mod speech;
-mod text;
-mod update;
 
-#[cfg(windows)]
-mod engine;
 #[cfg(windows)]
 mod field;
 #[cfg(windows)]
@@ -24,11 +17,13 @@ mod pill;
 mod settings;
 #[cfg(windows)]
 mod startup;
+#[cfg(windows)]
+mod update;
 
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
-use app::{WM_KEY, WM_NEWS, main_window, wide, with};
+use app::{WM_KEY, main_window, wide, with};
 
 fn main() {
     #[cfg(windows)]
