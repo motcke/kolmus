@@ -15,6 +15,8 @@ pub struct Prefs {
     pub order: Vec<&'static str>,
     pub on: Vec<&'static str>,
     choice: String,
+    /// The language of the interface, a code of ui::languages(). Empty: the system's.
+    pub interface: String,
     /// Which of the shortcuts that the app offers, and their names in the file.
     pub shortcut: usize,
     shortcuts: &'static [&'static str],
@@ -65,6 +67,7 @@ impl Prefs {
             order,
             on: lang::split(&get("languages").unwrap_or("he,en".into())),
             choice: get("choice").unwrap_or_default(),
+            interface: get("interface").unwrap_or_default(),
             shortcut: shortcuts.iter().position(|s| *s == name).unwrap_or(0),
             shortcuts,
             microphone: get("microphone").filter(|m| !m.is_empty()).map(|id| Device { id, name: get("microphone_name").unwrap_or_default() }),
@@ -95,6 +98,9 @@ impl Prefs {
             ("count", self.count.to_string()),
             ("first_ones", self.first_ones.to_string()),
         ];
+        if !self.interface.is_empty() {
+            s.push(("interface", self.interface.clone()));
+        }
         if let Some(m) = &self.microphone {
             s.extend([("microphone", m.id.clone()), ("microphone_name", m.name.clone())]);
         }
@@ -176,6 +182,8 @@ mod tests {
         p.commands = false;
         assert!(p.updates.is_none() && { p.save(); load().updates.is_none() }, "not asked is not no");
         p.updates = Some(true);
+        assert!(load().interface.is_empty());
+        p.interface = "en".into();
         p.newest = "2.0".into();
         assert!(load().microphone.is_none());
         p.microphone = Some(Device { id: r"{0.0.1.00000000}.{a=b}".into(), name: "Headset (USB = 2)".into() });
@@ -186,7 +194,7 @@ mod tests {
         let mut q = load();
         assert_eq!((q.count, q.first_ones), (0, 1));
         assert_eq!(q.microphone, p.microphone);
-        assert!(q.updates == Some(true) && q.newest == "2.0");
+        assert!(q.updates == Some(true) && q.newest == "2.0" && q.interface == "en");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();

@@ -140,7 +140,7 @@ impl Drop for Kolmus {
 
 impl Kolmus {
     fn start() -> Kolmus {
-        Kolmus::with("languages=he,en\nupdates=no\n", &["--quiet"])
+        Kolmus::with("interface=he\nlanguages=he,en\nupdates=no\n", &["--quiet"])
     }
     fn with(settings: &str, args: &[&str]) -> Kolmus {
         let home = std::env::temp_dir().join("kolmus-live");
@@ -512,7 +512,7 @@ fn live() {
     drop(k);
 
     // the first time, it asks about the internet
-    let k = Kolmus::with("languages=he,en\n", &[]);
+    let k = Kolmus::with("interface=he\nlanguages=he,en\n", &[]);
     wait(3000);
     shot("question");
     let q = unsafe { FindWindowW(w!("#32770"), w!("קולמוס")) }.unwrap_or_default();
@@ -521,6 +521,34 @@ fn live() {
     let _ = unsafe { PostMessageW(Some(q), WM_COMMAND, WPARAM(7), LPARAM(0)) }; // No
     wait(1500);
     check("asks once about new versions, and No is kept", !q.is_invalid() && !before.contains("updates=") && saved().contains("updates=no"));
+    drop(k);
+
+    // the interface in English, from left to right, and then in Hebrew again
+    let k = Kolmus::with("interface=en\nlanguages=he,en\nupdates=no\n", &["--quiet"]);
+    wait(4000);
+    let _ = Command::new(env!("CARGO_BIN_EXE_kolmus")).spawn().unwrap().wait();
+    wait(1500);
+    shot("settings-english");
+    let s = unsafe { FindWindowW(w!("KolmusSettings"), None) }.unwrap_or_default();
+    let says = |id: i32| unsafe { GetDlgItem(Some(s), id) }.map(text).unwrap_or_default();
+    // where the button that tries the microphone is, from the left of the window
+    let place = || unsafe {
+        let (mut all, mut one) = (RECT::default(), RECT::default());
+        let _ = (GetWindowRect(s, &mut all), GetWindowRect(GetDlgItem(Some(s), 211).unwrap_or_default(), &mut one));
+        (one.left - all.left) * 2 < all.right - all.left
+    };
+    println!("    {} | {} | {}", text(s), says(211), says(200));
+    check("the settings in English, from the left", text(s) == "Kolmus" && says(211) == "Test" && says(200).contains("Only English") && place());
+    unsafe {
+        let list = GetDlgItem(Some(s), 213).unwrap_or_default();
+        SendMessageW(list, CB_SETCURSEL, Some(WPARAM(1)), None);
+        SendMessageW(s, WM_COMMAND, Some(WPARAM(213 | (CBN_SELCHANGE as usize) << 16)), Some(LPARAM(list.0 as isize)));
+    }
+    wait(1000);
+    shot("settings-hebrew");
+    println!("    {} | {} | {}", text(s), says(211), says(200));
+    check("and in Hebrew once it is chosen, from the right", text(s) == "קולמוס" && says(211) == "בדיקה" && !place());
+    check("the choice is saved", std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default().contains("interface=he"));
     drop(k);
     assert!(bad.is_empty(), "{bad:#?}");
 }

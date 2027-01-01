@@ -57,13 +57,13 @@ The program runs as the current user (asInvoker), never asks for elevation, inst
 ### הסבר לבודק
 
 ```text
-No account is needed. The interface is in Hebrew; dictation works in Hebrew, English, Russian and Ukrainian.
+No account is needed. The interface is in Hebrew on a Hebrew Windows, and in English on any other; dictation works in Hebrew, English, Russian and Ukrainian.
 
 1. Start the app. The settings window opens the first time, and an icon (yellow, with black bars) appears near the clock.
 2. Open Notepad and click in it.
 3. Hold Ctrl+Win, say a sentence in English, and let go. The text appears while you talk. If Windows asks about the microphone, allow it and try again.
 4. Pressing Space while holding goes on without holding; any key ends it. Esc cancels and deletes the text.
-5. To exit: click the icon near the clock and choose the last item (יציאה).
+5. To exit: click the icon near the clock and choose the last item (Quit, or יציאה).
 
 A working microphone is needed. The shortcut does not work while a program that runs as administrator is in front; this is a limit of Windows.
 ```
@@ -123,7 +123,7 @@ Hold Ctrl+Win and talk, and the text is typed where the cursor is. Hebrew, Engli
 **תיאור:**
 
 ```text
-Kolmus types what you say, in any program: a document, an email, a message or a form in the browser. The interface is in Hebrew.
+Kolmus types what you say, in any program: a document, an email, a message or a form in the browser. The interface is in Hebrew and English.
 
 Hold Ctrl+Win and talk. The text is typed where the cursor is, and corrects itself as you go. Let go, and you are done.
 

@@ -2,6 +2,7 @@
 //! the focus, and clicks go through it.
 
 use crate::wide;
+use kolmus_core::ui::{rtl, t};
 use kolmus_core::{dictation::Show, mic};
 use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Gdi::*;
@@ -84,8 +85,8 @@ impl Pill {
         let s = dpi as f32 / 96.0;
         let text = match &self.show {
             Show::Listen { text, .. } if !text.is_empty() => tail(text, 64),
-            Show::Listen { free: true, .. } => "כל מקש מסיים, Esc מבטל".into(),
-            Show::Listen { tell: true, .. } => "רווח: להמשיך בלי להחזיק".into(),
+            Show::Listen { free: true, .. } => t("strip.free").into(),
+            Show::Listen { tell: true, .. } => t("strip.space").into(),
             Show::Note(t) => t.clone(),
             _ => String::new(),
         };
@@ -114,8 +115,14 @@ impl Pill {
                 c.bar(x - r, h / 2.0 - r, x + r, h / 2.0 + r, r, SUN, 0.35 + 0.65 * t);
             }
         }
+        // all of this was from the right
+        if !rtl() {
+            let w = c.w as usize;
+            c.px.chunks_exact_mut(w).for_each(<[_]>::reverse);
+        }
         if let Some(t) = &words {
-            c.words(t, (right - t.w as f32) as i32, (c.h - t.h) / 2);
+            let x = if rtl() { right - t.w as f32 } else { w - right };
+            c.words(t, x as i32, (c.h - t.h) / 2);
         }
         let at = POINT { x: (m.rcWork.left + m.rcWork.right - c.w) / 2, y: m.rcWork.bottom - c.h - (24.0 * s) as i32 };
         c.put(self.window, at);
@@ -186,7 +193,8 @@ impl Words {
     fn new(text: &str, s: f32, most: f32) -> Words {
         let mut t = wide(text);
         t.pop();
-        let format = DT_SINGLELINE | DT_NOPREFIX | DT_RTLREADING;
+        let (way, side) = if rtl() { (DT_RTLREADING, DT_RIGHT) } else { (DT_LEFT, DT_LEFT) };
+        let format = DT_SINGLELINE | DT_NOPREFIX | way;
         unsafe {
             let font = CreateFontW(-(15.0 * s) as i32, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, w!("Segoe UI"));
             let ruler = Dib::new(1, 1);
@@ -199,7 +207,7 @@ impl Words {
             let old = SelectObject(d.dc, font.into());
             SetBkMode(d.dc, TRANSPARENT);
             SetTextColor(d.dc, COLORREF(0xFFFFFF));
-            DrawTextW(d.dc, &mut t, &mut RECT { left: 0, top: 0, right: w, bottom: h }, format | DT_RIGHT | DT_END_ELLIPSIS);
+            DrawTextW(d.dc, &mut t, &mut RECT { left: 0, top: 0, right: w, bottom: h }, format | side | DT_END_ELLIPSIS);
             SelectObject(d.dc, old);
             let _ = DeleteObject(font.into());
             Words { w, h, ink: d.pixels().to_vec() }

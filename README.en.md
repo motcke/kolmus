@@ -4,7 +4,7 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew.
+Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew and English on Windows and Mac, and in Hebrew on Android.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
 <p align="center">
@@ -89,7 +89,7 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 **Android:** on Ubuntu 24.04 or WSL, without the Android SDK. The packages and the command are at the top of [android/build.sh](android/build.sh). You need a signing key of your own.
 
-The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows and Mac), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome.
+The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows and Mac), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
 
 ## License
 

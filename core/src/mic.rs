@@ -1,6 +1,7 @@
 //! From a microphone, whatever system it is on, to the recognizer.
 
 use crate::speech::RATE;
+use crate::ui::{fill, t};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -66,7 +67,7 @@ impl System {
             }
         }
         let source = (self.open)(None)?;
-        Ok(Opened { source, name: (self.default)().map_or("המיקרופון".into(), |d| d.name), instead: chosen.is_some() })
+        Ok(Opened { source, name: (self.default)().map_or(t("microphone.unnamed").into(), |d| d.name), instead: chosen.is_some() })
     }
 }
 
@@ -117,7 +118,7 @@ impl Check {
                 let _ = tell.send(Err(why));
             }
         });
-        Check { stop, heard, name: String::new(), most: 0.0, level: 0.0, note: "פותח את המיקרופון…".into(), over: false }
+        Check { stop, heard, name: String::new(), most: 0.0, level: 0.0, note: t("microphone.opening").into(), over: false }
     }
 
     /// Takes what came since the last time.
@@ -125,14 +126,14 @@ impl Check {
         while !self.over {
             match self.heard.try_recv() {
                 Ok(Ok(Heard::From(name))) => {
-                    self.note = format!("מדברים, והפס אמור לזוז. מקשיב ל-{name}");
+                    self.note = fill("microphone.listening", &[("name", &name)]);
                     self.name = name;
                 }
                 Ok(Ok(Heard::Level(l))) => (self.level, self.most) = (l, self.most.max(l)),
                 Ok(Err(why)) => (self.note, self.over) = (why, true),
                 Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => {
-                    self.note = if self.most > VOICE { format!("נשמע קול מ-{}", self.name) } else { format!("לא נשמע קול מ-{}. כדאי לבחור מיקרופון אחר.", self.name) };
+                    self.note = fill(if self.most > VOICE { "microphone.heard" } else { "microphone.not_heard" }, &[("name", &self.name)]);
                     self.over = true;
                 }
             }
@@ -161,16 +162,16 @@ pub struct Choices {
 
 pub fn choices(system: System, chosen: Option<&Device>) -> Choices {
     let mut list = (system.list)();
-    let mut names = vec!["לפי המערכת".to_string()];
+    let mut names = vec![t("microphone.system").to_string()];
     names.extend(list.iter().map(|d| d.name.clone()));
     let at = chosen.map_or(0, |c| {
         1 + System::find(&list, c).unwrap_or_else(|| {
-            names.push(format!("{} (לא מחובר)", c.name));
+            names.push(fill("microphone.gone", &[("name", &c.name)]));
             list.push(c.clone());
             list.len() - 1
         })
     });
-    let note = if at > 0 { String::new() } else { (system.default)().map_or("לא נמצא מיקרופון".into(), |d| format!("כרגע: {}", d.name)) };
+    let note = if at > 0 { String::new() } else { (system.default)().map_or(t("microphone.none").into(), |d| fill("microphone.now", &[("name", &d.name)])) };
     Choices { names, at, list, note }
 }
 

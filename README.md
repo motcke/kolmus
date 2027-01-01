@@ -83,7 +83,7 @@
 
 כל הגרסאות, עם מה שהשתנה בכל אחת, נמצאות ב-[Releases](https://github.com/motcke/kolmus/releases). את תמונות ההורדה והחסימות מצייר `docs/pictures.py`.
 
-הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md) וב-[android/README.md](android/README.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
+הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md) וב-[android/README.md](android/README.md). איך מתרגמים את הממשק לעוד שפות כתוב ב-[docs/translating.md](docs/translating.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
 
 | קובץ | תפקיד |
 |---|---|

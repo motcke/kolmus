@@ -8,4 +8,5 @@ pub mod mic;
 pub mod prefs;
 pub mod speech;
 pub mod text;
+pub mod ui;
 pub mod update;

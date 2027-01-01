@@ -258,7 +258,7 @@ mod live {
             tap(END, CGEventFlags(0)); // the cursor may have moved
         };
 
-        let mut k = Kolmus::with(Some("languages=he,en\nupdates=no\n"), &["--quiet"]);
+        let mut k = Kolmus::with(Some("interface=he\nlanguages=he,en\nupdates=no\n"), &["--quiet"]);
         wait(6000);
         front();
         println!("    {:?}", super::field::look().recv_timeout(Duration::from_secs(3)));
@@ -373,8 +373,8 @@ mod live {
         check("still running", matches!(k.program.try_wait(), Ok(None)));
         drop(k);
 
-        // the first time: the settings, and a question about the internet
-        let mut k = Kolmus::with(None, &[]);
+        // the first time: the settings, and a question about the internet. In English, as the system is said to be
+        let mut k = Kolmus::with(None, &["-AppleLanguages", "(en)"]);
         wait(4000);
         shot("first");
         tap(36, CGEventFlags(0)); // Return: the default answer, no
@@ -384,8 +384,20 @@ mod live {
         println!("{saved}");
         check("asks once about new versions, and No is kept", saved.contains("updates=no"));
 
-        // choosing a microphone
+        // the interface in English, and then in Hebrew
         let app = k.program.id() as i32;
+        check("the settings are in English", says(app, "Interface language") && says(app, "Only English") && !says(app, "שפת הממשק"));
+        press(app, "AXPopUpButton", "System");
+        wait(700);
+        tap(125, CGEventFlags(0)); // down
+        tap(36, CGEventFlags(0));
+        wait(1500);
+        shot("settings-hebrew");
+        check("and in Hebrew once it is chosen", says(app, "שפת הממשק") && !says(app, "Interface language"));
+        let saved = std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
+        check("the choice of language is saved", saved.contains("interface=he"));
+
+        // choosing a microphone
         k.tape("silence");
         k.tape_of("b", "jfk");
         press(app, "AXPopUpButton", "לפי המערכת");

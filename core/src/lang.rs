@@ -2,8 +2,9 @@
 //! "he,en": one language, or several together, which are then told apart sentence by sentence.
 //! The same rules as android/src/il/kolmus/Lang.java.
 
+use crate::ui::t;
+
 pub const ALL: [&str; 4] = ["he", "en", "ru", "uk"];
-const NAMES: [&str; 4] = ["עברית", "אנגלית", "רוסית", "אוקראינית"];
 
 pub fn split(choice: &str) -> Vec<&'static str> {
     let mut l = Vec::new();
@@ -17,8 +18,15 @@ pub fn split(choice: &str) -> Vec<&'static str> {
     l
 }
 
+/// In the language of the interface.
 pub fn name(code: &str) -> &'static str {
-    ALL.iter().position(|c| *c == code).map_or("", |i| NAMES[i])
+    match code {
+        "he" => t("language.he"),
+        "en" => t("language.en"),
+        "ru" => t("language.ru"),
+        "uk" => t("language.uk"),
+        _ => "",
+    }
 }
 
 pub fn names(choice: &str) -> String {

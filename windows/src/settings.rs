@@ -3,13 +3,14 @@
 use crate::app::launch;
 use crate::{chord, mic, package, startup, wide, with};
 use kolmus_core::mic::{Check, Choices, Device, choices};
+use kolmus_core::ui::{self, fill as with_text, t};
 use kolmus_core::{lang, prefs};
 use std::cell::{Cell, RefCell};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem, GetDpiForWindow};
-use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
@@ -20,7 +21,8 @@ const SUN: COLORREF = COLORREF(0x0033_CFFF);
 const INK: COLORREF = COLORREF(0x0013_1A1D);
 const GRAY: COLORREF = COLORREF(0x0060_5C58);
 const RAIL: COLORREF = COLORREF(0x00E4_E4E4);
-/// How loud the microphone is, from the right, as the window is.
+/// How loud the microphone is. Places are counted from the right, and in a language that runs from the left, from there:
+/// Windows mirrors the window.
 const METER: [i32; 4] = [120, 455, 216, 10];
 
 // controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
@@ -38,6 +40,11 @@ const LICENSES: usize = 209;
 const MICROPHONE: usize = 210;
 const CHECK: usize = 211;
 const HEARD: usize = 212;
+const INTERFACE: usize = 213;
+const SS_NOPREFIX: u32 = 0x80;
+
+/// The interface is in another language now.
+const WM_LANGUAGE: u32 = WM_APP;
 
 thread_local! {
     static WINDOW: Cell<Option<HWND>> = const { Cell::new(None) };
@@ -52,6 +59,10 @@ thread_local! {
 
 pub fn window() -> Option<HWND> {
     WINDOW.get()
+}
+
+fn way() -> WINDOW_EX_STYLE {
+    if ui::rtl() { WS_EX_LAYOUTRTL } else { WINDOW_EX_STYLE(0) }
 }
 
 pub fn open() {
@@ -77,10 +88,10 @@ pub fn open() {
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
         let dpi = GetDpiForSystem();
         let mut r = RECT { left: 0, top: 0, right: px(WIDE, dpi), bottom: px(HIGH, dpi) };
-        let _ = AdjustWindowRectExForDpi(&mut r, style, false, WS_EX_LAYOUTRTL, dpi);
-        let (wide, high) = (r.right - r.left, r.bottom - r.top);
-        let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - wide) / 2, (GetSystemMetrics(SM_CYSCREEN) - high) / 2);
-        let Ok(w) = CreateWindowExW(WS_EX_LAYOUTRTL, w!("KolmusSettings"), w!("קולמוס"), style, x, y.max(0), wide, high, None, None, Some(module.into()), None) else { return };
+        let _ = AdjustWindowRectExForDpi(&mut r, style, false, way(), dpi);
+        let (across, high) = (r.right - r.left, r.bottom - r.top);
+        let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - across) / 2, (GetSystemMetrics(SM_CYSCREEN) - high) / 2);
+        let Ok(w) = CreateWindowExW(way(), w!("KolmusSettings"), PCWSTR(wide(t("app")).as_ptr()), style, x, y.max(0), across, high, None, None, Some(module.into()), None) else { return };
         WINDOW.set(Some(w));
         build(w);
         let _ = ShowWindow(w, SW_SHOW);
@@ -94,6 +105,19 @@ fn px(v: i32, dpi: u32) -> i32 {
 
 fn font(size: i32, weight: i32, dpi: u32) -> HFONT {
     unsafe { CreateFontW(-px(size, dpi), 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI")) }
+}
+
+/// The open window in the language that was just chosen, and in its direction, which the controls take as they are made.
+fn turn(window: HWND) {
+    unsafe {
+        let style = GetWindowLongPtrW(window, GWL_EXSTYLE) & !(WS_EX_LAYOUTRTL.0 as isize);
+        SetWindowLongPtrW(window, GWL_EXSTYLE, style | way().0 as isize);
+        let _ = SetWindowTextW(window, PCWSTR(wide(t("app")).as_ptr()));
+        build(window);
+        let _ = SetWindowPos(window, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        let _ = InvalidateRect(Some(window), None, true);
+        let _ = SetFocus(Some(item(window, INTERFACE)));
+    }
 }
 
 /// Makes the controls, for the size of letters on this screen.
@@ -111,7 +135,7 @@ fn build(window: HWND) {
     let [plain, bold, _] = FONTS.get();
     let add = |class: PCWSTR, text: &str, style: u32, id: usize, [x, y, w, h]: [i32; 4], font: HFONT| unsafe {
         let edge = if style & ES_MULTILINE as u32 != 0 && class == w!("Edit") { WS_EX_CLIENTEDGE } else { WINDOW_EX_STYLE(0) };
-        let text = wide(text);
+        let text = wide(&text.replace('&', "&&")); // or the letter after it is underlined
         let at = |v| px(v, dpi);
         let style = WS_CHILD | WS_VISIBLE | WINDOW_STYLE(style);
         if let Ok(c) = CreateWindowExW(edge, class, PCWSTR(text.as_ptr()), style, at(x), at(y), at(w), at(h), Some(window), Some(HMENU(id as _)), None, None) {
@@ -119,9 +143,9 @@ fn build(window: HWND) {
         }
     };
     let tab = WS_TABSTOP.0;
-    let (right, left, half) = (24, 384, 312); // counted from the right, as the window is
+    let (right, left, half) = (24, 384, 312); // counted as the window is
     let mut y = BAND + 14;
-    add(w!("Static"), "שפות", 0, 0, [right, y, half, 22], bold);
+    add(w!("Static"), t("settings.languages"), 0, 0, [right, y, half, 22], bold);
     y += 26;
     for i in 0..lang::ALL.len() {
         let id = LANGUAGE + 10 * i;
@@ -132,16 +156,18 @@ fn build(window: HWND) {
     }
     add(w!("Static"), "", 0, MEANS, [right, y + 6, half, 122], plain);
     let y = METER[1] - 73;
-    add(w!("Static"), "מיקרופון", 0, 0, [right, y, half, 22], bold);
+    add(w!("Static"), t("settings.microphone"), 0, 0, [right, y, half, 22], bold);
     add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, MICROPHONE, [right, y + 26, half, 240], plain);
-    add(w!("Button"), "בדיקה", tab, CHECK, [right, y + 64, 84, 28], plain);
-    add(w!("Static"), "", 0, HEARD, [right, y + 96, half, 42], plain);
+    add(w!("Button"), t("settings.try"), tab, CHECK, [right, y + 64, 84, 28], plain);
+    add(w!("Static"), "", SS_NOPREFIX, HEARD, [right, y + 96, half, 42], plain);
 
     let mut y = BAND + 14;
-    add(w!("Static"), "קיצור", 0, 0, [left, y, half, 22], bold);
-    add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, SHORTCUT, [left, y + 26, half, 200], plain);
+    add(w!("Static"), t("settings.shortcut"), 0, 0, [left, y, 150, 22], bold);
+    add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, SHORTCUT, [left, y + 26, 150, 200], plain);
+    add(w!("Static"), t("settings.interface"), 0, 0, [left + half - 150, y, 150, 22], bold);
+    add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, INTERFACE, [left + half - 150, y + 26, 150, 200], plain);
     y += 66;
-    for (text, id) in [("להפעיל עם Windows", STARTUP), ("להשמיט ״אממ״ ו״אההה״", FILLERS), ("״שורה חדשה״ יורדת שורה", COMMANDS), ("לשמור את ההכתבות האחרונות במחשב", HISTORY), ("לבדוק באינטרנט אם יש גרסה חדשה", UPDATES)] {
+    for (text, id) in [(t("windows.startup"), STARTUP), (t("settings.fillers"), FILLERS), (t("settings.commands"), COMMANDS), (t("settings.history"), HISTORY), (t("settings.updates"), UPDATES)] {
         if id == UPDATES && package::inside() {
             continue;
         }
@@ -149,13 +175,13 @@ fn build(window: HWND) {
         y += 28;
     }
     y += 6;
-    add(w!("Static"), "מילון אישי", 0, 0, [left, y, half, 22], bold);
+    add(w!("Static"), t("settings.dictionary"), 0, 0, [left, y, half, 22], bold);
     let style = (ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32 | WS_VSCROLL.0 | tab;
     add(w!("Edit"), "", style, DICTIONARY, [left, y + 26, half, 80], plain);
-    add(w!("Static"), "מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", 0, NOTE, [left, y + 110, half, 84], plain);
-    let about = format!("גרסה {}. קוד פתוח (Apache 2.0). מנוע: TinyASR של טלגרם ו-Silero VAD.", env!("CARGO_PKG_VERSION"));
+    add(w!("Static"), t("settings.dictionary.note"), 0, NOTE, [left, y + 110, half, 84], plain);
+    let about = with_text("settings.about", &[("version", env!("CARGO_PKG_VERSION"))]);
     add(w!("Static"), &about, 0, NOTE, [right, HIGH - 34, WIDE - 150, 22], plain);
-    add(w!("Button"), "רישיונות", tab, LICENSES, [WIDE - 114, HIGH - 38, 90, 28], plain);
+    add(w!("Button"), t("settings.licenses"), tab, LICENSES, [WIDE - 114, HIGH - 38, 90, 28], plain);
     fill(window);
 }
 
@@ -184,9 +210,9 @@ fn text(window: HWND, id: usize) -> String {
 
 fn fill(window: HWND) {
     FILLING.set(true);
-    let (order, on, checks, shortcut, dictionary) = with(|a| {
+    let (order, on, checks, shortcut, interface, dictionary) = with(|a| {
         let p = &a.prefs;
-        (p.order.clone(), p.on.clone(), [(FILLERS, p.fillers), (COMMANDS, p.commands), (HISTORY, p.history), (UPDATES, p.updates == Some(true))], p.shortcut, p.dictionary.replace('\n', "\r\n"))
+        (p.order.clone(), p.on.clone(), [(FILLERS, p.fillers), (COMMANDS, p.commands), (HISTORY, p.history), (UPDATES, p.updates == Some(true))], p.shortcut, p.interface.clone(), p.dictionary.replace('\n', "\r\n"))
     });
     for (i, l) in order.iter().enumerate() {
         let id = LANGUAGE + 10 * i;
@@ -205,6 +231,11 @@ fn fill(window: HWND) {
         send(window, SHORTCUT, CB_ADDSTRING, 0, wide(c.1).as_ptr() as isize);
     }
     send(window, SHORTCUT, CB_SETCURSEL, shortcut, 0);
+    send(window, INTERFACE, CB_RESETCONTENT, 0, 0);
+    for name in [t("settings.system")].into_iter().chain(ui::languages().map(|l| l.1)) {
+        send(window, INTERFACE, CB_ADDSTRING, 0, wide(name).as_ptr() as isize);
+    }
+    send(window, INTERFACE, CB_SETCURSEL, ui::languages().position(|l| l.0 == interface).map_or(0, |i| i + 1), 0);
     fill_microphones(window);
     put(window, DICTIONARY, &dictionary);
     put(window, MEANS, &means());
@@ -265,15 +296,16 @@ fn meter(dpi: u32, level: f32) -> RECT {
 fn means() -> String {
     let circle = with(|a| a.prefs.circle());
     if circle.len() > 1 {
-        let mut s = String::from("בתפריט שליד השעון אפשר לעבור ביניהן:");
+        let mut s = String::from(t("windows.choices"));
         for (i, c) in circle.iter().enumerate() {
-            s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
+            let text = if i == 0 { "settings.together" } else { "settings.only" };
+            s += &format!("\n{}. {}", i + 1, with_text(text, &[("languages", &lang::names(c))]));
         }
         s
     } else if circle[0].contains(',') {
-        "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
+        t("settings.detect").into()
     } else {
-        format!("רק {}.", lang::names(&circle[0]))
+        with_text("settings.one", &[("languages", &lang::names(&circle[0]))])
     }
 }
 
@@ -304,6 +336,15 @@ fn command(window: HWND, id: usize, what: u32) {
                 a.settings_changed();
             });
             let _ = unsafe { InvalidateRect(Some(window), None, true) };
+        }
+        (INTERFACE, CBN_SELCHANGE) => {
+            let i = send(window, id, CB_GETCURSEL, 0, 0).max(0) as usize;
+            with(|a| {
+                a.prefs.interface = i.checked_sub(1).and_then(|i| ui::languages().nth(i)).map_or(String::new(), |l| l.0.into());
+                a.settings_changed();
+            });
+            // after the click is over: the control that was clicked is replaced
+            let _ = unsafe { PostMessageW(Some(window), WM_LANGUAGE, WPARAM(0), LPARAM(0)) };
         }
         (MICROPHONE, CBN_DROPDOWN) => fill_microphones(window), // one may have been connected since
         (MICROPHONE, CBN_SELCHANGE) => {
@@ -363,8 +404,8 @@ fn paint(window: HWND) {
     let dpi = unsafe { GetDpiForWindow(window) };
     let [plain, _, big] = FONTS.get();
     let keys = with(|a| chord::CHOICES[a.prefs.shortcut].1);
-    let how = format!("מחזיקים {keys} ומדברים, והטקסט נכתב במקום שהסמן נמצא. עוזבים, וסיימת.\nרווח תוך כדי החזקה: מדברים בלי להחזיק, וכל מקש מסיים. Esc מבטל ומוחק.");
-    // the window is mirrored, so plain text runs from the right, and DT_RTLREADING would turn it back
+    let how = with_text("settings.how", &[("keys", keys)]);
+    // from right to left the window is mirrored, so plain text runs from there, and DT_RTLREADING would turn it back
     unsafe {
         let mut ps = PAINTSTRUCT::default();
         let dc = BeginPaint(window, &mut ps);
@@ -382,11 +423,11 @@ fn paint(window: HWND) {
         }
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, INK);
-        for (text, font, x, y) in [("קולמוס", big, 24, 22), (how.as_str(), plain, 150, 20)] {
+        for (text, font, x, y) in [(t("app"), big, 24, 22), (how.as_str(), plain, 150, 20)] {
             let old = SelectObject(dc, font.into());
             let mut t = wide(text);
             t.pop();
-            DrawTextW(dc, &mut t, &mut RECT { left: px(x, dpi), top: px(y, dpi), right: r.right - px(20, dpi), bottom: r.bottom }, DT_NOPREFIX);
+            DrawTextW(dc, &mut t, &mut RECT { left: px(x, dpi), top: px(y, dpi), right: r.right - px(20, dpi), bottom: r.bottom }, DT_NOPREFIX | DT_WORDBREAK);
             SelectObject(dc, old);
         }
         let _ = EndPaint(window, &ps);
@@ -405,6 +446,7 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             return LRESULT(GetSysColorBrush(COLOR_WINDOW).0 as isize);
         },
         WM_TIMER => tick(window),
+        WM_LANGUAGE => turn(window),
         WM_DPICHANGED => unsafe {
             let r = &*(l.0 as *const RECT);
             let _ = SetWindowPos(window, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
