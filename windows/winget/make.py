@@ -48,7 +48,7 @@ ShortDescription: Offline dictation in Hebrew, English and about 70 more languag
 Description: |-
   Hold Ctrl+Win and talk: the text is typed where the cursor is, and corrects itself as you go. Hebrew and English work in the same sentence, and so do Russian and Ukrainian; about 70 more languages can be downloaded in the settings.
   Speech is recognized on the computer itself. There is no server, no account and no quota.
-  Kolmus sits next to the clock. After the installation, run the command kolmus; in its settings it can start with Windows.
+  Kolmus sits next to the clock. After the installation, run the command kolmus. From then on it starts with Windows, and its settings can turn that off.
 Moniker: kolmus
 Tags:
 - dictation
@@ -65,6 +65,6 @@ ShortDescription: הכתבה בעברית, באנגלית ובעוד כ-70 שפ�
 Description: |-
   מחזיקים Ctrl+Win ומדברים: הטקסט נכתב במקום שהסמן נמצא, ומתקן את עצמו תוך כדי. עברית ואנגלית באותו משפט, וגם רוסית ואוקראינית. עוד כ-70 שפות אפשר להוריד בהגדרות.
   הזיהוי נעשה במחשב עצמו: בלי שרת, בלי חשבון ובלי מכסה.
-  קולמוס יושב ליד השעון. אחרי ההתקנה מריצים את הפקודה kolmus, ובהגדרות אפשר להפעיל אותו יחד עם Windows.
+  קולמוס יושב ליד השעון. אחרי ההתקנה מריצים את הפקודה kolmus. מאז הוא מופעל לבד יחד עם Windows, ואפשר לכבות את זה בהגדרות.
 """)
 print(OUT)

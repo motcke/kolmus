@@ -51,7 +51,7 @@ Kolmus is a classic Win32 desktop program (a single Rust executable), packaged a
 3. UI Automation, to ask whether the focused element accepts text, and which character is before the cursor, so that a space is added when needed.
 4. An icon in the notification area and a small always-on-top strip that shows that the microphone is on.
 
-The program runs as the current user (asInvoker), never asks for elevation, installs no driver or service, and changes no system settings. Starting with Windows is a StartupTask that is off until the user turns it on. Speech is recognized on the computer by a model inside the package. The Store version uses the network only to download a language that the user asked to add. The source code is public: https://github.com/motcke/kolmus
+The program runs as the current user (asInvoker), never asks for elevation, installs no driver or service, and changes no system settings. Starting with Windows is a StartupTask, declared as disabled. The program asks Windows to enable it once, when it first runs, and the user can turn it off in its settings or in Task Manager; it never turns it on again by itself. Speech is recognized on the computer by a model inside the package. The Store version uses the network only to download a language that the user asked to add. The source code is public: https://github.com/motcke/kolmus
 ```
 
 ### הסבר לבודק
