@@ -1,6 +1,6 @@
 # Every change to the Windows app is built and tested on a real Windows desktop. When the version in windows/Cargo.toml
-# has no release yet, Kolmus.exe is published as release windows-v<version>. The same file as a package for the Microsoft
-# Store is an artifact of the run, kolmus-msix (windows/store/README.md).
+# has no release yet, Kolmus.exe is published as release windows-v<version>. The same program as a package for the
+# Microsoft Store is an artifact of the run, kolmus-msix (windows/store/README.md).
 name: windows
 on:
   push:
@@ -50,6 +50,7 @@ jobs:
         run: |
           mkdir -p shots
           CLIPS=$(cygpath -m "$PWD/../clips") SHOTS=$(cygpath -m "$PWD/shots") cargo test --release --features tape -- --nocapture
+          cargo test --release --features tape --bin kolmus -- --ignored
           cd ../core && CLIPS=$(cygpath -m "$PWD/../clips") cargo test --release -- --nocapture
       - if: always()
         uses: actions/upload-artifact@v4
@@ -72,8 +73,13 @@ jobs:
           # "latest" stays with the Android app: its download link relies on it
           gh release create "$V" windows/Kolmus.exe --latest=false --target "$GITHUB_SHA" --title "קולמוס ל-Windows ${V#windows-v}" --notes-file notes.md
           .github/buttons.sh "$V"
+      - name: Build for the Store
+        working-directory: windows
+        run: |
+          cargo build --release --features store
+          mkdir store-exe && mv target/release/kolmus.exe store-exe/Kolmus.exe && cp -r ../engine/models store-exe/ && ls -lR store-exe
       - uses: actions/upload-artifact@v4
-        with: {name: exe, path: windows/Kolmus.exe, retention-days: 1}
+        with: {name: store-exe, path: windows/store-exe, retention-days: 1, compression-level: 0}
   # apart from the release, which does not wait for it
   msix:
     needs: exe
@@ -87,8 +93,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: {name: exe}
-      - run: windows/store/pack.ps1 Kolmus.exe Kolmus.msix
+        with: {name: store-exe, path: store-exe}
+      - run: windows/store/pack.ps1 store-exe\Kolmus.exe store-exe\models Kolmus.msix
       - uses: actions/upload-artifact@v4
         with: {name: kolmus-msix, path: Kolmus.msix, retention-days: 30, compression-level: 0}
       - name: Install, start and remove

@@ -50,7 +50,7 @@ if ($LASTEXITCODE) { throw 'not signed' }
 # whoever had Kolmus.exe before keeps the settings
 $old = "$env:APPDATA\Kolmus\settings.txt"
 [void](New-Item -ItemType Directory -Force (Split-Path $old))
-[IO.File]::WriteAllText($old, "languages=he`nupdates=yes`nlooked=0`nnewest=99.0`n")
+[IO.File]::WriteAllText($old, "languages=he,en`nupdates=yes`nlooked=0`nnewest=99.0`n")
 
 Add-AppxPackage $signed
 $app = Get-AppxPackage $id.Name
@@ -64,8 +64,13 @@ try {
   $running = @(Get-Process kolmus -ErrorAction SilentlyContinue)
   Check 'it runs, from the package' ($running.Count -eq 1 -and $running[0].Path -like "$($app.InstallLocation)\*")
   Check 'the settings are in the folder of the package, and do not look for versions' $saved
-  Check 'and are the ones of Kolmus.exe' ($saved -and (Get-Content -Raw $new) -match 'languages=he\n')
+  Check 'and are the ones of Kolmus.exe' ($saved -and (Get-Content -Raw $new) -match 'languages=he,en\n')
   Check 'which stay as they were' ((Get-Content -Raw $old) -match 'updates=yes')
+
+  # the models are files of the package, and are loaded ahead of the first dictation
+  function Loaded { Wait-For { $script:mb = [int]((Get-Process kolmus).PrivateMemorySize64 / 1MB); $mb -gt 40 } }
+  Check 'Hebrew and the detection of languages are loaded' (Loaded)
+  Write-Host "     $mb MB"
 
   Start-Process $start
   Check 'a second start opens the settings' (Wait-For { [Win]::FindWindowW('KolmusSettings', [IntPtr]::Zero) -ne [IntPtr]::Zero })
@@ -81,6 +86,18 @@ try {
     [int][Win]::SendMessageW($box, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero) # what Windows answered, and not only the click
   }
   Check "starting with Windows is off, then on, then off: $states" ("$states" -eq '0 1 0')
+  [void][Win]::SendMessageW([Win]::GetDlgItem($w, 209), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+  Check 'the licenses open' (Wait-For { Get-Process | Where-Object MainWindowTitle -like '*licenses*' })
+  Shot 'store-licenses'
+  Get-Process | Where-Object MainWindowTitle -like '*licenses*' | Stop-Process -Force
+
+  Get-Process kolmus | Stop-Process -Force
+  Start-Sleep 1
+  $english = (Get-Content -Raw $new) -replace 'languages=\S+', 'languages=en'
+  [IO.File]::WriteAllText($new, $english)
+  Start-Process $start
+  Check 'English is loaded' ((Wait-For { Get-Process kolmus -ErrorAction SilentlyContinue }) -and (Loaded))
+  Write-Host "     $mb MB"
 } finally {
   Get-Process kolmus -ErrorAction SilentlyContinue | Stop-Process -Force
   Get-Content "$(Split-Path $new)\error.txt", "$(Split-Path $new)\startup.txt" -ErrorAction SilentlyContinue | Out-Host

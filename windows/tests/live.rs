@@ -441,6 +441,20 @@ fn live() {
     wait(9000);
     println!("    {}", text(heard));
     check("and heard", text(heard).contains("נשמע קול מ-USB Headset"));
+
+    // the licenses open in the program for text files, in front
+    unsafe {
+        let _ = SetForegroundWindow(s);
+        SendMessageW(GetDlgItem(Some(s), 209).unwrap(), BM_CLICK, None, None);
+    }
+    wait(4000);
+    shot("licenses");
+    let front_one = unsafe { GetForegroundWindow() };
+    println!("    {}", text(front_one));
+    check("the licenses open", text(front_one).contains("licenses"));
+    if front_one != s {
+        unsafe { SendMessageW(front_one, WM_CLOSE, None, None) };
+    }
     unsafe { SendMessageW(s, WM_CLOSE, None, None) };
     front(edit);
     clear();

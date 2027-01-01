@@ -1,6 +1,8 @@
-# Makes Kolmus.msix for the Microsoft Store out of a built Kolmus.exe. It is not signed: the Store signs it.
-# Needs the Windows SDK. Usage: powershell -File pack.ps1 path\to\Kolmus.exe path\to\Kolmus.msix
-param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Msix)
+# Makes Kolmus.msix for the Microsoft Store. It is not signed: the Store signs it.
+# It takes the program that `cargo build --release --features store` makes, whose models are files beside it. Inside it,
+# the tests of the Store would read 77 MB of compressed data as text, and find in it names like CMD and Reg by chance.
+# Needs the Windows SDK. Usage: powershell -File pack.ps1 path\to\Kolmus.exe path\to\engine\models path\to\Kolmus.msix
+param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Models, [Parameter(Mandatory)][string]$Msix)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3
 
@@ -14,7 +16,17 @@ function Run([string]$tool, [string[]]$with) {
 $temp = Join-Path ([IO.Path]::GetTempPath()) "kolmus-msix-$PID"
 $in = New-Item -ItemType Directory "$temp\in"
 try {
+  if ((Get-Item $Exe).Length -gt 20MB) { throw "$Exe has the models inside it. Build it with --features store" }
   Copy-Item $Exe "$in\Kolmus.exe"
+  [void](New-Item -ItemType Directory "$in\models")
+  # unpacked: the package is compressed itself, and the tests of the Store do not like archives inside it
+  foreach ($f in 'he.tzf', 'en-ru-uk.tzf', 'silero_vad.onnx', 'tinylid.bin') {
+    $from = [IO.File]::OpenRead((Resolve-Path "$Models\$f.gz"))
+    $gz = New-Object IO.Compression.GzipStream $from, ([IO.Compression.CompressionMode]::Decompress)
+    $to = [IO.File]::Create("$in\models\$f")
+    $gz.CopyTo($to)
+    $to.Dispose(); $gz.Dispose(); $from.Dispose()
+  }
   Copy-Item -Recurse "$PSScriptRoot\logos" "$in\logos"
   # the same picture on the taskbar, dark or light, and without a square behind it
   foreach ($f in Get-Item "$in\logos\*.targetsize-*.png") {
