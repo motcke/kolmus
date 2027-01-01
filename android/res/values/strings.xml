@@ -184,7 +184,7 @@
     <string name="keep_why">Android cancels the permissions of an app that is not opened for a long time, even if the bubble is in use.</string>
     <!-- %1$s: Manage app if unused, or Remove permissions if app isn’t used -->
     <string name="keep_off">2. Turn off *%1$s*.</string>
-    <!-- Read aloud for the arrows by each language. %1$s: its name -->
+    <!-- What TalkBack offers to do with a language in the list, which others drag. %1$s: its name -->
     <string name="move_up">Move %1$s up</string>
     <string name="move_down">Move %1$s down</string>
     <!-- Above a numbered list -->

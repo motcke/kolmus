@@ -6,7 +6,9 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,6 +18,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -35,6 +38,7 @@ import org.json.JSONArray;
 /** Setup, a place to try, and settings. */
 public class MainActivity extends Screen {
     private Prefs prefs;
+    private ScrollView scroll;
     private LinearLayout page, steps, recent, languages;
     private Switch updates;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -45,7 +49,7 @@ public class MainActivity extends Screen {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
         direct(scroll);
         LinearLayout all = column();
@@ -82,6 +86,7 @@ public class MainActivity extends Screen {
 
         head(R.string.languages_head);
         languages = column();
+        languages.setClipChildren(false); page.setClipChildren(false); page.setClipToPadding(false);   // a row that is dragged is larger, and has a shadow
         page.addView(languages);
         languages();
 
@@ -207,24 +212,32 @@ public class MainActivity extends Screen {
         steps.addView(box, p);
     }
 
-    /** Every language with its mark and its place, and in words what the choice means. */
+    /** Every language with its mark and a handle to drag it to another place, and in words what the choice means. */
     private void languages() {
         languages.removeAllViews();
         final List<String> order = prefs.order();
+        float dp = getResources().getDisplayMetrics().density;
+        Drag drag = new Drag(languages, order.size(), scroll, dp, new Drag.Done() {
+            @Override public void moved(int from, int to) { prefs.move(order.get(from), to - from); changed(); }
+        });
         for (int i = 0; i < order.size(); i++) {
             final String l = order.get(i);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(round(card, 12));
-            row.setPaddingRelative(px(4), 0, px(10), 0);
+            row.setBackground(movable());
+            row.setPaddingRelative(px(4), 0, 0, 0);
             CheckBox c = new CheckBox(this);
             c.setText(language(l)); c.setTextSize(18); c.setTextColor(ink); c.setMinHeight(px(54)); c.setChecked(prefs.on(l));
             c.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.on(l, v); changed(); }
             });
+            c.setAccessibilityDelegate(moves(l, i > 0, i < order.size() - 1));
             row.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(arrow("▲", getString(R.string.move_up, language(l)), l, -1, i > 0));
-            row.addView(arrow("▼", getString(R.string.move_down, language(l)), l, 1, i < order.size() - 1));
+            View handle = new View(this);
+            handle.setBackground(new Drag.Handle(soft, dp));
+            handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            handle.setOnTouchListener(drag);
+            row.addView(handle, new LinearLayout.LayoutParams(px(56), -1));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = px(6);
             languages.addView(row, p);
@@ -248,15 +261,31 @@ public class MainActivity extends Screen {
 
     private String seeThrough(int percent) { return getString(R.string.see_through, "" + percent); }
 
-    private View arrow(String sign, String says, final String lang, final int by, boolean can) {
-        TextView t = new TextView(this);
-        t.setText(sign); t.setTextSize(18); t.setTextColor(ink); t.setGravity(Gravity.CENTER);
-        t.setContentDescription(says);
-        t.setAlpha(can ? 1 : .25f);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33888888), null, round(0xFFFFFFFF, 24)));
-        if (can) t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs.move(lang, by); changed(); } });
-        t.setLayoutParams(new LinearLayout.LayoutParams(px(48), px(48)));
-        return t;
+    /** The background of a row: with a yellow line around it while it is dragged. */
+    private StateListDrawable movable() {
+        GradientDrawable up = round(card, 12);
+        up.setStroke(px(2), SUN);
+        StateListDrawable d = new StateListDrawable();
+        d.addState(new int[] { android.R.attr.state_activated }, up);
+        d.addState(new int[0], round(card, 12));
+        return d;
+    }
+
+    /** For who does not see the handle: TalkBack offers to move the language up and down. */
+    private View.AccessibilityDelegate moves(final String lang, final boolean up, final boolean down) {
+        return new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo i) {
+                super.onInitializeAccessibilityNodeInfo(v, i);
+                if (up) i.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.string.move_up, getString(R.string.move_up, language(lang))));
+                if (down) i.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.string.move_down, getString(R.string.move_down, language(lang))));
+            }
+            @Override public boolean performAccessibilityAction(View v, int action, Bundle with) {
+                if (action != R.string.move_up && action != R.string.move_down) return super.performAccessibilityAction(v, action, with);
+                prefs.move(lang, action == R.string.move_up ? -1 : 1);
+                changed();
+                return true;
+            }
+        };
     }
 
     private void changed() {
