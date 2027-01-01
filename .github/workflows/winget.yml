@@ -16,7 +16,7 @@ permissions:
 jobs:
   files:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 10
     defaults:
       run:
         shell: pwsh
@@ -46,7 +46,8 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           $exe = (Get-Command kolmus -ErrorAction Stop).Source; "The command is $exe"
-          Start-Process $exe -ArgumentList '--quiet'; Start-Sleep 15
+          # as a command window starts it. Start-Process would wait for an answer to the warning about a file from the internet
+          & $exe --quiet; Start-Sleep 15
           $p = Get-Process | Where-Object { $_.ProcessName -eq 'kolmus' }
           if (-not $p) { Write-Host '::error::Kolmus did not stay open.'; exit 1 }
           "Running, from $($p.Path)"; $p | Stop-Process -Force; Start-Sleep 2
