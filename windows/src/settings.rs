@@ -1,7 +1,7 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
-use crate::app::launch;
-use crate::{chord, mic, startup, wide, with};
+use crate::app::launch_file;
+use crate::{chord, mic, package, startup, wide, with};
 use kolmus_core::mic::{Check, Choices, Device, choices};
 use kolmus_core::{lang, prefs};
 use std::cell::{Cell, RefCell};
@@ -142,6 +142,9 @@ fn build(window: HWND) {
     add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, SHORTCUT, [left, y + 26, half, 200], plain);
     y += 66;
     for (text, id) in [("להפעיל עם Windows", STARTUP), ("להשמיט ״אממ״ ו״אההה״", FILLERS), ("״שורה חדשה״ יורדת שורה", COMMANDS), ("לשמור את ההכתבות האחרונות במחשב", HISTORY), ("לבדוק באינטרנט אם יש גרסה חדשה", UPDATES)] {
+        if id == UPDATES && package::inside() {
+            continue;
+        }
         add(w!("Button"), text, BS_AUTOCHECKBOX as u32 | tab, id, [left, y, half, 26], plain);
         y += 28;
     }
@@ -313,7 +316,10 @@ fn command(window: HWND, id: usize, what: u32) {
             check(window);
         }
         (CHECK, BN_CLICKED) => check(window),
-        (STARTUP, BN_CLICKED) => startup::set(checked()),
+        (STARTUP, BN_CLICKED) => {
+            startup::set(checked());
+            send(window, id, BM_SETCHECK, startup::is_on() as usize, 0); // Windows may refuse
+        }
         (UPDATES, BN_CLICKED) => {
             let v = checked();
             with(|a| {
@@ -325,7 +331,7 @@ fn command(window: HWND, id: usize, what: u32) {
         (LICENSES, BN_CLICKED) => {
             let f = prefs::folder().join("licenses.txt");
             if std::fs::write(&f, include_str!("../../THIRD-PARTY.txt")).is_ok() {
-                launch(&f.display().to_string());
+                launch_file(&f);
             }
         }
         (FILLERS | COMMANDS | HISTORY, BN_CLICKED) => {
