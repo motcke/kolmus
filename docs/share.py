@@ -9,7 +9,7 @@ CSS = (site / "style.css").read_text().replace("fonts/", (site / "fonts").as_uri
 PAGE = """<html dir="%s"><style>%s
 body{width:1200px;height:630px;background:#ffcf33;color:#1d1a13;padding:64px 76px;display:flex;flex-direction:column;justify-content:space-between}
 .name{font-size:52px;gap:20px} .name svg{width:84px;height:84px} h1{font-size:132px;white-space:nowrap} [dir=ltr] h1{font-size:94px} p{font-size:37px;line-height:1.3;max-width:none}
-.strip{margin:0;box-shadow:none;border-radius:50px;padding:20px 34px;gap:26px} .strip i{width:24px;height:24px} .strip svg{height:52px;stroke-width:9} *{animation:none!important}
+.strip{width:auto;margin:0;box-shadow:none;border-radius:50px;padding:20px 34px;gap:26px} .strip i{width:24px;height:24px} .strip svg{height:52px;stroke-width:9} *{animation:none!important}
 </style><body><div class="name">%s%s</div><h1>%s</h1><p>%s</p><div class="strip"><i></i>%s</div></body></html>"""
 TEXT = {"share": ("rtl", "קולמוס", "מדברים, וזה נכתב.", "הקלדה קולית בעברית ובאנגלית, לאנדרואיד, ל-Windows ולמק"),
         "share-en": ("ltr", "Kolmus", "Say it, and it’s written.", "Offline dictation for Android, Windows and Mac")}

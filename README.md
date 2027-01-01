@@ -1,26 +1,30 @@
-<p align="center"><img src="docs/icon.png" width="96" alt=""></p>
+<p align="center"><a href="https://kolmus.mordechai.dev"><img src="docs/try.png" width="760" alt="מדברים, וזה נכתב. לנסות עכשיו, בדפדפן"></a></p>
 
 # קולמוס
 
-[English](README.en.md)
-
-**האתר: [kolmus.mordechai.dev](https://kolmus.mordechai.dev)**. אפשר לנסות בו את קולמוס בדפדפן, בלי להתקין.
+[English](README.en.md) · [האתר](https://kolmus.mordechai.dev)
 
 מדברים במקום להקליד, בעברית, באנגלית או בשתיהן באותו משפט. גם רוסית ואוקראינית, ועוד כ-70 שפות להורדה (מגרסה 1.5 באנדרואיד, 1.3 ב-Windows ו-1.2 במק). הכול קורה במכשיר שלך: בלי שרת, בלי חשבון ובלי מכסה.
 
-<p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android.png" width="560" alt="להורדה לאנדרואיד"></a></p>
+**[אפשר לנסות עכשיו, בדפדפן](https://kolmus.mordechai.dev)**, בלי להתקין ובלי להירשם. המודל יורד לדפדפן, כ-40 מגה, ואז לוחצים ומדברים. גם שם הקול לא נשלח לשום מקום.
+
+## הורדה
+
+התוכנה עצמה כותבת ישר במקום שכותבים בו: הודעה, מייל או מסמך.
+
 <p align="center">
-<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.2/Kolmus.exe"><img src="docs/download-windows.png" width="276" alt="להורדה ל-Windows"></a>
-<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.2/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
+<a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android.png" width="250" alt="להורדה לאנדרואיד"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.2/Kolmus.exe"><img src="docs/download-windows.png" width="250" alt="להורדה ל-Windows"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.2/Kolmus.dmg"><img src="docs/download-mac.png" width="250" alt="להורדה למק"></a>
 </p>
 
 <p align="center">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">להורדה ל-Ubuntu, Debian ו-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">להורדה ל-Fedora</a></p>
 
-<p align="center">לחיצה מורידה את הקובץ מיד.</p>
+<p align="center">לחיצה מורידה את הקובץ מיד. לאייפון אין גרסה, אבל אפשר לנסות <a href="https://kolmus.mordechai.dev">בדפדפן</a>.</p>
 
 ## אחרי ההורדה
 
-קולמוס לא הגיע מחנות, ולכן המכשיר יזהיר או יחסום בהתחלה. זה קורה לכל תוכנה כזאת, וכאן כתוב איך עוברים את זה.
+קולמוס לא הגיע מחנות, ולכן המכשיר יזהיר או יחסום בהתחלה. זה קורה לכל תוכנה כזאת, וכאן כתוב איך עוברים את זה. מי שמוריד [מהאתר](https://kolmus.mordechai.dev) מקבל שם את אותן הוראות, והן נפתחות לבד אחרי ההורדה.
 
 <details>
 <summary><b>באנדרואיד</b></summary>
@@ -85,7 +89,7 @@
 
 ## פרטיות
 
-- **הקול והטקסט לא יוצאים מהמכשיר.** התמלול נעשה במודל שנמצא במכשיר.
+- **הקול והטקסט לא יוצאים מהמכשיר.** התמלול נעשה במודל שנמצא במכשיר. אפשר לבדוק את זה לבד [באתר](https://kolmus.mordechai.dev): אחרי שהמודל ירד לדפדפן מנתקים את האינטרנט, והמילים ממשיכות להיכתב.
 - **האינטרנט** משמש לבדיקה אם יש גרסה חדשה, פעם ביום מול GitHub. היא כבויה עד שמאשרים אותה. הוא משמש גם להורדת שפה נוספת מ-GitHub, רק כשמבקשים אותה. חוץ משני אלה אין בו שימוש, ולא נשלח שום מידע על המשתמש.
 - **ב-Windows, במק ובלינוקס** התוכנה מאזינה למקלדת כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. היא לא שומרת מקשים.
 - **באנדרואיד** הרשאת הנגישות משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.
@@ -93,13 +97,15 @@
 
 ## מגבלות ידועות
 
+כדי לדעת איך הוא מסתדר עם הדיבור שלך, אפשר [לנסות בדפדפן](https://kolmus.mordechai.dev) לפני שמורידים. זה אותו מודל של עברית ואנגלית.
+
 - במעבר מעברית לאנגלית כמעט בלי הפסקה, המנוע מאבד לפעמים את המילים הראשונות באנגלית.
 - עצירה באמצע משפט יכולה להפוך לנקודה.
 - זיהוי אוטומטי בין הרבה שפות טועה יותר. עדיף לסמן רק את השפות שמדברים.
 
 ## בנייה ותרומה
 
-כל הגרסאות, עם מה שהשתנה בכל אחת, נמצאות ב-[Releases](https://github.com/motcke/kolmus/releases). את תמונות ההורדה והחסימות מצייר `docs/pictures.py`.
+כל הגרסאות, עם מה שהשתנה בכל אחת, נמצאות ב-[Releases](https://github.com/motcke/kolmus/releases). את תמונות ההורדה והחסימות מצייר `docs/pictures.py`, ואת התמונה שלמעלה `docs/try.py`.
 
 הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md), ב-[linux/README.md](linux/README.md) וב-[android/README.md](android/README.md). איך מתרגמים את הממשק לעוד שפות כתוב ב-[docs/translating.md](docs/translating.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
 
@@ -108,6 +114,7 @@
 | `core` | מה שמשותף ל-Windows, למק וללינוקס: ההכתבה, השפות, הניקוי, המילון וההגדרות |
 | `engine.sh` | מביא את המנוע והמודלים לתיקייה `engine`, ומחיל את התוספת שלנו |
 | `patches/hebrew-only.patch` | תוספת למנוע: מצב "עברית בלבד" |
+| `site` | [האתר](https://kolmus.mordechai.dev), והניסיון בדפדפן שבו (`site/try`) |
 | `clips.sh` | מביא הקלטות פתוחות לבדיקות |
 | `third_party.py` | כותב את `THIRD-PARTY.txt`, הרישיונות של מה שבתוך האפליקציות |
 

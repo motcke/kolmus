@@ -34,7 +34,7 @@
 | Properties, קטגוריה | Productivity |
 | Properties, איסוף מידע אישי | No. קולמוס מעבד קול וטקסט, אבל רק במחשב עצמו |
 | Properties, Privacy policy URL | `https://github.com/motcke/kolmus/blob/master/docs/privacy.md` (חובה לתוכנת שולחן עבודה, גם כשלא אוספים דבר) |
-| Properties, Website | `https://github.com/motcke/kolmus` |
+| Properties, Website | `https://kolmus.mordechai.dev` |
 | Age ratings | השאלון של IARC. הקטגוריה היא של כלי עזר, ולא משחק או רשת חברתית. בקולמוס אין אלימות, הימורים, קניות, פרסומות, תקשורת בין משתמשים, שיתוף מיקום או גלישה, ולכן התשובות על אלה הן לא. שם המפרסם והמייל עוברים ל-IARC |
 | Packages | `Kolmus.msix`. רק Windows 10/11 Desktop |
 | Store listings | הטקסטים שלמטה, בעברית ובאנגלית, עם צילומי המסך. ב-1:1 App tile icon מעלים את [page-logo.png](page-logo.png) |

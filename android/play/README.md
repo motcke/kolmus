@@ -36,7 +36,7 @@
 
 ## דף החנות
 
-קטגוריה: Tools. בכתובת המייל שמים `kolmus@mordechai.dev`, כי כולם רואים אותה. אתר: `https://github.com/motcke/kolmus`.
+קטגוריה: Tools. בכתובת המייל שמים `kolmus@mordechai.dev`, כי כולם רואים אותה. אתר: `https://kolmus.mordechai.dev`.
 
 ### בעברית
 

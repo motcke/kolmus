@@ -10,7 +10,6 @@ CSS = "".join("@font-face{font-family:H;font-weight:%d;src:url(%s)format('woff2'
 *{box-sizing:border-box;margin:0} body{font:16px/1.4 H;color:#1d1a13;background:transparent} #p{width:max-content}
 .b{display:flex;align-items:center;gap:20px;border-radius:20px;padding:0 30px;background:#1d1a13;color:#fff;width:330px;height:92px}
 .b b{display:block;font-size:23px;line-height:1.2} .b span{font-size:15px;opacity:.8} .b svg{flex:none}
-.big{background:#ffcf33;color:#1d1a13;width:680px;height:132px;padding:0 44px;gap:30px} .big b{font-size:42px} .big span{font-size:20px;opacity:.85}
 .on{outline:4px solid #e0442f;outline-offset:4px;border-radius:6px}
 .w{width:460px;height:290px;background:#1f4e9c;color:#fff;padding:24px 28px;position:relative} .w h1{font-size:22px;margin-bottom:12px;font-weight:400} .w p{font-size:14px;margin-bottom:12px}
 .wb{position:absolute;bottom:22px;display:flex;gap:16px} .wb div{border:2px solid #fff;padding:5px 20px;font-size:15px}
@@ -24,11 +23,11 @@ ICON = '<svg width="48" height="48" viewBox="0 0 108 108"><rect width="108" heig
 
 def pictures(he):
     t = lambda en, h: h if he else en
-    button = lambda big, name, more: f'<div class="b {"big" if big else ""}">{DOWN("#1d1a13" if big else "#ffcf33", 64 if big else 40)}<div><b>{name}</b><span>{more}</span></div></div>'
+    button = lambda name, more: f'<div class="b">{DOWN("#ffcf33", 40)}<div><b>{name}</b><span>{more}</span></div></div>'
     return {
-        "download-android": button(1, t("Download for Android", "להורדה לאנדרואיד"), t("Android 11 and later", "אנדרואיד 11 ומעלה")),
-        "download-windows": button(0, t("For Windows", "להורדה ל-Windows"), t("Windows 10 and 11", "Windows 10 ו-11")),
-        "download-mac": button(0, t("For Mac", "להורדה למק"), t("macOS 12 and later", "macOS 12 ומעלה")),
+        "download-android": button(t("For Android", "להורדה לאנדרואיד"), t("Android 11 and later", "אנדרואיד 11 ומעלה")),
+        "download-windows": button(t("For Windows", "להורדה ל-Windows"), t("Windows 10 and 11", "Windows 10 ו-11")),
+        "download-mac": button(t("For Mac", "להורדה למק"), t("macOS 12 and later", "macOS 12 ומעלה")),
         "windows-1": f'<div class="w"><h1>{t("Windows protected your PC", "Windows הגן על המחשב")}</h1><p>{t("Microsoft Defender SmartScreen prevented an unrecognized app from starting.", "SmartScreen של Microsoft Defender מנע הפעלה של יישום לא מוכר.")}</p><u class="on">{t("More info", "מידע נוסף")}</u><div class="wb" style="inset-inline-end:28px"><div>{t("Don’t run", "אל תפעיל")}</div></div></div>',
         "windows-2": f'<div class="w"><h1>{t("Windows protected your PC", "Windows הגן על המחשב")}</h1><p dir="ltr" style="text-align:{t("left", "right")}">App: Kolmus.exe</p><div class="wb" style="inset-inline-end:28px"><div class="on">{t("Run anyway", "הפעל בכל זאת")}</div><div>{t("Don’t run", "אל תפעיל")}</div></div></div>',
         "mac-1": f'<div class="m">{ICON}<b>{t("“Kolmus” Not Opened", "״Kolmus״ לא נפתח")}</b><p>{t("Apple could not verify “Kolmus” is free of malware.", "Apple לא הצליחה לוודא ש-Kolmus נקי מתוכנות זדוניות.")}</p><div class="mb on" style="border-radius:8px"><b style="margin:0">{t("Done", "סיום")}</b></div><div class="mb">{t("Move to Trash", "העברה לפח")}</div></div>',

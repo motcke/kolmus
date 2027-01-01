@@ -1,26 +1,30 @@
-<p align="center"><img src="docs/icon.png" width="96" alt=""></p>
+<p align="center"><a href="https://kolmus.mordechai.dev/en/"><img src="docs/try-en.png" width="760" alt="Say it, and it’s written. Try it now, in your browser"></a></p>
 
 # Kolmus
 
-[עברית](README.md)
-
-**Website: [kolmus.mordechai.dev](https://kolmus.mordechai.dev/en/)**. You can try Kolmus there in the browser, with nothing to install.
+[עברית](README.md) · [Website](https://kolmus.mordechai.dev/en/)
 
 Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac and Linux. Also Russian and Ukrainian, and about 70 more languages to download (from version 1.5 on Android, 1.3 on Windows and 1.2 on Mac). Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
 
-<p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
+**[Try it now, in your browser](https://kolmus.mordechai.dev/en/)**, with nothing to install and no sign-up. The model is downloaded to the browser, about 40 MB, and then you click and talk. There too, your voice is not sent anywhere.
+
+## Download
+
+The app itself writes right where you are writing: a message, an email or a document.
+
 <p align="center">
-<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.2/Kolmus.exe"><img src="docs/download-windows-en.png" width="276" alt="Download for Windows"></a>
-<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.2/Kolmus.dmg"><img src="docs/download-mac-en.png" width="276" alt="Download for Mac"></a>
+<a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="250" alt="Download for Android"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.2/Kolmus.exe"><img src="docs/download-windows-en.png" width="250" alt="Download for Windows"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.2/Kolmus.dmg"><img src="docs/download-mac-en.png" width="250" alt="Download for Mac"></a>
 </p>
 
 <p align="center">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">download for Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">download for Fedora</a></p>
 
-<p align="center">A click downloads the file right away.</p>
+<p align="center">A click downloads the file right away. There is no version for iPhone, but you can try it <a href="https://kolmus.mordechai.dev/en/">in the browser</a>.</p>
 
 ## After the download
 
-Kolmus does not come from a store, so your device warns or blocks at first. That happens to any such app, and this is how to get past it.
+Kolmus does not come from a store, so your device warns or blocks at first. That happens to any such app, and this is how to get past it. If you download [from the website](https://kolmus.mordechai.dev/en/), the same steps open there by themselves after the download.
 
 <details>
 <summary><b>On Android</b></summary>
@@ -86,13 +90,15 @@ On Windows, Mac and Linux: Space while holding goes on without holding, and then
 
 ## Privacy
 
-- **Sound and text never leave the device.** The model is on the device.
+- **Sound and text never leave the device.** The model is on the device. You can check it yourself [on the website](https://kolmus.mordechai.dev/en/): once the model is in the browser, go offline, and the words keep being written.
 - **The internet** is used to look for a newer version, once a day, from GitHub. It is off until you allow it. It is also used to download another language from GitHub, only when you ask for it. There is no other use, and nothing about you is sent.
 - **On Windows, Mac and Linux** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
 - **On Android** the accessibility permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
 - **The last 20 dictations** are kept on the device as plain text, so that they can be copied again. This can be turned off.
 
 ## Known limits
+
+To find out how it does with your own voice, [try it in the browser](https://kolmus.mordechai.dev/en/) before you download. It is the same model for Hebrew and English.
 
 - When Hebrew turns to English with hardly a pause, the engine sometimes loses the first English words.
 - A pause in the middle of a sentence may become a full stop.
@@ -106,7 +112,7 @@ On Windows, Mac and Linux: Space while holding goes on without holding, and then
 
 **Android:** on Ubuntu 24.04 or WSL, without the Android SDK. The packages and the command are at the top of [android/build.sh](android/build.sh). You need a signing key of your own.
 
-The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows, Mac and Linux), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
+[The website](https://kolmus.mordechai.dev/en/), with the demo that runs in the browser (`site/try`), is in the folder `site`. The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows, Mac and Linux), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
 
 ## License
 
