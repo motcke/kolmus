@@ -14,7 +14,7 @@
 
 <p align="center">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">להורדה ל-Ubuntu, Debian ו-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">להורדה ל-Fedora</a></p>
 
-<p align="center">לחיצה מורידה את הקובץ מיד.</p>
+<p align="center">לחיצה מורידה את הקובץ מיד. אפשר גם <a href="https://kolmus.mordechai.dev">לנסות קודם בדפדפן</a>, בלי להתקין.</p>
 
 ## אחרי ההורדה
 

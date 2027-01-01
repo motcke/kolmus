@@ -42,6 +42,10 @@
 
 הגרסה שבחנות של Microsoft לא בודקת אם יש גרסה חדשה, כי החנות מעדכנת אותה. היא פונה לאינטרנט רק כשמבקשים להוסיף שפה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
 
+## הניסיון באתר
+
+באתר kolmus.mordechai.dev אפשר לנסות את קולמוס בלי להתקין. אחרי לחיצה על הכפתור, המנוע והמודל יורדים לדפדפן, והזיהוי נעשה בו. הקול והטקסט לא נשלחים ולא נשמרים, והטקסט נעלם כשסוגרים את הדף. האתר מאוחסן ב-GitHub, שרואה את כתובת ה-IP של מי שנכנס אליו.
+
 ## ילדים
 
 קולמוס לא אוסף מידע על אף אחד, וגם לא על ילדים.
@@ -93,6 +97,10 @@ The Android version on Google Play has no internet permission at all, and does n
 The version meant for F-Droid has no internet permission either. It does not look for newer versions, and does not download languages.
 
 The version in the Microsoft Store does not look for newer versions, as the Store updates it. It uses the internet only when you ask to add a language. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
+
+## Trying it on the site
+
+On kolmus.mordechai.dev you can try Kolmus without installing it. After a click on the button, the engine and the model are downloaded to the browser, and the recognition is done there. Sound and text are not sent and not kept, and the text is gone when the page is closed. The site is hosted on GitHub, which sees the IP address of its visitors.
 
 ## Children
 

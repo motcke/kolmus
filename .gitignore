@@ -5,3 +5,6 @@ keys/
 *.keystore
 *.apk
 /engine
+/site/try/*.wasm
+/site/try/*.gz
+/site/try/THIRD-PARTY.txt

@@ -14,7 +14,7 @@ Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac
 
 <p align="center">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">download for Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">download for Fedora</a></p>
 
-<p align="center">A click downloads the file right away.</p>
+<p align="center">A click downloads the file right away. You can also <a href="https://kolmus.mordechai.dev/en/">try it in the browser</a> first, with nothing to install.</p>
 
 ## After the download
 

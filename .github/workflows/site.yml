@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: cp docs/{android,windows,mac}-[12]{,-en}.png docs/{windows,mac}-settings{,-en}.png site/img/   # the same pictures as the READMEs
+      - run: |   # the engine and the Hebrew model, for trying Kolmus in the page
+          ./engine.sh
+          cp engine/web/tinyasr{,-relaxed}.wasm engine/models/{he.tzf,silero_vad.onnx}.gz THIRD-PARTY.txt site/try/
       - uses: actions/upload-pages-artifact@v4
         with: {path: site}
       - id: pages

@@ -42,13 +42,13 @@ section{padding-block:clamp(3.5rem,8vw,6.5rem)}
 .name{display:flex;align-items:center;gap:.6rem;font:400 1.5rem/1 Suez,Heebo,serif}
 .name svg{width:2.25rem;height:2.25rem}
 .top a{padding:.5rem 0}
-.first{display:grid;gap:2.5rem clamp(2rem,6vw,5rem);padding-top:clamp(1rem,4vw,3.5rem)}
+.first{display:grid;gap:1.75rem clamp(2rem,6vw,5rem);padding-top:clamp(1rem,4vw,3.5rem)}
 h1{font-size:clamp(2.5rem,min(14.3vw,2rem + 6.2vw),6.25rem);line-height:.98}
 .lead{font-size:clamp(1.15rem,1rem + .6vw,1.4rem);line-height:1.5;margin-top:1.25rem}
 .first>*{min-width:0}
-@media (min-width:60rem){.first{grid-template-columns:1.15fr 1fr;align-items:center}}
+@media (min-width:60rem){.first{grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr} .first .demo{grid-column:2;grid-row:1/3}}
 
-.get{list-style:none;padding:0;margin-top:1.75rem;display:flex;flex-wrap:wrap;gap:.75rem}
+.get{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.75rem}
 .get li{flex:1 1 13rem;margin:0;max-width:none}
 .get a{display:flex;align-items:center;gap:.9rem;height:100%;padding:.8rem 1.1rem;border-radius:.9rem;background:var(--button);color:var(--button-text);text-decoration:none;line-height:1.3}
 .get a:hover{filter:brightness(1.15)}
@@ -67,14 +67,31 @@ h1{font-size:clamp(2.5rem,min(14.3vw,2rem + 6.2vw),6.25rem);line-height:.98}
 .get .mine~li svg{stroke:currentColor}
 .note{margin-top:1rem}
 
-/* the voice that turns into writing. The counts below are odd, so that every bar rests at its full height */
+/* the voice that turns into writing. At first a picture; a click makes it real (try/try.js).
+   The counts below are odd, so that every bar rests at its full height */
 .demo{align-self:center}
-.sheet{background:#fff;color:var(--ink);border-radius:.5rem;padding:1.75rem 1.75rem 4.5rem;min-height:14rem;font-size:clamp(1.5rem,1.2rem + 1.3vw,2.1rem);line-height:1.45}
-.caret{display:inline-block;width:3px;height:1.15em;background:var(--red);vertical-align:-.2em;margin-inline-start:.15em}
-.strip{display:flex;align-items:center;gap:1rem;background:var(--strip);border-radius:2rem;padding:.9rem 1.4rem;margin:-2.1rem 1.25rem 0;position:relative;box-shadow:0 0 0 5px var(--hero)}
-.strip i{flex:none;width:.95rem;height:.95rem;border-radius:50%;background:#ff5a4d}
+.sheet{background:#fff;color:var(--ink);border-radius:.5rem;padding:1.75rem 1.75rem 4.5rem;height:clamp(15rem,42vh,22rem);overflow:auto;font-size:clamp(1.5rem,1.2rem + 1.3vw,2.1rem);line-height:1.45;white-space:pre-wrap;overflow-wrap:break-word}
+.sheet [dir]{display:block}
+.sheet .long{font-size:clamp(1.15rem,1rem + .6vw,1.4rem)}
+.faint{color:#6b6454}
+.caret{display:inline-block;width:3px;height:1.15em;background:var(--red);vertical-align:-.2em;margin-inline:.15em -.5em}
+.strip{display:flex;align-items:center;gap:1rem;width:calc(100% - 2.5rem);min-height:4.25rem;border:0;font:700 1.25rem/1.2 Heebo,Arial,sans-serif;text-align:start;color:#fff;background:var(--strip);border-radius:2.2rem;padding:.75rem 1.5rem;margin:-2.1rem 1.25rem 0;position:relative;overflow:hidden;box-shadow:0 0 0 5px var(--hero)}
+button.strip:enabled{cursor:pointer}
+button.strip:hover{background:#3a3426}
+button.strip:focus-visible{outline-color:var(--hero-text);outline-offset:8px;border-radius:2.2rem}
+.strip i{flex:none;width:1.4rem;height:1.4rem;border-radius:50%;background:#ff5a4d}
+.strip>*{position:relative}
+.strip span{flex:none;font-variant-numeric:tabular-nums}
+.strip span:empty{display:none}
 .strip svg{flex:1;height:2.2rem;min-width:0;stroke:#fff;stroke-width:4;stroke-linecap:round}
 .strip path{vector-effect:non-scaling-stroke}
+.demo .note{min-height:3.2em;margin-top:.9rem;padding-inline:1.25rem}
+[data-state=recording] .strip i{border-radius:.3rem}
+[data-state=loading] .strip::before{content:"";position:absolute;inset:0;background:#fff3;transform:scaleX(var(--got,0));transform-origin:left;transition:transform .3s}
+[dir=rtl] [data-state=loading] .strip::before{transform-origin:right}
+:is([data-state=loading],[data-state=opening],[data-state=ending]) .strip{cursor:default}
+:is([data-state=loading],[data-state=opening],[data-state=ending]) .strip i{opacity:.45}
+[data-state=loading] .strip svg{visibility:hidden}
 @media (prefers-reduced-motion:no-preference){
   .sheet span,.caret{animation:word .01s both;animation-delay:calc(.5s + var(--n)*.38s)}
   .strip path{transform-box:fill-box;transform-origin:center;animation:talk .5s ease-in-out 9 alternate both}

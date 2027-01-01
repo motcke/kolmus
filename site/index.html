@@ -39,6 +39,13 @@
   <div>
     <h1>מדברים, וזה&nbsp;נכתב.</h1>
     <p class="lead">קולמוס הוא כלי חינמי להקלדה קולית, בעברית, באנגלית או בשתיהן באותו משפט, והוא עובד גם בלי אינטרנט.</p>
+  </div>
+  <div class="demo">
+    <div class="sheet" role="img" aria-label="המחשה: פס הקלטה, ומעליו המשפט שנאמר נכתב מילה אחרי מילה, בעברית ובאנגלית יחד"><span style="--n:0">אני </span><span style="--n:1">בדרך, </span><span style="--n:2">תשלחו </span><span style="--n:3">לי </span><span style="--n:4">בינתיים </span><span style="--n:5">את </span><span style="--n:6">ה-</span><span style="--n:7">meeting </span><span style="--n:8">notes </span><span style="--n:9">מאתמול.</span><b class="caret" style="--n:9"></b></div>
+    <button class="strip" type="button" disabled><i></i><span></span><svg aria-hidden="true" viewBox="0 0 290 40" preserveAspectRatio="none"><path d="M4 16v8M36 8v24M68 14v12M100 4v32M132 15v10M164 10v20M196 5v30M228 15v10M260 11v18"/><path d="M12 12v16M44 5v30M76 9v22M108 9v22M140 7v26M172 15v10M204 11v18M236 7v26M268 15v10"/><path d="M20 7v26M52 11v18M84 16v8M116 13v14M148 3v34M180 12v16M212 15v10M244 12v16M276 13v14"/><path d="M28 13v14M60 16v8M92 10v20M124 17v6M156 9v22M188 8v24M220 10v20M252 6v28M284 17v6"/></svg></button>
+    <p class="note" role="status"></p>
+  </div>
+  <div>
     <ul class="get">
       <li data-os="android"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
@@ -50,16 +57,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
         <span><b>הורדה למק</b><span>ל-macOS 12 ומעלה</span></span></a></li>
     </ul>
-    <p class="note" id="iphone" hidden>אין גרסה לאייפון ולאייפד. אלה הגרסאות למכשירים אחרים.</p>
+    <p class="note" id="iphone" hidden>אין גרסה לאייפון ולאייפד, אבל אפשר לנסות כאן בדפדפן. אלה הגרסאות למכשירים אחרים.</p>
     <p class="note">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">ל-Ubuntu, ל-Debian ול-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">ל-Fedora</a>. <a href="#after-linux">ככה מתקינים</a>.</p>
     <p class="note">לחיצה מורידה את הקובץ מיד, בלי הרשמה. בפתיחה הראשונה המכשיר יזהיר, <a href="#after">וכאן כתוב מה עושים</a>.</p>
   </div>
-  <div class="demo" role="img" aria-label="המחשה: פס הקלטה, ומעליו המשפט שנאמר נכתב מילה אחרי מילה, בעברית ובאנגלית יחד">
-    <div class="sheet"><span style="--n:0">אני </span><span style="--n:1">בדרך, </span><span style="--n:2">תשלחו </span><span style="--n:3">לי </span><span style="--n:4">בינתיים </span><span style="--n:5">את </span><span style="--n:6">ה-</span><span style="--n:7">meeting </span><span style="--n:8">notes </span><span style="--n:9">מאתמול.</span><b class="caret" style="--n:9"></b></div>
-    <div class="strip"><i></i><svg viewBox="0 0 290 40" preserveAspectRatio="none"><path d="M4 16v8M36 8v24M68 14v12M100 4v32M132 15v10M164 10v20M196 5v30M228 15v10M260 11v18"/><path d="M12 12v16M44 5v30M76 9v22M108 9v22M140 7v26M172 15v10M204 11v18M236 7v26M268 15v10"/><path d="M20 7v26M52 11v18M84 16v8M116 13v14M148 3v34M180 12v16M212 15v10M244 12v16M276 13v14"/><path d="M28 13v14M60 16v8M92 10v20M124 17v6M156 9v22M188 8v24M220 10v20M252 6v28M284 17v6"/></svg></div>
-  </div>
 </main>
 </div>
+<script src="try/try.js"></script>
 <script>
 // the visitor's own system comes first and big, here and in the guide; without this script all three are equal
 (function () {
