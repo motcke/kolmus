@@ -73,3 +73,4 @@ jobs:
           git log -1 --format=%B -- mac/Cargo.toml > notes.md
           # "latest" stays with the Android app: its download link relies on it
           gh release create "$V" mac/build/Kolmus.dmg --latest=false --target "$GITHUB_SHA" --title "קולמוס למק ${V#mac-v}" --notes-file notes.md
+          .github/buttons.sh "$V"

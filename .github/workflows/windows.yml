@@ -70,3 +70,4 @@ jobs:
           git log -1 --format=%B -- windows/Cargo.toml > notes.md
           # "latest" stays with the Android app: its download link relies on it
           gh release create "$V" windows/Kolmus.exe --latest=false --target "$GITHUB_SHA" --title "קולמוס ל-Windows ${V#windows-v}" --notes-file notes.md
+          .github/buttons.sh "$V"
