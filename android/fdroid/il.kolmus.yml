@@ -15,7 +15,7 @@ Binaries: https://github.com/motcke/kolmus/releases/download/android-v%v/Kolmus-
 Builds:
   - versionName: '1.5'
     versionCode: 11
-    commit: android-v1.5
+    commit: 18aa2b70e1eac81bfcecdcf72a271b678a5ea619
     subdir: android
     sudo:
       - apt-get update
