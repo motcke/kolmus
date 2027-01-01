@@ -33,6 +33,8 @@ jobs:
           echo "AT=winget/manifests/m/MordechaiAlter/Kolmus/$V" >> "$GITHUB_ENV"; echo "V=$V" >> "$GITHUB_ENV"
       - name: Check
         run: |
+          # the one that comes with this Windows is older than the format of the files, and warns about it
+          Install-Module Microsoft.WinGet.Client -Force -Scope AllUsers; Repair-WinGetPackageManager -Latest -Force -AllUsers
           winget --version
           winget validate --manifest $env:AT --disable-interactivity
           if ($LASTEXITCODE) { exit 1 }
