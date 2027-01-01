@@ -22,6 +22,8 @@
 | `src/mic.rs` | המיקרופונים |
 | `src/pill.rs`, `src/settings.rs` | הפס שבתחתית המסך, וחלון ההגדרות |
 | `src/update.rs` | בדיקה אם יש גרסה חדשה |
+| `src/package.rs`, `src/startup.rs` | מה ששונה כשקולמוס הותקן מהחנות, והפעלה יחד עם Windows |
+| `store` | [החבילה לחנות של Microsoft](store/README.md) |
 
 ומה שמשותף עם המק, בתיקייה [core](../core):
 
@@ -48,7 +50,7 @@ cd windows && cargo build --release
 
 ## שחרור גרסה
 
-מעלים את `version` ב-`Cargo.toml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/windows.yml` בונה, בודק ומפרסם Release בשם `windows-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה.
+מעלים את `version` ב-`Cargo.toml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/windows.yml` בונה, בודק ומפרסם Release בשם `windows-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה. אותה ריצה בונה גם את [החבילה לחנות](store/README.md), ולא מפרסמת אותה.
 
 ## דברים שכדאי לדעת
 

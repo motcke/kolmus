@@ -1,14 +1,19 @@
 //! The main thread: the icon by the clock, and what connects Windows to the dictations in core/src/dictation.rs.
 
 use crate::pill::{self, Pill};
-use crate::{chord, field, keys, mic, settings, startup, update};
+use crate::{chord, field, keys, mic, package, settings, startup, update};
 use kolmus_core::dictation::{self, Dictations, Field, Say, Show};
 use kolmus_core::prefs::{self, Prefs};
 use kolmus_core::{lang, update as latest};
 use std::cell::RefCell;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
+use std::thread::JoinHandle;
 use std::time::Duration;
+use windows::Foundation::Uri;
+use windows::Storage::StorageFile;
+use windows::System::Launcher;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -17,7 +22,7 @@ use windows::Win32::System::Ole::CF_UNICODETEXT;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR, Result, w};
 
 const CLASS: PCWSTR = w!("Kolmus");
 pub const WM_KEY: u32 = WM_APP;
@@ -147,9 +152,21 @@ fn wake() {
     let _ = unsafe { PostMessageW(Some(main_window()), WM_NEWS, WPARAM(0), LPARAM(0)) };
 }
 
-/// Opens a file or an address in the program that Windows has for it.
-pub fn launch(what: &str) {
-    unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide(what).as_ptr()), None, None, SW_SHOWNORMAL) };
+/// Opens an address in the program that Windows has for it. Windows starts that program, and not this one: the Store
+/// does not like programs that can start others (ShellExecute), and Windows in S mode does not let them.
+pub fn launch(address: &'static str) -> JoinHandle<Result<bool>> {
+    ask(move || Launcher::LaunchUriAsync(&Uri::CreateUri(&HSTRING::from(address))?)?.join())
+}
+
+/// The same with a file.
+pub fn launch_file(file: &Path) -> JoinHandle<Result<bool>> {
+    let file = HSTRING::from(file);
+    ask(move || Launcher::LaunchFileAsync(&StorageFile::GetFileFromPathAsync(&file)?.join()?)?.join())
+}
+
+/// On a thread of its own: see startup::task.
+fn ask(launch: impl FnOnce() -> Result<bool> + Send + 'static) -> JoinHandle<Result<bool>> {
+    std::thread::spawn(launch)
 }
 
 /// Asks once, in so many words, whether it may use the internet.
@@ -249,7 +266,7 @@ fn menu(window: HWND) {
         let _ = DestroyMenu(m);
         match id {
             OPEN_SETTINGS => open_settings(),
-            DOWNLOAD => launch(update::PAGE),
+            DOWNLOAD => drop(launch(update::PAGE)),
             EXIT => drop(DestroyWindow(window)),
             RECENT.. => copy(&recent[id - RECENT]),
             LANGUAGES.. => with(|a| {
@@ -295,15 +312,16 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
 }
 
 pub fn run() {
+    package::settle();
     std::panic::set_hook(Box::new(|p| {
         let _ = std::fs::create_dir_all(prefs::folder());
         let _ = std::fs::write(prefs::folder().join("error.txt"), format!("{}\n{p}\n", env!("CARGO_PKG_VERSION")));
     }));
     unsafe {
-        // one is enough; the second only shows that it is running
+        // one is enough, also of Kolmus.exe and the Store's together; the second only shows that it is running
         let _only = CreateMutexW(None, false, w!("Local\\Kolmus"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            if let Ok(w) = FindWindowW(CLASS, None) {
+            if let (false, Ok(w)) = (startup::quiet(), FindWindowW(CLASS, None)) {
                 let _ = AllowSetForegroundWindow(ASFW_ANY);
                 let _ = PostMessageW(Some(w), WM_AGAIN, WPARAM(0), LPARAM(0));
             }
@@ -314,20 +332,24 @@ pub fn run() {
         let window = CreateWindowExW(WINDOW_EX_STYLE(0), CLASS, w!("Kolmus"), WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None).expect("no window");
         MAIN.store(window.0 as isize, Relaxed);
 
-        let app = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(), dictations: Dictations::new(mic::SYSTEM, wake) };
+        let mut prefs = Prefs::load(&chord::NAMES);
+        if package::inside() {
+            prefs.updates = Some(false); // the Store brings them, so there is nothing to ask the user
+        }
+        let app = App { prefs, pill: Pill::new(), dictations: Dictations::new(mic::SYSTEM, wake) };
         let first = app.prefs.first;
         APP.set(Some(app));
         keys::listen();
         icon(NIM_ADD, with(|a| a.keys_name()));
         with(|a| a.settings_changed());
-        if startup::is_on() {
+        if !package::inside() && startup::is_on() {
             startup::set(true); // the program may have moved
         }
         SetTimer(Some(window), UPDATES, 60 * 60 * 1000, None);
         with(App::look_for_updates);
         if first {
             open_settings();
-        } else if !std::env::args().any(|a| a == startup::QUIET) {
+        } else if !startup::quiet() {
             with(|a| a.note(&format!("קולמוס מוכן. מחזיקים {} ומדברים.", a.keys_name())));
             ask_about_updates();
         }
@@ -342,5 +364,17 @@ pub fn run() {
         }
         // what is still being recognized is not worth waiting for
         std::process::exit(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "opens the settings of Windows, and then tests/live.rs cannot put its window in front. Run it after it"]
+    fn windows_opens_addresses() {
+        let opened = super::launch("ms-settings:startupapps").join().unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let _ = std::process::Command::new("taskkill").args(["/f", "/im", "SystemSettings.exe"]).output();
+        assert_eq!(opened, Ok(true));
     }
 }
