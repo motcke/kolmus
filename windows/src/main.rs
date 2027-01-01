@@ -18,6 +18,8 @@ mod package;
 #[cfg(windows)]
 mod pill;
 #[cfg(windows)]
+mod rows;
+#[cfg(windows)]
 mod settings;
 #[cfg(windows)]
 mod startup;

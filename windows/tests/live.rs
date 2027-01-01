@@ -65,11 +65,31 @@ fn click(window: HWND, x: i32, y: i32) {
         let _ = SetCursorPos(p.x, p.y);
     }
     wait(50);
-    for flags in [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP] {
-        let mi = MOUSEINPUT { dwFlags: flags, ..Default::default() };
-        unsafe { SendInput(&[INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }], size_of::<INPUT>() as i32) };
-    }
+    mouse(MOUSEEVENTF_LEFTDOWN);
+    mouse(MOUSEEVENTF_LEFTUP);
     wait(50);
+}
+fn mouse(what: MOUSE_EVENT_FLAGS) {
+    let mi = MOUSEINPUT { dwFlags: what, ..Default::default() };
+    unsafe { SendInput(&[INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }], size_of::<INPUT>() as i32) };
+}
+/// Takes a language by its handle, and goes so many rows up or down. The button stays down.
+fn take(settings: HWND, row: i32, by: f64) {
+    let at = |row: i32| {
+        let mut r = RECT::default();
+        unsafe { GetWindowRect(GetDlgItem(Some(settings), 101 + 10 * row).unwrap(), &mut r) }.unwrap();
+        (r.left.midpoint(r.right), r.top.midpoint(r.bottom))
+    };
+    let ((x, y), high) = (at(row), at(1).1 - at(0).1);
+    let _ = unsafe { SetCursorPos(x, y) };
+    wait(50);
+    mouse(MOUSEEVENTF_LEFTDOWN);
+    for i in 1..=12 {
+        let _ = unsafe { SetCursorPos(x, y + (high as f64 * by * i as f64 / 12.0) as i32) };
+        mouse(MOUSEEVENTF_MOVE);
+        wait(20);
+    }
+    wait(400);
 }
 
 fn text(window: HWND) -> String {
@@ -407,7 +427,7 @@ fn live() {
     check("a second start opens the settings", !s.is_invalid());
     unsafe {
         let _ = SetForegroundWindow(s);
-        for (id, times) in [(110usize, 1), (120, 1), (121, 1), (204, 1)] {
+        for (id, times) in [(110usize, 1), (120, 1), (204, 1)] {
             for _ in 0..times {
                 SendMessageW(GetDlgItem(Some(s), id as i32).unwrap(), BM_CLICK, None, None);
             }
@@ -416,6 +436,37 @@ fn live() {
         SendMessageW(words, 0xB1, Some(WPARAM(0)), Some(LPARAM(-1))); // select all, and type over
         SendMessageW(words, 0xC2, Some(WPARAM(1)), Some(LPARAM(wide("כרישים\r\nגיטהאב = GitHub").as_ptr() as isize)));
     }
+    let order = || std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default().lines().find_map(|l| l.strip_prefix("order=").map(String::from)).unwrap_or_default();
+    let rows = || [100, 110, 120, 130].map(|id| text(unsafe { GetDlgItem(Some(s), id) }.unwrap())).join(" ");
+    take(s, 2, -0.8);
+    shot("settings-drag");
+    check("nothing is saved before the button is up", order() == "he,en,ru,uk");
+    mouse(MOUSEEVENTF_LEFTUP);
+    wait(700);
+    println!("    {} | {}", order(), rows());
+    check("a language is dragged to another place", order() == "he,ru,en,uk" && rows() == "עברית רוסית אנגלית אוקראינית");
+    tap(0x28);
+    wait(200);
+    let lower = order();
+    tap(0x26);
+    wait(200);
+    check("and moved by the keyboard", lower == "he,en,ru,uk" && order() == "he,ru,en,uk");
+    take(s, 0, 9.0);
+    shot("settings-drag-last");
+    tap(ESC);
+    wait(500);
+    mouse(MOUSEEVENTF_LEFTUP);
+    wait(300);
+    check("Esc puts it back", order() == "he,ru,en,uk" && unsafe { IsWindowVisible(s) }.as_bool());
+    take(s, 0, 9.0);
+    mouse(MOUSEEVENTF_LEFTUP);
+    wait(700);
+    let last = order();
+    take(s, 3, -9.0);
+    mouse(MOUSEEVENTF_LEFTUP);
+    wait(700);
+    println!("    {last} | {}", order());
+    check("from end to end", last == "ru,en,uk,he" && order() == "he,ru,en,uk");
     wait(500);
     shot("settings-changed");
     let (saved, words) = (std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default(), std::fs::read_to_string(k.home.join("dictionary.txt")).unwrap_or_default());

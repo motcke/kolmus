@@ -3,7 +3,7 @@
 
 use crate::app::{every, launch, way, with};
 use crate::mic::{self, Access};
-use crate::{chord, keys, startup};
+use crate::{chord, keys, rows, startup};
 use kolmus_core::curl;
 use kolmus_core::download::{Shelf, View};
 use kolmus_core::mic::{Check, Choices, choices};
@@ -20,7 +20,7 @@ const WIDE: f64 = 720.0;
 const BAND: f64 = 84.0;
 const STEP: f64 = 92.0;
 
-// controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
+// controls: a language's are LANGUAGE + its place. It is dragged by rows.rs
 const LANGUAGE: isize = 100;
 const SHORTCUT: isize = 201;
 const STARTUP: isize = 202;
@@ -58,6 +58,8 @@ fn places() -> Places {
 }
 
 thread_local! {
+    /// The language that was moved has the keyboard, when the window is filled anew.
+    static MOVED: Cell<Option<usize>> = const { Cell::new(None) };
     static WINDOW: RefCell<Option<(Retained<NSWindow>, Retained<Controls>)>> = const { RefCell::new(None) };
     /// What was missing when the window was last built.
     static MISSING: Cell<[bool; 3]> = const { Cell::new([false; 3]) };
@@ -281,6 +283,16 @@ fn languages_changed() {
     dispatch2::DispatchQueue::main().exec_async(refresh);
 }
 
+/// A language was dragged to another place. The window does not show it yet.
+pub fn moved(from: usize, to: usize) {
+    with(|a| {
+        let l = a.prefs.order[from];
+        a.prefs.move_language(l, to as isize - from as isize);
+        a.settings_changed();
+    });
+    MOVED.set(Some(to));
+}
+
 /// Builds the controls anew, with what is so now.
 pub fn refresh() {
     let Some((window, controls)) = WINDOW.with_borrow(|w| w.clone()) else { return };
@@ -297,6 +309,9 @@ pub fn refresh() {
     let new = window.frameRectForContentRect(rect([0.0, 0.0, WIDE, high])).size;
     window.setFrame_display(NSRect::new(NSPoint::new(old.origin.x, old.origin.y + old.size.height - new.height), new), true);
     window.setContentView(Some(&sheet));
+    if let Some(at) = MOVED.take() {
+        rows::focus(&sheet, at);
+    }
 }
 
 fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMarker) {
@@ -344,6 +359,7 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         b.setTag(tag);
         b.setState(if on { NSControlStateValueOn } else { NSControlStateValueOff });
         place(&b, at);
+        b
     };
 
     let name = chord::CHOICES[shortcut].1;
@@ -396,10 +412,16 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
     text(t("settings.languages"), &bold, &ink, [right, y, half, 18.0]);
     y += 26.0;
     for (i, l) in order.iter().enumerate() {
-        let id = LANGUAGE + 10 * i as isize;
-        check(lang::name(l), id, on.contains(l), [right, y, half - 100.0, 22.0]);
-        button("▲", id + 1, [right + half - 96.0, y - 4.0, 48.0, 28.0]).setEnabled(i > 0);
-        button("▼", id + 2, [right + half - 48.0, y - 4.0, 48.0, 28.0]).setEnabled(i + 1 < order.len());
+        // wider than the lines around it, for the color that it has while it is dragged
+        let (wide, high) = (half + 16.0, row - 2.0);
+        let line = rows::row(i, rect([0.0; 4]), mtm);
+        place(&line, [right - 8.0, y + 11.0 - high / 2.0, wide, high]);
+        let inside = |v: &NSView, x: f64, w: f64, h: f64| {
+            v.setFrame(rect([if ui::rtl() { wide - x - w } else { x }, (high - h) / 2.0, w, h]));
+            line.addSubview(v);
+        };
+        inside(&check(lang::name(l), LANGUAGE + i as isize, on.contains(l), [0.0; 4]), 8.0, half - 40.0, 22.0);
+        inside(&rows::handle(i, &fill("settings.drag", &[("language", lang::name(l))]), rect([0.0; 4]), mtm), wide - 44.0, 40.0, high);
         y += row;
     }
     text(&with(|a| a.prefs.means(t("mac.choices"), t("mac.choices.many"))), &plain, &gray, [right, top + means[0], half, means[1]]);
@@ -459,13 +481,8 @@ fn changed(sender: &NSControl) {
     let on = sender.downcast_ref::<NSButton>().is_some_and(|b| b.state() == NSControlStateValueOn);
     match tag {
         LANGUAGE..=199 => with(|a| {
-            let l = a.prefs.order[(tag - LANGUAGE) as usize / 10];
-            match (tag - LANGUAGE) % 10 {
-                0 if a.prefs.on.contains(&l) => a.prefs.on.retain(|x| *x != l),
-                0 => a.prefs.on.push(l),
-                1 => a.prefs.move_language(l, -1),
-                _ => a.prefs.move_language(l, 1),
-            }
+            let l = a.prefs.order[(tag - LANGUAGE) as usize];
+            if a.prefs.on.contains(&l) { a.prefs.on.retain(|x| *x != l) } else { a.prefs.on.push(l) }
             a.settings_changed();
         }),
         SHORTCUT => with(|a| {
