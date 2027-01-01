@@ -36,9 +36,9 @@ public class GuideTest {
         eq(("" + Guide.page(Guide.ON, phone(35, true)).body).contains("יחסום"), false);
         eq(("" + Guide.page(Guide.ON, phone(35, false)).body).contains("יחסום"), true);
         eq(Guide.place(Guide.WHY) + Guide.place(Guide.ON) + Guide.place(Guide.BLOCKED) + Guide.place(Guide.TRY), "שלב 1 מתוך 4שלב 3 מתוך 4שלב 3 מתוך 4שלב 4 מתוך 4");
-        String r = Guide.report(Guide.BLOCKED, phone(35, false), "1.5", "samsung SM-S931B", "he,en", "");
-        eq(r.contains("שלב 3 מתוך 4 (שחרור חסימה)") && r.contains("samsung SM-S931B") && r.contains("API 35") && !r.contains("קריסה"), true);
-        eq(Guide.report(-1, phone(35, true), "1.5", "x", "he", "java.lang.X").contains("המסך הראשי"), true);
+        String r = Guide.report(Guide.BLOCKED, phone(35, false), "1.5", "samsung SM-S931B", "he,en", 0, "");
+        eq(r.contains("שלב 3 מתוך 4 (שחרור חסימה)") && r.contains("samsung SM-S931B") && r.contains("API 35") && !r.contains("קריסה") && r.contains("אף אחת") && r.contains("מיקרופון לא"), true);
+        eq(Guide.report(-1, phone(35, true), "1.5", "x", "he", 12, "java.lang.X").contains("המסך הראשי"), true);
         System.out.println(bad == 0 ? "GUIDE GOOD" : bad + " BAD");
         if (bad > 0) System.exit(1);
     }

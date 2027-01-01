@@ -80,7 +80,10 @@ final class Prefs {
     JSONArray recent() {
         try { return new JSONArray(p.getString("recent", "[]")); } catch (JSONException e) { return new JSONArray(); }
     }
+    /** How many dictations there were, for a report that the user may send. */
+    int dictated() { return p.getInt("dictated", 0); }
     void remember(String text) {
+        p.edit().putInt("dictated", dictated() + 1).apply();
         if (!history()) return;
         JSONArray old = recent(), now = new JSONArray().put(text);
         for (int i = 0; i < old.length() && i < KEEP - 1; i++) now.put(old.optString(i));

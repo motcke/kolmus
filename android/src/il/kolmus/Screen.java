@@ -66,7 +66,7 @@ abstract class Screen extends Activity {
     /** Opens the user's own mail app with what is known filled in; the user writes, sees everything, and sends, or does not. */
     void report(int step) {
         Prefs prefs = new Prefs(this);
-        String body = Guide.report(step, GuideActivity.phone(this, prefs), MainActivity.version(this), Build.MANUFACTURER + " " + Build.MODEL, prefs.choice(), App.crash(this));
+        String body = Guide.report(step, GuideActivity.phone(this, prefs), MainActivity.version(this), Build.MANUFACTURER + " " + Build.MODEL, prefs.choice(), prefs.dictated(), App.crash(this));
         Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + MAIL + "?subject=" + Uri.encode("בעיה בקולמוס") + "&body=" + Uri.encode(body)));
         try { startActivity(i); return; } catch (RuntimeException e) { Log.i("Kolmus", "no mail app"); }
         Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body);
