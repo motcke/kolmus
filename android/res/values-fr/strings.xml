@@ -130,6 +130,13 @@
     <string name="new_version_notice">Une nouvelle version de Kolmus est disponible : %1$s. Téléchargez-la depuis l’appli.</string>
     <string name="languages_how">Le fichier d’une langue est téléchargé depuis GitHub une seule fois, et seulement à votre demande. Ensuite, la langue fonctionne sans Internet, et votre voix ne sort pas du téléphone. La précision varie d’une langue à l’autre.</string>
     <string name="languages_how_play">Google Play télécharge le fichier d’une langue une seule fois, et seulement à votre demande. Ensuite, la langue fonctionne sans Internet, et votre voix ne sort pas du téléphone. La précision varie d’une langue à l’autre.</string>
+    <string name="choose_title">Quelles langues parlez-vous ?</string>
+    <string name="choose_how">Google Play télécharge un fichier pour chaque langue, une seule fois. Ensuite, elle fonctionne sans Internet, et votre voix ne sort pas du téléphone. Vous pourrez changer ce choix plus tard. Le Wi-Fi est conseillé.</string>
+    <string name="choose_go">Télécharger %1$s</string>
+    <string name="choose_none">Choisissez au moins une langue</string>
+    <string name="in_line">En attente</string>
+    <string name="no_language">Il n’y a pas encore de langue pour dicter</string>
+    <string name="no_language_how">Il faut télécharger au moins une langue. Si elle est déjà en cours de téléchargement, attendez la fin.</string>
     <string name="remove">Retirer</string>
     <string name="remove_language">Retirer : %1$s</string>
     <string name="cancel">Annuler</string>
@@ -149,7 +156,6 @@
     <string name="checking">Vérification du fichier…</string>
     <string name="waiting_wifi">En attente du Wi-Fi…</string>
     <string name="came_of">%1$s sur %2$s</string>
-    <string name="one_at_a_time">Vous ne pouvez télécharger qu’une langue à la fois.</string>
     <string name="ask_download_title">Télécharger : %1$s ?</string>
     <string name="ask_download">Kolmus va se connecter à Internet et télécharger %1$s depuis GitHub. Le Wi-Fi est conseillé.\n\nSur le téléphone, la langue occupera %2$s.</string>
     <string name="ask_download_play">Google Play va télécharger %1$s. Kolmus n’a pas lui-même accès à Internet. Le Wi-Fi est conseillé.\n\nSur le téléphone, la langue occupera %2$s.</string>

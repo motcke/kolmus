@@ -81,7 +81,14 @@ public class PlayTest {
         eq(w.waiting, true); eq(w.got, (long) (file.length * .5)); w.cancel(); t.join(3000); eq("" + came[0], "cancelled []"); eq(s.asked.contains("cancel [lang_xx_yy]"), true); eq(w.waiting, false);
 
         // what packs.py puts in the App Bundle is what is asked for here
-        Set<String> names = new HashSet<>(); for (Pack p : Pack.ALL) eq(names.add(PlayDownload.name(p)) && PlayDownload.name(p).matches("[a-zA-Z][a-zA-Z0-9_]*"), true);
+        Set<String> names = new HashSet<>(); for (Pack p : Pack.all()) eq(names.add(PlayDownload.name(p)) && PlayDownload.name(p).matches("[a-zA-Z][a-zA-Z0-9_]*"), true);
+        eq(names.contains("lang_he") && names.contains("lang_en") && names.size() == 37, true);
+        // no language is inside: all of them are downloaded, and there may be none
+        List<String> none = new ArrayList<>(), two = Lang.split("he,fr");
+        eq(Lang.order("", none), none); eq(Lang.circle(none, none), Arrays.asList("")); eq(Lang.split(""), none); eq(Lang.order("", two), two); eq(Lang.order("en,fr", two), Lang.split("fr,he"));
+        eq(Pack.of("he").file + Pack.of("en").file + Pack.of("uk").file + Lang.pack(Lang.engine("he", "he")) + Lang.pack(Lang.engine("en", "he,en")) + Lang.pack(Lang.engine("ru", "ru,en")), "heenenhehe" + "en");
+        eq(Lang.name("he") == R.string.lang_he && Lang.brief("he,en", "All").equals("עב/EN"), true);
+        eq(Pack.size(Lang.split("he,en")), 37799563L + 33400935); eq(Pack.size(Lang.split("en,ru,uk")), 33400935L); eq(Pack.size(none), 0L);
         System.out.println(bad == 0 ? "PLAY GOOD" : bad + " BAD");
         System.exit(bad > 0 ? 1 : 0);
     }

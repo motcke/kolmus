@@ -112,6 +112,11 @@ abstract class Screen extends Activity {
         for (String c : codes) b.append(b.length() > 0 ? getString(R.string.comma) + " " : "").append(language(c));
         return b.toString();
     }
+    /** How a download is doing, in a few words. */
+    String progress(Download d) {
+        return d.cancelled() ? getString(R.string.cancelling) : d.checking ? getString(R.string.checking) : d.waiting ? getString(R.string.waiting_wifi)
+                : getString(R.string.came_of, "" + d.got / 1000000, mega(d.pack.size));
+    }
     String mega(long bytes) { return getString(R.string.mega, Pack.mega(bytes)); }
 
     // ---------- small builders ----------

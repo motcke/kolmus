@@ -130,6 +130,13 @@
     <string name="new_version_notice">Hay una versión nueva de Kolmus: %1$s. Descárgala desde la aplicación.</string>
     <string name="languages_how">El archivo de un idioma se descarga de GitHub una sola vez y solo cuando lo pides. Después funciona sin internet, y tu voz no sale del teléfono. La precisión varía de un idioma a otro.</string>
     <string name="languages_how_play">Google Play descarga el archivo de un idioma una sola vez, solo cuando lo pides. Después funciona sin internet, y tu voz no sale del teléfono. La precisión varía de un idioma a otro.</string>
+    <string name="choose_title">¿Qué idiomas hablas?</string>
+    <string name="choose_how">Google Play descarga un archivo para cada idioma, una sola vez. Después funciona sin internet, y tu voz no sale del teléfono. Puedes cambiar la elección más tarde. Mejor con Wi-Fi.</string>
+    <string name="choose_go">Descargar %1$s</string>
+    <string name="choose_none">Elige al menos un idioma</string>
+    <string name="in_line">En cola</string>
+    <string name="no_language">Todavía no hay ningún idioma para dictar</string>
+    <string name="no_language_how">Hay que descargar al menos un idioma. Si ya se está descargando, espera a que termine.</string>
     <string name="remove">Quitar</string>
     <string name="remove_language">Quitar: %1$s</string>
     <string name="cancel">Cancelar</string>
@@ -149,7 +156,6 @@
     <string name="checking">Comprobando el archivo…</string>
     <string name="waiting_wifi">Esperando una red Wi-Fi…</string>
     <string name="came_of">%1$s de %2$s</string>
-    <string name="one_at_a_time">Solo se puede descargar un idioma a la vez.</string>
     <string name="ask_download_title">¿Descargar %1$s?</string>
     <string name="ask_download">Kolmus se conectará a internet y descargará %1$s de GitHub. Mejor con Wi-Fi.\n\nEn el teléfono el idioma ocupará %2$s.</string>
     <string name="ask_download_play">Google Play descargará %1$s. Kolmus no tiene acceso a internet. Se recomienda usar Wi-Fi.\n\nEn el teléfono, el idioma ocupará %2$s.</string>

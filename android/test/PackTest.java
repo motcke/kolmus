@@ -111,6 +111,13 @@ public class PackTest {
         eq(new String(Files.readAllBytes(Paths.get("../.github/languages.sha256")), "UTF-8"), sums.toString());
         eq(new String(Files.readAllBytes(Paths.get("../.github/workflows/languages.yml")), "UTF-8").contains("COMMIT: " + Pack.COMMIT), true);
         List<String> none = new ArrayList<>(), two = Lang.split("fr,sr_latn");
+        // the phone's languages, and what is offered by them
+        for (String[] s : new String[][] { {"iw", "", "IL", "he"}, {"he", "", "", "he"}, {"in", "", "ID", "id"}, {"nb", "", "NO", "no-Bokmål"}, {"nn", "", "NO", "no-Nynorsk"}, {"sr", "", "RS", "sr"}, {"sr", "Latn", "RS", "sr_latn"}, {"zh", "", "CN", "zh-Hans"},
+                {"zh", "", "TW", "zh-Hant"}, {"zh", "Hant", "HK", "zh-Hant"}, {"zh", "Hans", "HK", "zh-Hans"}, {"uz", "", "UZ", "uz-Latn"}, {"ckb", "", "IQ", "ku-Sorani"}, {"fr", "", "CA", "fr"}, {"uk", "", "UA", "uk"}, {"yue", "", "HK", "yue"} }) eq("" + Lang.of(s[0], s[1], s[2]), s[3]);
+        eq("" + Lang.of("sw", "", "KE"), "null");
+        eq(Lang.guess(Lang.split("fr")), Lang.split("fr")); eq(Lang.guess(Lang.split("he")), Lang.split("he,en")); eq(Lang.guess(Lang.split("he,fr")), Lang.split("he,en,fr")); eq(Lang.guess(Lang.split("en,he")), Lang.split("en,he")); eq(Lang.guess(none), none);
+        eq(Lang.offer(Lang.split("fr"), false), Lang.split("fr,en")); eq(Lang.offer(Lang.split("en"), true), Lang.split("en,he")); eq(Lang.offer(none, false), Lang.split("en")); eq(Lang.offer(Lang.split("he"), true), Lang.split("he,en"));
+        eq("" + Pack.of("he"), "null"); eq(Pack.all().size(), Pack.ALL.length); eq(Lang.order("", Lang.split("he,fr")), Lang.split("he,en,ru,uk,fr"));   // in this version they are inside, also for who comes from Google Play
         eq(Lang.order("", none), Arrays.asList(Lang.ALL)); eq(Lang.order("fr,uk,he", none), Lang.split("uk,he,en,ru")); eq(Lang.order("fr,uk,he", two), Lang.split("fr,uk,he,en,ru,sr_latn"));
         eq(Lang.brief("fr", "All") + Lang.brief("he,fr", "All") + Lang.brief("he,en,fr", "All"), "FRעב/FRAll"); Texts iw = new Texts("-iw"); eq(iw.get(Lang.name("fr")) + iw.get(Lang.name("he")) + iw.get(Lang.name("no-Bokmål")), "צרפתיתעבריתנורווגית (בוקמול)");
         eq("" + Lang.detect("fr") + Lang.detect("fr,de") + Lang.detect("he,en,fr"), "falsetruetrue"); eq(Lang.engine("he", "he,fr") + Lang.engine("en", "en,es"), "he-Hebren"); eq(Lang.pack("he-Hebr") + Lang.pack("uk"), "heen");

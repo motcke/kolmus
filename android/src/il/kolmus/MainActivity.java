@@ -44,6 +44,7 @@ public class MainActivity extends Screen {
     private final Handler main = new Handler(Looper.getMainLooper());
     // the service connects a moment after its switch is turned on
     private final Runnable watch = new Runnable() { @Override public void run() { steps(); main.postDelayed(this, 1500); } };
+    private final Runnable arrived = new Runnable() { @Override public void run() { shown = -1; steps(); languages(); } };
     private int shown = -1;
 
     @Override protected void onCreate(Bundle b) {
@@ -154,24 +155,27 @@ public class MainActivity extends Screen {
         new AlertDialog.Builder(this).setMessage(all).setPositiveButton(R.string.close, null).show();
     }
 
-    @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); languages(); recent();
+    @Override protected void onResume() { super.onResume(); shown = -1; Downloads.watch = arrived; Downloads.resume(this); watch.run(); languages(); recent();
         // after the guide, not over it
         if (Update.possible(this) && !prefs.askedAboutUpdates() && !asking && (prefs.guided() || Guide.ready(GuideActivity.phone(this, prefs)))) askAboutUpdates();
     }
-    @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); }
+    @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); if (Downloads.watch == arrived) Downloads.watch = null; }
     /** Cards for what is missing. The way to do it is in the guide. */
     private void steps() {
         Guide.Phone p = GuideActivity.phone(this, prefs);
         boolean ready = Guide.ready(p), kept = kept(), fresh = Update.possible(this) && prefs.updates() && Update.newer(prefs.newest(), version(this));
-        int now = (ready ? 1 : 0) + (p.agreed ? 2 : 0) + (p.mic ? 4 : 0) + (kept ? 8 : 0) + (fresh ? 16 : 0);
+        int now = (ready ? 1 : 0) + (p.agreed ? 2 : 0) + (p.mic ? 4 : 0) + (kept ? 8 : 0) + (fresh ? 16 : 0) + (p.empty ? 32 : 0) + (p.choose ? 64 : 0);
         if (now == shown) return;
         shown = now;
         steps.removeAllViews();
         if (fresh) step(getString(R.string.new_version, prefs.newest()), getString(R.string.new_version_how), R.string.download, new View.OnClickListener() {
             @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Update.PAGE))); }
         });
-        if (!ready) step(getString(R.string.unfinished), getString(!p.agreed ? R.string.no_accessibility : !p.mic ? R.string.no_mic : R.string.not_on), R.string.go_on, new View.OnClickListener() {
+        if (!ready) step(getString(R.string.unfinished), getString(p.choose ? R.string.no_language : !p.agreed ? R.string.no_accessibility : !p.mic ? R.string.no_mic : R.string.not_on), R.string.go_on, new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, GuideActivity.class)); }
+        });
+        else if (p.empty) step(getString(R.string.no_language), getString(R.string.no_language_how), R.string.more_languages, new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, LanguagesActivity.class)); }
         });
         else {
             TextView t = text(getString(R.string.all_ready), 18, ink);
@@ -244,7 +248,8 @@ public class MainActivity extends Screen {
         }
         List<String> circle = prefs.circle();
         String means;
-        if (circle.size() > 1) {
+        if (order.isEmpty()) means = getString(R.string.no_language_how);
+        else if (circle.size() > 1) {
             StringBuilder b = new StringBuilder(getString(R.string.circle_title)).append('\n');
             for (int i = 0; i < circle.size(); i++) b.append(i > 0 ? "\n" : "").append(i + 1).append(". ").append(getString(i == 0 ? R.string.circle_together : R.string.circle_only, languages(Lang.split(circle.get(i)))));
             means = b.toString();

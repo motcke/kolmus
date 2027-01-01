@@ -206,6 +206,13 @@
     <!-- ===== The screen More languages ===== -->
     <string name="languages_how">The file of a language comes from GitHub once, only when you ask. After that it works without internet, and your voice does not leave the phone. Accuracy differs from one language to another.</string>
     <string name="languages_how_play">Google Play brings the file of a language once, only when you ask. After that it works without internet, and your voice does not leave the phone. Accuracy differs from one language to another.</string>
+    <string name="choose_title">What languages do you speak?</string>
+    <string name="choose_how">Google Play brings a file for each language, once. After that it works without internet, and your voice does not leave the phone. You can change this later. Wi-Fi is recommended.</string>
+    <string name="choose_go">Download %1$s</string>
+    <string name="choose_none">Choose at least one language</string>
+    <string name="in_line">In line</string>
+    <string name="no_language">There is no language to dictate in yet</string>
+    <string name="no_language_how">At least one language has to be downloaded. If one is already on its way, wait for it to finish.</string>
     <!-- %1$s in all of these: the name of a language. The short ones are buttons, the others are read aloud for them -->
     <string name="remove">Remove</string>
     <string name="remove_language">Remove %1$s</string>
@@ -230,7 +237,6 @@
     <string name="waiting_wifi">Waiting for Wi-Fi…</string>
     <!-- A download. %1$s: a number, %2$s: a size, 38 MB -->
     <string name="came_of">%1$s of %2$s</string>
-    <string name="one_at_a_time">You can download one language at a time.</string>
     <string name="ask_download_title">Download %1$s?</string>
     <!-- %1$s and %2$s: sizes, 38 MB -->
     <string name="ask_download">Kolmus will connect to the internet and download %1$s from GitHub. Wi-Fi is recommended.\n\nOn the phone the language will take up %2$s.</string>

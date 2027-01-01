@@ -18,7 +18,7 @@ public class TranslationsTest {
     /** Hebrew that belongs in the code: what is said in Hebrew and looked for, the mark of Hebrew on the bubble, and a hyphen. */
     static final Set<String> HEBREW = new HashSet<>(Arrays.asList(
             "Text.java א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,}", "Text.java (^|[.,?!:;])\\\\s*(?:שורה חדשה|[Nn]ew line)\\\\s*(?:[.,!]+\\\\s*|$)",
-            "Text.java ([{\\\"'«“‘@#/־-", "Lang.java עב"));
+            "Text.java ([{\\\"'«“‘@#/־-", "Lang.java עב", "Pack.java עב"));
 
     static List<String> all(String regex, String s) { List<String> l = new ArrayList<>(); for (Matcher m = Pattern.compile(regex).matcher(s); m.find();) l.add(m.group()); Collections.sort(l); return l; }
     static String forms(Map<String, String> m, String name) { return m.keySet().stream().filter(k -> k.startsWith(name + "/")).map(k -> k.substring(name.length() + 1)).sorted().collect(Collectors.joining(" ")); }

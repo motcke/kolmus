@@ -2,6 +2,7 @@ package il.kolmus;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -27,6 +28,16 @@ final class Prefs {
         if (!l.contains(lang)) l.add(lang);
         p.edit().putString("added", Lang.join(l)).putBoolean("on." + lang, true).commit();
     }
+    /** Asked for, and not here yet: Downloads brings them. */
+    List<String> wanted() { return Lang.split(p.getString("wanted", "")); }
+    void wanted(List<String> l) { p.edit().putString("wanted", Lang.join(l)).commit(); }
+    /** In the version for Google Play, after the one from GitHub, which had languages inside: their files are here, and go on working. */
+    void adopt(File dir) {
+        if (Inside.LANGUAGES || p.getBoolean("adopted", false)) return;
+        List<String> l = added();
+        for (Pack k : Pack.BASE) if (k.ready(dir)) for (String c : k.codes) if (!l.contains(c)) l.add(c);
+        p.edit().putString("added", Lang.join(l)).putBoolean("adopted", true).commit();
+    }
     void remove(String lang) {
         List<String> l = added();
         l.remove(lang);
@@ -41,7 +52,7 @@ final class Prefs {
         l.remove(at); l.add(to, lang);
         p.edit().putString("order", Lang.join(l)).apply();
     }
-    /** The choices the button by the bubble goes through. With one, there is no button. */
+    /** The choices the button by the bubble goes through. With one, there is no button. One that is "" when there is no language yet. */
     List<String> circle() {
         List<String> on = new ArrayList<String>();
         for (String s : order()) if (on(s)) on.add(s);

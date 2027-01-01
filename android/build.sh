@@ -6,8 +6,8 @@
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # PLAY=1 builds build/play.zip instead, the version for Google Play: without the internet permission, and so without
 # looking for updates, which the store does. The store also downloads the languages, with Google's library (play/fetch.sh),
-# from asset packs that are in the App Bundle. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed: 1.3 GB,
-# of which a phone gets only the app, and the languages that its user asks for.
+# from asset packs that are in the App Bundle, and no language is inside the app. With BUNDLETOOL (Google's bundletool.jar) also
+# build/Kolmus.aab, signed: 1.3 GB, of which a phone first gets only the app, 7 MB, and then the languages that its user asks for.
 # FDROID=1 builds build/Kolmus-unsigned.apk, the version for F-Droid: also without the internet permission, without a key,
 # and the same bytes from the same source. It runs on F-Droid's server, with Debian's packages and the SDK: see fdroid/.
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
@@ -35,7 +35,7 @@ ld.lld -m aarch64linux -shared -soname libkolmus.so -z max-page-size=16384 -z re
   --exclude-libs ALL --no-as-needed --unresolved-symbols=ignore-all -o build/native/libkolmus.so build/native/kolmus.o build/native/unwind.o \
   "$CARGO_TARGET_DIR/$T/release/libtinyasr.a" -Lbuild/native -lc -lm -ldl
 rm -rf build/apk; mkdir -p build/apk/{gen,stubs,classes,assets,root/lib/arm64-v8a}
-cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin
+if [ -z "${PLAY:-}" ]; then cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin; fi
 cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp ../THIRD-PARTY.txt build/apk/assets/licenses.txt
 cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
 FRAMEWORK=/usr/share/android-framework-res/framework-res.apk
@@ -72,7 +72,11 @@ if [ -n "${PLAY:-}" ]; then
   cp build/apk/root/classes.dex $M/dex/; cp -r build/apk/assets build/apk/root/lib $M/
   rm -f build/play.zip; (cd $M && zip -q -r -D -X ../../play.zip .); ls -la build/play.zip
   [ -n "${BUNDLETOOL:-}" ] || exit 0
-  play/fetch.sh; rm -rf build/play/packs; python3 play/packs.py build/play/languages build/play/packs $FRAMEWORK
+  play/fetch.sh; rm -rf build/play/{packs,base}; mkdir -p build/play/base
+  # the two that are inside the other versions (Pack.BASE)
+  cp "$TINYASR/models/he.tzf.gz" build/play/base/; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/play/base/en.tzf.gz
+  for f in build/play/base/*; do grep -q "$(sha256sum "$f" | cut -c-64)" src/il/kolmus/Pack.java || { echo "Pack.BASE is not of $f"; exit 1; }; done
+  for d in base languages; do python3 play/packs.py build/play/$d build/play/packs $FRAMEWORK; done
   rm -f build/Kolmus.aab; java -jar "$BUNDLETOOL" build-bundle --modules="build/play.zip,$(echo build/play/packs/*.zip | tr ' ' ,)" --output=build/Kolmus.aab
   KEYPASS="$KEYPASS" jarsigner -keystore "$KEYSTORE" -storepass:env KEYPASS build/Kolmus.aab "$(keytool -list -keystore "$KEYSTORE" -storepass:env KEYPASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"
   ls -la build/Kolmus.aab; exit 0

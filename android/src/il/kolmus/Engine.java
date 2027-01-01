@@ -39,7 +39,8 @@ final class Engine {
 
     private static final String TAG = "Kolmus";
     private static final int RATE = 16000, FRAME = 800, LIMIT = RATE * 60 * 15;
-    private static final int MODELS_VERSION = 2;  // raise when the files in assets change
+    // raise when the files in assets change. Another number where they are fewer, for who moves from one version of the app to the other
+    private static final int MODELS_VERSION = Inside.LANGUAGES ? 2 : 1002;
     private static final long KEEP_LOADED = 10 * 60 * 1000;
     private static final int AT_ONCE = 3;   // models in memory, about 50 MB each; 2 or more, as two are in use when the language changes
 
@@ -179,6 +180,7 @@ final class Engine {
 
     /** Loads ahead of the first dictation. */
     void warm(final String lang) {
+        if (lang.isEmpty()) return;   // none was downloaded yet
         main.removeCallbacks(unload);
         main.postDelayed(unload, KEEP_LOADED);
         later(new Runnable() {
@@ -229,7 +231,7 @@ final class Engine {
 
     private void unpack() throws IOException {
         if (prefs.unpacked() == MODELS_VERSION) return;
-        for (String f : new String[] {"he", "en", "vad", "lid"}) unpack(f);
+        for (String f : Inside.LANGUAGES ? new String[] {"he", "en", "vad", "lid"} : new String[] {"vad", "lid"}) unpack(f);
         prefs.unpacked(MODELS_VERSION);
     }
 

@@ -179,6 +179,11 @@ final class Bubble implements Engine.Listener {
             service.startActivity(new Intent(service, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return false;
         }
+        if (prefs.order().isEmpty()) {
+            say(R.string.no_language_how);
+            service.startActivity(new Intent(service, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return false;
+        }
         // what is said goes by its own letters, and what has none by the language of the app
         words.setTextDirection(Screen.rtl(service) ? View.TEXT_DIRECTION_FIRST_STRONG_RTL : View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         bar.clearWave();
