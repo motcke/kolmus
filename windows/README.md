@@ -27,6 +27,7 @@
 | `src/update.rs` | בדיקה אם יש גרסה חדשה |
 | `src/package.rs`, `src/startup.rs` | מה ששונה כשקולמוס הותקן מהחנות, והפעלה יחד עם Windows |
 | `store` | [החבילה לחנות של Microsoft](store/README.md) |
+| `winget` | [הקבצים ל-winget](winget/README.md) |
 
 ומה שמשותף עם המק, בתיקייה [core](../core):
 
