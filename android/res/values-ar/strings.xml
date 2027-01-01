@@ -129,6 +129,7 @@
     <string name="clear_all">حذف الكل</string>
     <string name="new_version_notice">يوجد إصدار جديد من Kolmus: ‏%1$s. يمكنك تنزيله من داخل التطبيق.</string>
     <string name="languages_how">يُنزَّل ملف اللغة من GitHub مرة واحدة، فقط عندما تطلب ذلك. بعدها تعمل اللغة بلا إنترنت، والصوت لا يغادر الهاتف. تختلف الدقة من لغة إلى أخرى.</string>
+    <string name="languages_how_play">ينزّل Google Play ملف اللغة مرة واحدة، وفقط عندما تطلب ذلك. بعدها تعمل اللغة بدون إنترنت، ولا يغادر صوتك الهاتف. تختلف الدقة من لغة إلى أخرى.</string>
     <string name="remove">إزالة</string>
     <string name="remove_language">إزالة %1$s</string>
     <string name="cancel">إلغاء</string>
@@ -146,10 +147,12 @@
     <string name="delete_part">حذف ما تم تنزيله</string>
     <string name="cancelling">جارٍ الإلغاء…</string>
     <string name="checking">جارٍ فحص الملف…</string>
+    <string name="waiting_wifi">في انتظار Wi-Fi…</string>
     <string name="came_of">%1$s من %2$s</string>
     <string name="one_at_a_time">يمكن تنزيل لغة واحدة في كل مرة.</string>
     <string name="ask_download_title">هل تريد تنزيل %1$s؟</string>
     <string name="ask_download">سيتصل Kolmus بالإنترنت وينزّل %1$s من GitHub. يُفضَّل استخدام Wi-Fi.\n\nستشغل اللغة على الهاتف %2$s.</string>
+    <string name="ask_download_play">سينزّل Google Play %1$s. تطبيق Kolmus نفسه لا يصل إلى الإنترنت. يُفضَّل استخدام Wi-Fi.\n\nستشغل اللغة %2$s على الهاتف.</string>
     <string name="download_failed">فشل التنزيل: %1$s</string>
     <string name="language_added">أُضيفت %1$s إلى Kolmus.</string>
     <string name="ask_remove_title">هل تريد إزالة %1$s؟</string>
@@ -157,6 +160,8 @@
     <string name="remove_shared">سيبقى الملف، لأن لغة أخرى تستخدمه.</string>
     <string name="no_room">لا توجد مساحة كافية على الهاتف. يجب توفير %1$s ميغابايت أخرى.</string>
     <string name="not_available">الملف غير متاح الآن، أو محظور على هذه الشبكة (%1$s).</string>
+    <string name="store_only">لا يمكن تنزيل اللغات إلا إذا ثُبّت Kolmus من Google Play ‏(%1$s).</string>
+    <string name="store_failed">لم يوفّر Google Play الملف. حاول مرة أخرى بعد قليل (%1$s).</string>
     <string name="wrong_file">وصل شيء آخر بدلًا من الملف. ربما هو محظور على هذه الشبكة.</string>
     <string name="connection_cut">انقطع الاتصال. ما تم تنزيله محفوظ، ويمكنك المتابعة.</string>
     <string name="no_internet">لا يوجد اتصال بالإنترنت، أو أنه محظور.</string>

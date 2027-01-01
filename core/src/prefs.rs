@@ -149,7 +149,8 @@ impl Prefs {
     pub fn move_language(&mut self, code: &str, by: isize) {
         let Some(at) = self.order.iter().position(|l| *l == code) else { return };
         let Some(to) = at.checked_add_signed(by).filter(|t| *t < self.order.len()) else { return };
-        self.order.swap(at, to);
+        let l = self.order.remove(at);
+        self.order.insert(to, l);
     }
 
     /// The choices in the menu, in the user's order.
@@ -251,6 +252,11 @@ mod tests {
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();
         assert_eq!((q.circle(), q.choice()), (vec!["en,he,ru,uk".to_string()], "en,he,ru,uk".to_string()));
+        q.move_language("uk", -3);
+        q.move_language("uk", 9);
+        assert_eq!(q.order, ["uk", "en", "he", "ru"]);
+        q.move_language("uk", 3);
+        assert_eq!(q.order, ["en", "he", "ru", "uk"]);
         q.on = vec!["he", "en"];
         assert_eq!(q.means("list:", "many"), "list:\n1. ביחד: אנגלית, עברית\n2. רק אנגלית\n3. רק עברית");
         q.on.push("ru");

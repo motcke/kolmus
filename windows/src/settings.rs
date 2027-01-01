@@ -1,7 +1,7 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
 use crate::app::{launch_file, main_window};
-use crate::{chord, http, mic, package, startup, wide, with};
+use crate::{chord, http, mic, package, rows, startup, wide, with};
 use kolmus_core::download::{Shelf, View};
 use kolmus_core::mic::{Check, Choices, Device, choices};
 use kolmus_core::ui::{self, fill as with_text, t};
@@ -11,19 +11,23 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem, GetDpiForWindow};
-use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, SetFocus};
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
 const WIDE: i32 = 720;
 const BAND: i32 = 84;
+/// Where the languages begin, how wide they are, and how much of it a language is dragged by.
+pub const ROWS: [i32; 2] = [24, BAND + 40];
+pub const HALF: i32 = 312;
+pub const HANDLE: i32 = 36;
 const SUN: COLORREF = COLORREF(0x0033_CFFF);
 const INK: COLORREF = COLORREF(0x0013_1A1D);
-const GRAY: COLORREF = COLORREF(0x0060_5C58);
+pub const GRAY: COLORREF = COLORREF(0x0060_5C58);
 const RAIL: COLORREF = COLORREF(0x00E4_E4E4);
 
-// controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
-const LANGUAGE: usize = 100;
+// controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (what it is dragged by: rows.rs)
+pub const LANGUAGE: usize = 100;
 const MEANS: usize = 200;
 const SHORTCUT: usize = 201;
 const STARTUP: usize = 202;
@@ -51,9 +55,9 @@ const WM_ROWS: u32 = WM_APP + 1;
 pub const DOWNLOAD: usize = 3;
 
 /// Where things are, which depends on how many languages there are.
-struct Places {
+pub struct Places {
     /// The height of a language.
-    row: i32,
+    pub row: i32,
     /// The top and the height of what the choice means.
     means: [i32; 2],
     more: i32,
@@ -61,7 +65,7 @@ struct Places {
     high: i32,
 }
 
-fn places() -> Places {
+pub fn places() -> Places {
     let n = with(|a| a.prefs.order.len()) as i32;
     let row = if n > 6 { 28 } else { 32 };
     let means = [BAND + 40 + n * row + 6, if n > lang::ALL.len() as i32 { 62 } else { 84 }];
@@ -110,6 +114,7 @@ pub fn open() {
             ..Default::default()
         };
         RegisterClassW(&class);
+        rows::register();
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
         let dpi = GetDpiForSystem();
         let (across, high) = size(style, dpi);
@@ -129,7 +134,7 @@ fn size(style: WINDOW_STYLE, dpi: u32) -> (i32, i32) {
     (r.right - r.left, r.bottom - r.top)
 }
 
-fn px(v: i32, dpi: u32) -> i32 {
+pub fn px(v: i32, dpi: u32) -> i32 {
     v * dpi as i32 / 96
 }
 
@@ -162,6 +167,7 @@ fn resize(window: HWND) {
 
 /// Makes the controls, for the size of letters on this screen.
 fn build(window: HWND) {
+    rows::forget(window);
     let dpi = unsafe { GetDpiForWindow(window) };
     let old = FONTS.replace([font(15, 400, dpi), font(15, 600, dpi), font(26, 700, dpi)]);
     unsafe {
@@ -183,7 +189,7 @@ fn build(window: HWND) {
         }
     };
     let tab = WS_TABSTOP.0;
-    let (right, left, half) = (24, 384, 312); // counted as the window is
+    let (right, left, half) = (ROWS[0], 384, HALF); // counted as the window is
     let Places { row, means, more, microphone, high } = places();
     let count = with(|a| a.prefs.order.len());
     let mut y = BAND + 14;
@@ -191,9 +197,9 @@ fn build(window: HWND) {
     y += 26;
     for i in 0..count {
         let id = LANGUAGE + 10 * i;
-        add(w!("Button"), "", BS_AUTOCHECKBOX as u32 | tab, id, [right, y, half - 84, row - 2], plain);
-        add(w!("Button"), "▲", tab, id + 1, [right + half - 76, y, 36, row - 4], plain);
-        add(w!("Button"), "▼", tab, id + 2, [right + half - 36, y, 36, row - 4], plain);
+        // they pass over each other
+        add(w!("Button"), "", BS_AUTOCHECKBOX as u32 | tab | WS_CLIPSIBLINGS.0, id, [right, y, half - HANDLE, row - 2], plain);
+        add(rows::CLASS, "", tab | WS_CLIPSIBLINGS.0, id + 1, [right + half - HANDLE, y, HANDLE, row - 2], plain);
         y += row;
     }
     add(w!("Static"), "", 0, MEANS, [right, means[0], half, means[1]], plain);
@@ -237,7 +243,7 @@ pub fn refresh() {
     }
 }
 
-fn item(window: HWND, id: usize) -> HWND {
+pub fn item(window: HWND, id: usize) -> HWND {
     unsafe { GetDlgItem(Some(window), id as i32) }.unwrap_or_default()
 }
 fn send(window: HWND, id: usize, message: u32, w: usize, l: isize) -> isize {
@@ -263,10 +269,7 @@ fn fill(window: HWND) {
         let id = LANGUAGE + 10 * i;
         put(window, id, lang::name(l));
         send(window, id, BM_SETCHECK, on.contains(l) as usize, 0);
-        unsafe {
-            let _ = EnableWindow(item(window, id + 1), i > 0);
-            let _ = EnableWindow(item(window, id + 2), i + 1 < order.len());
-        }
+        put(window, id + 1, &with_text("settings.drag", &[("language", lang::name(l))]));
     }
     for (id, v) in checks.into_iter().chain([(STARTUP, startup::is_on())]) {
         send(window, id, BM_SETCHECK, v as usize, 0);
@@ -396,6 +399,16 @@ fn meter(dpi: u32, level: f32) -> RECT {
     RECT { left: x, top: y, right: x + (w as f32 * level) as i32, bottom: y + h }
 }
 
+/// A language was dragged to another place.
+pub fn moved(window: HWND, from: usize, to: usize) {
+    with(|a| {
+        let l = a.prefs.order[from];
+        a.prefs.move_language(l, to as isize - from as isize);
+        a.settings_changed();
+    });
+    fill(window);
+}
+
 fn command(window: HWND, id: usize, what: u32) {
     if FILLING.get() {
         return;
@@ -403,15 +416,9 @@ fn command(window: HWND, id: usize, what: u32) {
     let checked = || send(window, id, BM_GETCHECK, 0, 0) == 1;
     match (id, what) {
         (LANGUAGE..=199, BN_CLICKED) => {
-            let (i, part) = ((id - LANGUAGE) / 10, (id - LANGUAGE) % 10);
             with(|a| {
-                let l = a.prefs.order[i];
-                match part {
-                    0 if a.prefs.on.contains(&l) => a.prefs.on.retain(|x| *x != l),
-                    0 => a.prefs.on.push(l),
-                    1 => a.prefs.move_language(l, -1),
-                    _ => a.prefs.move_language(l, 1),
-                }
+                let l = a.prefs.order[(id - LANGUAGE) / 10];
+                if a.prefs.on.contains(&l) { a.prefs.on.retain(|x| *x != l) } else { a.prefs.on.push(l) }
                 a.settings_changed();
             });
             fill(window);
@@ -535,9 +542,13 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             let dc = HDC(w.0 as _);
             let id = GetDlgCtrlID(HWND(l.0 as _)) as usize;
             SetTextColor(dc, if matches!(id, NOTE | MEANS | HEARD | MORE_SAYS) { GRAY } else { INK });
+            if rows::dragged(id) {
+                return LRESULT(rows::color(dc).0 as isize);
+            }
             SetBkColor(dc, COLORREF(GetSysColor(COLOR_WINDOW)));
             return LRESULT(GetSysColorBrush(COLOR_WINDOW).0 as isize);
         },
+        WM_TIMER if w.0 == rows::TIMER => rows::tick(window),
         WM_TIMER => tick(window),
         WM_LANGUAGE => turn(window),
         WM_ROWS => resize(window),
@@ -547,6 +558,7 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             build(window);
         },
         WM_DESTROY => {
+            rows::forget(window);
             WINDOW.set(None);
             CHECKING.set(None);
             LEVEL.set(0.0);

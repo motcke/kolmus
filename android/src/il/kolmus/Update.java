@@ -20,7 +20,7 @@ final class Update {
     private Update() {}
 
     /** Not in the version for Google Play: the store updates it, and build.sh leaves the internet permission out of it.
-     *  There are no downloads of languages without it either. */
+     *  What brings a language there, and in the other versions: Source.java, in src-play and in src-web. */
     static boolean possible(android.content.Context c) {
         return c.checkSelfPermission("android.permission.INTERNET") == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }

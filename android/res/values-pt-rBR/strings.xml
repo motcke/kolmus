@@ -129,6 +129,7 @@
     <string name="clear_all">Apagar tudo</string>
     <string name="new_version_notice">Há uma nova versão do Kolmus: %1$s. Baixe pelo próprio app.</string>
     <string name="languages_how">O arquivo de um idioma é baixado do GitHub uma única vez, só quando você pede. Depois disso, o idioma funciona sem internet, e sua voz não sai do celular. A precisão varia de um idioma para outro.</string>
+    <string name="languages_how_play">O Google Play baixa o arquivo de um idioma uma única vez, só quando você pede. Depois disso, ele funciona sem internet, e sua voz não sai do celular. A precisão varia de um idioma para outro.</string>
     <string name="remove">Remover</string>
     <string name="remove_language">Remover %1$s</string>
     <string name="cancel">Cancelar</string>
@@ -146,10 +147,12 @@
     <string name="delete_part">Apagar o que foi baixado</string>
     <string name="cancelling">Cancelando…</string>
     <string name="checking">Verificando o arquivo…</string>
+    <string name="waiting_wifi">Aguardando o Wi-Fi…</string>
     <string name="came_of">%1$s de %2$s</string>
     <string name="one_at_a_time">Só é possível baixar um idioma por vez.</string>
     <string name="ask_download_title">Baixar %1$s?</string>
     <string name="ask_download">O Kolmus vai se conectar à internet e baixar %1$s do GitHub. O melhor é usar Wi-Fi.\n\nNo celular, o idioma vai ocupar %2$s.</string>
+    <string name="ask_download_play">O Google Play vai baixar %1$s. O próprio Kolmus não tem acesso à internet. Recomendamos usar Wi-Fi.\n\nNo celular, o idioma vai ocupar %2$s.</string>
     <string name="download_failed">O download falhou: %1$s</string>
     <string name="language_added">Idioma adicionado ao Kolmus: %1$s.</string>
     <string name="ask_remove_title">Remover %1$s?</string>
@@ -157,6 +160,8 @@
     <string name="remove_shared">O arquivo fica, porque outro idioma o utiliza.</string>
     <string name="no_room">Não há espaço suficiente no celular. É preciso liberar mais %1$s MB.</string>
     <string name="not_available">O arquivo não está disponível agora ou está bloqueado nesta rede (%1$s).</string>
+    <string name="store_only">Só é possível baixar idiomas quando o Kolmus foi instalado pelo Google Play (%1$s).</string>
+    <string name="store_failed">O Google Play não entregou o arquivo. Tente de novo daqui a pouco (%1$s).</string>
     <string name="wrong_file">Chegou outra coisa no lugar do arquivo. Talvez ele esteja bloqueado nesta rede.</string>
     <string name="connection_cut">A conexão caiu. O que foi baixado está salvo, e você pode continuar.</string>
     <string name="no_internet">Não há conexão com a internet, ou ela está bloqueada.</string>

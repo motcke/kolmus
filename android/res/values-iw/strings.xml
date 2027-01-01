@@ -129,6 +129,7 @@
     <string name="clear_all">למחוק הכול</string>
     <string name="new_version_notice">יש גרסה חדשה של קולמוס: %1$s. ההורדה מתוך האפליקציה.</string>
     <string name="languages_how">הקובץ של שפה יורד מ-GitHub פעם אחת, רק כשאתה מבקש. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. רמת הדיוק משתנה משפה לשפה.</string>
+    <string name="languages_how_play">הקובץ של שפה יורד מ-Google Play פעם אחת, רק כשאתה מבקש. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. רמת הדיוק משתנה משפה לשפה.</string>
     <string name="remove">להסיר</string>
     <string name="remove_language">להסיר %1$s</string>
     <string name="cancel">לבטל</string>
@@ -146,10 +147,12 @@
     <string name="delete_part">למחוק את מה שירד</string>
     <string name="cancelling">מבטל…</string>
     <string name="checking">בודק את הקובץ…</string>
+    <string name="waiting_wifi">מחכה ל-Wi-Fi…</string>
     <string name="came_of">%1$s מתוך %2$s</string>
     <string name="one_at_a_time">אפשר להוריד שפה אחת בכל פעם.</string>
     <string name="ask_download_title">להוריד %1$s?</string>
     <string name="ask_download">קולמוס יתחבר לאינטרנט ויוריד מ-GitHub %1$s. כדאי ב-Wi-Fi.\n\nבטלפון היא תתפוס %2$s.</string>
+    <string name="ask_download_play">החנות Google Play תוריד %1$s. לקולמוס עצמו אין גישה לאינטרנט. כדאי ב-Wi-Fi.\n\nבטלפון היא תתפוס %2$s.</string>
     <string name="download_failed">ההורדה נכשלה: %1$s</string>
     <string name="language_added">%1$s נוספה לקולמוס.</string>
     <string name="ask_remove_title">להסיר %1$s?</string>
@@ -157,6 +160,8 @@
     <string name="remove_shared">הקובץ נשאר, כי שפה אחרת משתמשת בו.</string>
     <string name="no_room">אין מספיק מקום בטלפון. צריך לפנות עוד %1$s מ״ב.</string>
     <string name="not_available">הקובץ לא זמין כרגע, או חסום ברשת הזאת (%1$s).</string>
+    <string name="store_only">אפשר להוריד שפות רק כשקולמוס הותקן מ-Google Play (%1$s).</string>
+    <string name="store_failed">הקובץ לא הגיע מ-Google Play. כדאי לנסות שוב עוד מעט (%1$s).</string>
     <string name="wrong_file">הגיע משהו אחר במקום הקובץ. אולי הוא חסום ברשת הזאת.</string>
     <string name="connection_cut">החיבור נקטע. מה שירד נשמר, ואפשר להמשיך.</string>
     <string name="no_internet">אין חיבור לאינטרנט, או שהוא חסום.</string>

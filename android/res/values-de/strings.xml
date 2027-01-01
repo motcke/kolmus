@@ -129,6 +129,7 @@
     <string name="clear_all">Alle löschen</string>
     <string name="new_version_notice">Es gibt eine neue Version von Kolmus: %1$s. Lade sie in der App herunter.</string>
     <string name="languages_how">Die Datei einer Sprache wird einmal von GitHub geladen, nur wenn du es möchtest. Danach funktioniert die Sprache ohne Internet, und deine Stimme verlässt das Handy nicht. Die Genauigkeit ist je nach Sprache verschieden.</string>
+    <string name="languages_how_play">Google Play lädt die Datei einer Sprache einmal, nur wenn du es möchtest. Danach funktioniert die Sprache ohne Internet, und deine Stimme verlässt das Handy nicht. Die Genauigkeit ist je nach Sprache verschieden.</string>
     <string name="remove">Entfernen</string>
     <string name="remove_language">%1$s entfernen</string>
     <string name="cancel">Abbrechen</string>
@@ -146,10 +147,12 @@
     <string name="delete_part">Das Heruntergeladene löschen</string>
     <string name="cancelling">Wird abgebrochen…</string>
     <string name="checking">Datei wird geprüft…</string>
+    <string name="waiting_wifi">Wartet auf WLAN…</string>
     <string name="came_of">%1$s von %2$s</string>
     <string name="one_at_a_time">Du kannst immer nur eine Sprache auf einmal herunterladen.</string>
     <string name="ask_download_title">%1$s herunterladen?</string>
     <string name="ask_download">Kolmus verbindet sich mit dem Internet und lädt %1$s von GitHub herunter. Am besten über WLAN.\n\nAuf dem Handy belegt die Sprache %2$s.</string>
+    <string name="ask_download_play">Google Play lädt %1$s herunter. Kolmus selbst hat keinen Zugriff auf das Internet. WLAN wird empfohlen.\n\nAuf dem Handy belegt die Sprache %2$s.</string>
     <string name="download_failed">Der Download ist fehlgeschlagen: %1$s</string>
     <string name="language_added">%1$s wurde zu Kolmus hinzugefügt.</string>
     <string name="ask_remove_title">%1$s entfernen?</string>
@@ -157,6 +160,8 @@
     <string name="remove_shared">Die Datei bleibt, weil eine andere Sprache sie benutzt.</string>
     <string name="no_room">Auf dem Handy ist nicht genug Platz. Es müssen noch %1$s MB frei werden.</string>
     <string name="not_available">Die Datei ist gerade nicht verfügbar oder in diesem Netz gesperrt (%1$s).</string>
+    <string name="store_only">Sprachen lassen sich nur herunterladen, wenn Kolmus aus Google Play installiert wurde (%1$s).</string>
+    <string name="store_failed">Google Play hat die Datei nicht geliefert. Versuche es später noch einmal (%1$s).</string>
     <string name="wrong_file">Statt der Datei kam etwas anderes an. Vielleicht ist sie in diesem Netz gesperrt.</string>
     <string name="connection_cut">Die Verbindung wurde unterbrochen. Was geladen wurde, bleibt erhalten, und du kannst fortsetzen.</string>
     <string name="no_internet">Es gibt keine Internetverbindung, oder sie ist gesperrt.</string>

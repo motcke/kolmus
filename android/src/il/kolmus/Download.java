@@ -14,7 +14,8 @@ import java.util.zip.GZIPInputStream;
 /**
  * Brings the file of a language (Pack), only when the user asked for it. What came is kept when the connection breaks,
  * and the next try goes on from there. Nothing is used before its SHA-256 was checked. No Android here, only the numbers
- * of its texts, so it runs in a plain JVM test.
+ * of its texts, so it runs in a plain JVM test. In the version for Google Play the store brings the file instead
+ * (src-play), and the rest is the same.
  */
 class Download {
     /** What to tell the user: an R.string, and what goes into it. */
@@ -24,17 +25,20 @@ class Download {
         Problem(int says, Throwable e, Object... with) { super(e); this.says = says; this.with = with; }
     }
 
-    private static final long SPARE = 20000000;   // the phone needs some room too
+    static final long SPARE = 20000000;   // the phone needs some room too
 
     final Pack pack;
     /** The language that was asked for; the pack may hold more. */
     final String code;
     private final String[] from;
-    private final File dir, part;
+    final File dir;
+    private final File part;
     private volatile boolean cancelled;
     /** For the screen: bytes that came, and whether it is past them. */
     volatile long got;
     volatile boolean checking;
+    /** It goes on by itself when there is Wi-Fi. */
+    volatile boolean waiting;
 
     /** from: the places to try, in this order. */
     Download(Pack p, String code, String[] from, File dir) {
@@ -54,24 +58,29 @@ class Download {
         try {
             if (!pack.ready(dir)) {
                 got = part.length();
-                long need = pack.size - got + pack.unpacked + SPARE - room();
+                long need = need() - room();
                 if (need > 0) throw new Problem(R.string.no_room, null, Pack.mega(need + 999999));
                 bring();
                 unpack();
             }
-            part.delete();
+            forget();
             return true;
         } catch (Stop e) {
-            part.delete();
+            forget();
             return false;
         } finally { checking = false; }
     }
 
-    private static final class Stop extends RuntimeException {}
-    private void go() { if (cancelled) throw new Stop(); }
+    static final class Stop extends RuntimeException {}
+    void go() { if (cancelled) throw new Stop(); }
+
+    /** The file as it came, its room, and how to be rid of it. */
+    File packed() { return part; }
+    long need() { return pack.size - got + pack.unpacked + SPARE; }
+    void forget() { part.delete(); }
 
     /** The same file is in every place, so the next one goes on from where the one before it stopped. */
-    private void bring() throws Problem {
+    void bring() throws Problem {
         for (int i = 0;; i++) {
             try {
                 checking = false;
@@ -126,17 +135,17 @@ class Download {
         } finally { if (c != null) c.disconnect(); }
     }
 
-    private void check() throws Problem {
+    final void check() throws Problem {
         StringBuilder hex = new StringBuilder();
         try {
             MessageDigest d = MessageDigest.getInstance("SHA-256");
-            InputStream in = new FileInputStream(part);
+            InputStream in = new FileInputStream(packed());
             try { byte[] b = new byte[1 << 16]; for (int n; (n = in.read(b)) > 0;) { go(); d.update(b, 0, n); } } finally { in.close(); }
             for (byte x : d.digest()) hex.append(String.format("%02x", x & 255));
         } catch (IOException e) { throw new Problem(R.string.not_read, e);
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
         if (hex.toString().equals(pack.sha256)) return;
-        part.delete();
+        forget();
         got = 0;
         throw new Problem(R.string.damaged, null);
     }
@@ -146,7 +155,7 @@ class Download {
         File aside = new File(dir, pack.file + ".part");
         boolean whole = false;
         try {
-            InputStream in = new GZIPInputStream(new FileInputStream(part), 1 << 16);
+            InputStream in = new GZIPInputStream(new FileInputStream(packed()), 1 << 16);
             try {
                 FileOutputStream out = out(aside, false);
                 try {

@@ -9,8 +9,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 /// Where letters are commands.
-const COMMANDS: [&str; 15] = [
-    "AXButton", "AXCheckBox", "AXImage", "AXLink", "AXList", "AXMenu", "AXMenuBar", "AXMenuItem", "AXOutline", "AXPopUpButton", "AXRadioButton", "AXRow", "AXTabGroup", "AXToolbar",
+const COMMANDS: [&str; 16] = [
+    "AXButton", "AXCheckBox", "AXImage", "AXIncrementor", "AXLink", "AXList", "AXMenu", "AXMenuBar", "AXMenuItem", "AXOutline", "AXPopUpButton", "AXRadioButton", "AXRow", "AXTabGroup", "AXToolbar",
     "AXWebArea",
 ];
 

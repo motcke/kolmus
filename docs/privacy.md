@@ -29,7 +29,9 @@
 
 קולמוס עובד בלי אינטרנט. מי שהתקין אותו מ-GitHub יכול לאשר לו לבדוק פעם ביום אם יש גרסה חדשה. הבדיקה כבויה עד שמאשרים אותה, ואפשר לכבות אותה בהגדרות. היא פנייה ל-GitHub שלא אומרת דבר עליך או על המכשיר, אבל כמו בכל פנייה באינטרנט, GitHub רואה את כתובת ה-IP. על זה חלה [מדיניות הפרטיות של GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
-מי שמבקש להוסיף עוד שפה מוריד את הקובץ שלה מ-GitHub, ורק אחרי שלחץ על הכפתור לכך. גם ההורדה לא אומרת דבר עליך, חוץ מכתובת ה-IP ומהשפה שביקשת.
+מי שמבקש להוסיף עוד שפה מוריד את הקובץ שלה מ-GitHub (חוץ מהגרסה שב-Google Play), ורק אחרי שלחץ על הכפתור לכך. גם ההורדה לא אומרת דבר עליך, חוץ מכתובת ה-IP ומהשפה שביקשת.
+
+לגרסת אנדרואיד שב-Google Play אין הרשאת אינטרנט בכלל, והיא לא בודקת אם יש גרסה חדשה. כשמבקשים להוסיף שפה, Google Play היא שמורידה את הקובץ. לשם כך [היא מקבלת](https://developer.android.com/guide/playcore/asset-delivery) את השפה שביקשת, פרטים על המכשיר ואת גרסת האפליקציה. Google גם יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [מדיניות הפרטיות של Google](https://policies.google.com/privacy). הקול והטקסט לא נשלחים גם שם.
 
 הגרסה שבחנות של Microsoft לא בודקת אם יש גרסה חדשה, כי החנות מעדכנת אותה. היא פונה לאינטרנט רק כשמבקשים להוסיף שפה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
 
@@ -72,7 +74,9 @@ The settings, the personal dictionary and the last 20 dictations are kept on the
 
 Kolmus works without the internet. If you installed it from GitHub, you can allow it to look for a newer version once a day. This is off until you allow it, and can be turned off in the settings. It is a request to GitHub that says nothing about you or the device, but as with any request on the internet, GitHub sees the IP address. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
 
-If you ask to add another language, its file is downloaded from GitHub, and only after you press the button for it. That too says nothing about you, except for the IP address and the language you asked for.
+If you ask to add another language, its file is downloaded from GitHub (except in the version on Google Play), and only after you press the button for it. That too says nothing about you, except for the IP address and the language you asked for.
+
+The Android version on Google Play has no internet permission at all, and does not look for newer versions. When you ask to add a language, it is Google Play that downloads the file. For this [it receives](https://developer.android.com/guide/playcore/asset-delivery) the language you asked for, details about the device and the version of the app. Google also knows who installs from the store, and shows developers summarized figures, such as the number of installs and crashes. [Google's privacy policy](https://policies.google.com/privacy) applies to that. Sound and text are not sent there either.
 
 The version in the Microsoft Store does not look for newer versions, as the Store updates it. It uses the internet only when you ask to add a language. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
 

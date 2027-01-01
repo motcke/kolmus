@@ -63,7 +63,7 @@ public class TranslationsTest {
         }
         Set<String> found = new HashSet<>();
         StringBuilder code = new StringBuilder();
-        try (Stream<Path> files = Files.walk(Paths.get("src"))) {
+        for (String src : new String[] { "src", "src-web", "src-play" }) try (Stream<Path> files = Files.walk(Paths.get(src))) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).collect(Collectors.toList())) {
                 String s = new String(Files.readAllBytes(p), "UTF-8");
                 code.append(s);
