@@ -1,0 +1,2 @@
+package android.media; public class AudioDeviceInfo { public static final int TYPE_BUILTIN_SPEAKER = 2, TYPE_WIRED_HEADSET = 3, TYPE_BLUETOOTH_SCO = 7, TYPE_USB_DEVICE = 11, TYPE_USB_ACCESSORY = 12, TYPE_BUILTIN_MIC = 15;
+  static int last; final int id = ++last, type; final String name; public AudioDeviceInfo(int type, String name) { this.type = type; this.name = name; } public int getId() { return id; } public int getType() { return type; } public CharSequence getProductName() { return name; } }

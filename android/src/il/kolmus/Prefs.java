@@ -77,6 +77,10 @@ final class Prefs {
     String dictionary() { return p.getString("dictionary", ""); }
     void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
 
+    /** The microphone (Mic.id); "": the one that the phone chooses. */
+    String mic() { return p.getString("mic", ""); }
+    void mic(String id) { p.edit().putString("mic", id).apply(); }
+
     /** How solid the black of the waiting bubble is, 0 to 100. */
     int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }

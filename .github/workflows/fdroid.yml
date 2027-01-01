@@ -49,7 +49,7 @@ jobs:
         run: |
           sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends aapt
           P=$(aapt dump permissions "$RUNNER_TEMP/out/Kolmus-unsigned.apk" | grep -oP "uses-permission: name='\K[^']+" | sort | tr '\n' ' ')
-          [ "$P" = "android.permission.RECORD_AUDIO " ] || { echo "::error::The version for F-Droid asks for: $P"; exit 1; }
+          [ "$P" = "android.permission.MODIFY_AUDIO_SETTINGS android.permission.RECORD_AUDIO " ] || { echo "::error::The version for F-Droid asks for: $P"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: Kolmus for F-Droid, unsigned

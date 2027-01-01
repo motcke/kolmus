@@ -85,7 +85,7 @@ jobs:
           unzip -p "$RUNNER_TEMP/play.apks" universal.apk > "$RUNNER_TEMP/play.apk"
           # no internet; the two of the foreground service are of Google's library, and are declared in the Play Console
           aapt dump permissions "$RUNNER_TEMP/play.apk" | grep -oP "uses-permission: name='android.permission.\K\w+" | sort | tr '\n' ' ' > permissions.txt
-          [ "$(cat permissions.txt)" = "FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC RECORD_AUDIO " ] || { echo "::error::The version for Google Play asks for: $(cat permissions.txt)"; exit 1; }
+          [ "$(cat permissions.txt)" = "FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC MODIFY_AUDIO_SETTINGS RECORD_AUDIO " ] || { echo "::error::The version for Google Play asks for: $(cat permissions.txt)"; exit 1; }
           aapt dump permissions android/build/Kolmus.apk | grep -q INTERNET
           [ $(stat -c %s "$RUNNER_TEMP/play.apk") -lt 10000000 ] || { echo "::error::The first download from Google Play is not small any more."; exit 1; }
       - uses: actions/upload-artifact@v4

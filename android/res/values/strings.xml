@@ -153,6 +153,17 @@
     <string name="see_through">Transparency of the black background while waiting: %1$s%%</string>
     <!-- The same, read aloud for the slider -->
     <string name="see_through_label">Transparency of the black background while waiting</string>
+    <!-- The title of a list of microphones -->
+    <string name="mic_title">Microphone</string>
+    <!-- In the settings. %1$s: mic_system, mic_phone, mic_wired, or the name of a headset -->
+    <string name="mic_row">Microphone: %1$s</string>
+    <!-- In the list: whichever microphone Android chooses -->
+    <string name="mic_system">Default</string>
+    <!-- In the list: the microphone inside the phone -->
+    <string name="mic_phone">The phone’s own</string>
+    <string name="mic_wired">Wired headset</string>
+    <!-- In the list. %1$s: the name of a headset -->
+    <string name="mic_gone">%1$s (not connected)</string>
     <!-- A switch. It works only for these sounds in English, and for the Hebrew ones, whatever the language of the app -->
     <string name="fillers">Leave out “um” and “uh”</string>
     <!-- A switch. The words are said in English (or in Hebrew), whatever the language of the app -->
@@ -264,6 +275,10 @@
     <!-- Read aloud for the bubble -->
     <string name="dictation">Dictation</string>
     <string name="listening">Listening…</string>
+    <!-- On the bubble, before it listens. %1$s: the name of a Bluetooth headset -->
+    <string name="mic_connecting">Connecting to %1$s…</string>
+    <!-- %1$s: as in mic_row -->
+    <string name="mic_instead">%1$s is not connected. Recording from the phone’s default microphone.</string>
     <!-- On the label of the bubble: all the languages. At most 5 letters -->
     <string name="all">All</string>
     <string name="need_mic">Kolmus has to be allowed to use the microphone</string>

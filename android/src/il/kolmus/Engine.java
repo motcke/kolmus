@@ -30,6 +30,10 @@ import java.util.zip.GZIPInputStream;
 final class Engine {
     /** Called on the main thread. After cancel() nothing more is called. */
     interface Listener {
+        /** A Bluetooth headset opens its microphone; what is said before recording() is lost. */
+        void waiting(String mic);
+        /** `missing`: the chosen microphone, when it is not connected and the phone chose another; otherwise null. */
+        void recording(String missing);
         void level(float loudness);
         /** The text so far; its last `fresh` characters are the newest guesses. */
         void heard(String soFar, int fresh);
@@ -74,13 +78,13 @@ final class Engine {
 
     /** One dictation. */
     final class Take {
-        private final String lang, words;
+        private final String lang, words, chosen;
         private final Listener listener;
         private volatile boolean stop, cancelled;
         private Speech speech;      // recognition thread only
         private boolean broken;     // recognition thread only
 
-        private Take(String lang, String words, Listener l) { this.lang = lang; this.words = words; listener = l; }
+        private Take(String lang, String words, Listener l) { this.lang = lang; this.words = words; listener = l; chosen = prefs.mic(); }
 
         void finish() { stop = true; }
         void cancel() { cancelled = true; stop = true; }
@@ -94,14 +98,25 @@ final class Engine {
         private void record() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
             AudioRecord mic = null;
+            boolean held = false;
             int total = 0, peak = 0;
             try {
+                Mic from = chosen.isEmpty() ? null : Mic.find(Mic.list(context), chosen);
+                final String name = Mic.name(context, chosen);
+                if (from != null && from.bluetooth()) {
+                    main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.waiting(name); } });
+                    held = from.hold(context, new Mic.Enough() { @Override public boolean now() { return stop; } });
+                    if (!held) from = null;
+                }
                 int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
                 mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
                         AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
                 if (mic.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("state " + mic.getState());
+                if (from != null) mic.setPreferredDevice(from.device);
                 mic.startRecording();
                 if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("busy");
+                final String missing = chosen.isEmpty() || from != null || stop ? null : name;
+                main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.recording(missing); } });
                 boolean last = false;
                 while (!cancelled && total < LIMIT) {
                     if (stop) { if (last) break; last = true; }   // one more frame, for the end of the last word
@@ -119,6 +134,7 @@ final class Engine {
                 fail(context.getString(R.string.mic_busy), e);
             } finally {
                 if (mic != null) mic.release();
+                if (held) Mic.release(context);
             }
             final boolean mute = peak == 0;
             later(new Runnable() { @Override public void run() { end(mute); } });

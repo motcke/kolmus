@@ -3,6 +3,7 @@ import java.nio.*; import java.nio.file.*; import java.util.concurrent.*;
 /** The real Engine.java with a tape in place of the microphone (5 times faster than life). */
 public class EngineTest {
     static class L implements Engine.Listener { final String n; final CompletableFuture<String> f = new CompletableFuture<>(); int levels, after; L(String n) { this.n = n; }
+        String mic = ""; public void waiting(String m) { if (f.isDone()) after++; mic += "waiting for " + m + ", "; } public void recording(String missing) { if (f.isDone()) after++; mic += missing == null ? "recording" : "recording without " + missing; }
         public void level(float v) { if (f.isDone()) after++; levels++; } public void heard(String s, int fresh) { if (f.isDone()) after++; if (show) System.out.println("   " + Text.polish(s.substring(0, s.length() - fresh) + "[" + s.substring(s.length() - fresh) + "]", "", true, true)); } boolean show;
         public void done(String t, boolean mute) { if (!f.complete("done mute=" + mute + " " + t)) after++; } public void failed(String w) { if (!f.complete("failed " + w)) after++; } }
     static short[] tape(String f) throws Exception { ShortBuffer s = ByteBuffer.wrap(Files.readAllBytes(Paths.get("build/host/" + f + ".pcm"))).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(); short[] a = new short[s.remaining()]; s.get(a); return a; }
