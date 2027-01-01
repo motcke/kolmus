@@ -1,0 +1,81 @@
+# מדיניות הפרטיות של קולמוס
+
+[English](#privacy-policy-of-kolmus)
+
+עודכן ב-1 בינואר 2027. המדיניות חלה על קולמוס ל-Windows, למק ולאנדרואיד.
+
+**בקצרה:** הקול והטקסט לא יוצאים מהמכשיר. אין שרת, אין חשבון, אין פרסומות ואין איסוף נתונים. המפתח לא מקבל מהאפליקציה שום מידע עליך.
+
+## במה קולמוס משתמש, ולמה
+
+- **המיקרופון:** קולמוס מקליט רק בזמן הכתבה, או כשבודקים מיקרופון בהגדרות. ההקלטה הופכת לטקסט במכשיר עצמו, ולא נשמרת.
+- **המקלדת והעכבר, ב-Windows ובמק:** קולמוס מאזין להם כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. הוא לא שומר מקשים.
+- **השדה שכותבים בו:** קולמוס שואל את המערכת אם אפשר לכתוב במקום שהסמן נמצא, ומה כבר כתוב שם, כדי להוסיף את הטקסט במקום הנכון ועם רווח. מה שהוא קורא לא נשמר.
+- **הנגישות, באנדרואיד:** ההרשאה משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.
+- **לוח ההעתקה:** כשאין איפה לכתוב, או כשהסמן זז באמצע, הטקסט מועתק ללוח. אם הפעלת במערכת היסטוריה או סנכרון של הלוח, הם חלים גם על הטקסט הזה.
+
+## מה נשמר במכשיר
+
+ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows או במק, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. שום דבר מזה לא נשלח.
+
+**איך מוחקים:** כיבוי השמירה של ההכתבות האחרונות, בהגדרות, מוחק אותן. את השאר:
+
+- ב-Windows, מהחנות של Microsoft: הסרת האפליקציה מוחקת הכול.
+- ב-Windows, עם הקובץ `Kolmus.exe`: מוחקים את התיקייה `%APPDATA%\Kolmus`. מי שעבר ממנו לחנות צריך למחוק אותה בעצמו.
+- במק: מוחקים את התיקייה `~/Library/Application Support/Kolmus`.
+- באנדרואיד: הסרת האפליקציה מוחקת הכול.
+
+## האינטרנט
+
+קולמוס עובד בלי אינטרנט. מי שהתקין אותו מ-GitHub יכול לאשר לו לבדוק פעם ביום אם יש גרסה חדשה. הבדיקה כבויה עד שמאשרים אותה, ואפשר לכבות אותה בהגדרות. היא פנייה ל-GitHub שלא אומרת דבר עליך או על המכשיר, אבל כמו בכל פנייה באינטרנט, GitHub רואה את כתובת ה-IP. על זה חלה [מדיניות הפרטיות של GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+הגרסה שבחנות של Microsoft לא בודקת ולא פונה לאינטרנט. החנות מעדכנת אותה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
+
+## ילדים
+
+קולמוס לא אוסף מידע על אף אחד, וגם לא על ילדים.
+
+## שינויים ושאלות
+
+שינוי במדיניות יופיע בדף הזה, והתאריך שלמעלה יתעדכן. [כל השינויים](https://github.com/motcke/kolmus/commits/master/docs/privacy.md) גלויים. שאלות אפשר לשאול ב-[Issues](https://github.com/motcke/kolmus/issues). הדף ציבורי, אז לא כותבים שם מידע פרטי.
+
+---
+
+# Privacy policy of Kolmus
+
+Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows, Mac and Android.
+
+**In short:** sound and text never leave the device. There is no server, no account, no advertising and no collection of data. The developer receives nothing about you from the app.
+
+## What Kolmus uses, and why
+
+- **The microphone:** Kolmus records only during a dictation, or when you try a microphone in the settings. The recording is turned into text on the device itself, and is not kept.
+- **The keyboard and the mouse, on Windows and Mac:** Kolmus listens to them for its shortcut, and to know that the cursor may have moved. It keeps no keys.
+- **The field you write in:** Kolmus asks the system whether text can be written where the cursor is, and what is already written there, to add the text in the right place and with a space. What it reads is not kept.
+- **Accessibility, on Android:** the permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
+- **The clipboard:** when there is nowhere to write, or the cursor moved in the middle, the text is copied to the clipboard. If you turned on clipboard history or clipboard sync in the system, they apply to this text too.
+
+## What is kept on the device
+
+The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows or Mac, a short file that says where it crashed is kept beside them. None of this is sent anywhere.
+
+**To delete it:** turning off the keeping of the last dictations, in the settings, deletes them. As for the rest:
+
+- On Windows, from the Microsoft Store: removing the app deletes everything.
+- On Windows, with the file `Kolmus.exe`: delete the folder `%APPDATA%\Kolmus`. If you moved from it to the Store, that folder is still yours to delete.
+- On a Mac: delete the folder `~/Library/Application Support/Kolmus`.
+- On Android: removing the app deletes everything.
+
+## The internet
+
+Kolmus works without the internet. If you installed it from GitHub, you can allow it to look for a newer version once a day. This is off until you allow it, and can be turned off in the settings. It is a request to GitHub that says nothing about you or the device, but as with any request on the internet, GitHub sees the IP address. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
+
+The version in the Microsoft Store does not look for versions and does not use the internet. The Store updates it. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
+
+## Children
+
+Kolmus collects no information about anyone, children included.
+
+## Changes and questions
+
+A change in this policy will appear on this page, with a new date at the top. [All changes](https://github.com/motcke/kolmus/commits/master/docs/privacy.md) are public. Questions are welcome in [Issues](https://github.com/motcke/kolmus/issues). That page is public, so please do not write private details there.

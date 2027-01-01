@@ -1,7 +1,7 @@
 //! The main thread: the icon by the clock, and what connects Windows to the dictations in core/src/dictation.rs.
 
 use crate::pill::{self, Pill};
-use crate::{chord, field, keys, mic, settings, startup, update};
+use crate::{chord, field, keys, mic, package, settings, startup, update};
 use kolmus_core::dictation::{self, Dictations, Field, Say, Show};
 use kolmus_core::prefs::{self, Prefs};
 use kolmus_core::{lang, update as latest};
@@ -295,15 +295,16 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
 }
 
 pub fn run() {
+    package::settle();
     std::panic::set_hook(Box::new(|p| {
         let _ = std::fs::create_dir_all(prefs::folder());
         let _ = std::fs::write(prefs::folder().join("error.txt"), format!("{}\n{p}\n", env!("CARGO_PKG_VERSION")));
     }));
     unsafe {
-        // one is enough; the second only shows that it is running
+        // one is enough, also of Kolmus.exe and the Store's together; the second only shows that it is running
         let _only = CreateMutexW(None, false, w!("Local\\Kolmus"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            if let Ok(w) = FindWindowW(CLASS, None) {
+            if let (false, Ok(w)) = (startup::quiet(), FindWindowW(CLASS, None)) {
                 let _ = AllowSetForegroundWindow(ASFW_ANY);
                 let _ = PostMessageW(Some(w), WM_AGAIN, WPARAM(0), LPARAM(0));
             }
@@ -314,20 +315,24 @@ pub fn run() {
         let window = CreateWindowExW(WINDOW_EX_STYLE(0), CLASS, w!("Kolmus"), WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None).expect("no window");
         MAIN.store(window.0 as isize, Relaxed);
 
-        let app = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(), dictations: Dictations::new(mic::SYSTEM, wake) };
+        let mut prefs = Prefs::load(&chord::NAMES);
+        if package::inside() {
+            prefs.updates = Some(false); // the Store brings them, so there is nothing to ask the user
+        }
+        let app = App { prefs, pill: Pill::new(), dictations: Dictations::new(mic::SYSTEM, wake) };
         let first = app.prefs.first;
         APP.set(Some(app));
         keys::listen();
         icon(NIM_ADD, with(|a| a.keys_name()));
         with(|a| a.settings_changed());
-        if startup::is_on() {
+        if !package::inside() && startup::is_on() {
             startup::set(true); // the program may have moved
         }
         SetTimer(Some(window), UPDATES, 60 * 60 * 1000, None);
         with(App::look_for_updates);
         if first {
             open_settings();
-        } else if !std::env::args().any(|a| a == startup::QUIET) {
+        } else if !startup::quiet() {
             with(|a| a.note(&format!("קולמוס מוכן. מחזיקים {} ומדברים.", a.keys_name())));
             ask_about_updates();
         }

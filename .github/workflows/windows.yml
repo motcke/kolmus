@@ -1,5 +1,6 @@
 # Every change to the Windows app is built and tested on a real Windows desktop. When the version in windows/Cargo.toml
-# has no release yet, Kolmus.exe is published as release windows-v<version>.
+# has no release yet, Kolmus.exe is published as release windows-v<version>. The same file as a package for the Microsoft
+# Store is an artifact of the run, kolmus-msix (windows/store/README.md).
 name: windows
 on:
   push:
@@ -71,3 +72,37 @@ jobs:
           # "latest" stays with the Android app: its download link relies on it
           gh release create "$V" windows/Kolmus.exe --latest=false --target "$GITHUB_SHA" --title "קולמוס ל-Windows ${V#windows-v}" --notes-file notes.md
           .github/buttons.sh "$V"
+      - uses: actions/upload-artifact@v4
+        with: {name: exe, path: windows/Kolmus.exe, retention-days: 1}
+  # apart from the release, which does not wait for it
+  msix:
+    needs: exe
+    runs-on: windows-2025
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: {name: exe}
+      - run: windows/store/pack.ps1 Kolmus.exe Kolmus.msix
+      - uses: actions/upload-artifact@v4
+        with: {name: kolmus-msix, path: Kolmus.msix, retention-days: 30, compression-level: 0}
+      - name: Install, start and remove
+        run: windows/store/check.ps1 Kolmus.msix shots
+      - name: The tests that the Store begins with
+        # Windows App Certification Kit. Only to read: what it says does not fail the run
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $kit)) { Write-Host '::notice::No App Certification Kit here'; exit 0 }
+          & $kit reset
+          & $kit test -appxpackagepath "$env:RUNNER_TEMP\signed.msix" -reportoutputpath "$pwd\shots\certification.xml"
+          ([xml](Get-Content -Raw shots\certification.xml)).SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText) $($_.NAME)" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: store-check, path: shots, retention-days: 7, if-no-files-found: ignore}

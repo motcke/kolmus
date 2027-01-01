@@ -12,6 +12,8 @@ mod keys;
 #[cfg(windows)]
 mod mic;
 #[cfg(windows)]
+mod package;
+#[cfg(windows)]
 mod pill;
 #[cfg(windows)]
 mod settings;

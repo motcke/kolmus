@@ -76,7 +76,10 @@ fn check(code: u32) -> Result<(), String> {
     match code {
         0 => Ok(()),
         2 | 6 => Err("לא מצאתי מיקרופון. בדוק בהגדרות הקול של Windows.".into()), // no such device, no driver
-        _ => Err(format!("אין גישה למיקרופון (שגיאה {code}). בהגדרות Windows, תחת פרטיות ואבטחה, מיקרופון, צריך לאפשר גישה לאפליקציות שולחן העבודה.")),
+        _ => {
+            let whom = if crate::package::inside() { "לקולמוס" } else { "לאפליקציות שולחן העבודה" };
+            Err(format!("אין גישה למיקרופון (שגיאה {code}). בהגדרות Windows, תחת פרטיות ואבטחה, מיקרופון, צריך לאפשר גישה {whom}."))
+        }
     }
 }
 
