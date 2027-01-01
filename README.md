@@ -4,6 +4,8 @@
 
 [English](README.en.md)
 
+**האתר: [kolmus.mordechai.dev](https://kolmus.mordechai.dev)**. אפשר לנסות בו את קולמוס בדפדפן, בלי להתקין.
+
 מדברים במקום להקליד, בעברית, באנגלית או בשתיהן באותו משפט. גם רוסית ואוקראינית, ועוד כ-70 שפות להורדה (מגרסה 1.5 באנדרואיד, 1.3 ב-Windows ו-1.2 במק). הכול קורה במכשיר שלך: בלי שרת, בלי חשבון ובלי מכסה.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android.png" width="560" alt="להורדה לאנדרואיד"></a></p>
@@ -14,7 +16,7 @@
 
 <p align="center">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">להורדה ל-Ubuntu, Debian ו-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">להורדה ל-Fedora</a></p>
 
-<p align="center">לחיצה מורידה את הקובץ מיד. אפשר גם <a href="https://kolmus.mordechai.dev">לנסות קודם בדפדפן</a>, בלי להתקין.</p>
+<p align="center">לחיצה מורידה את הקובץ מיד.</p>
 
 ## אחרי ההורדה
 

@@ -4,6 +4,8 @@
 
 [עברית](README.md)
 
+**Website: [kolmus.mordechai.dev](https://kolmus.mordechai.dev/en/)**. You can try Kolmus there in the browser, with nothing to install.
+
 Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac and Linux. Also Russian and Ukrainian, and about 70 more languages to download (from version 1.5 on Android, 1.3 on Windows and 1.2 on Mac). Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
@@ -14,7 +16,7 @@ Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac
 
 <p align="center">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">download for Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">download for Fedora</a></p>
 
-<p align="center">A click downloads the file right away. You can also <a href="https://kolmus.mordechai.dev/en/">try it in the browser</a> first, with nothing to install.</p>
+<p align="center">A click downloads the file right away.</p>
 
 ## After the download
 
