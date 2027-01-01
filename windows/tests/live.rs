@@ -624,13 +624,19 @@ fn live() {
     wait(1500);
     unsafe {
         let s = FindWindowW(w!("KolmusSettings"), None).unwrap_or_default();
-        SendMessageW(GetDlgItem(Some(s), 202).unwrap_or_default(), BM_CLICK, None, None);
+        let b = GetDlgItem(Some(s), 202).unwrap_or_default();
+        println!("    {:?}, marked: {}", text(b), SendMessageW(b, BM_GETCHECK, None, None).0);
+        // not BM_CLICK, which does nothing in a window that is not in front
+        SendMessageW(b, BM_SETCHECK, Some(WPARAM(0)), None);
+        SendMessageW(s, WM_COMMAND, Some(WPARAM(202)), Some(LPARAM(b.0 as isize)));
     }
     wait(500);
     let off = line().is_empty();
+    println!("    off: {off}, {}", saved().replace('\n', " "));
     let _ = (k.program.kill(), k.program.wait());
     k.program = Command::new(env!("CARGO_BIN_EXE_kolmus")).arg("--quiet").spawn().unwrap();
     wait(3000);
+    println!("    after another start: {:?}, {:?}", line().trim(), k.program.try_wait());
     check("until it is turned off, and then it stays off", off && line().is_empty() && matches!(k.program.try_wait(), Ok(None)));
     drop(k);
 
