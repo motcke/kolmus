@@ -91,6 +91,12 @@
     <string name="settings_head">Paramètres</string>
     <string name="see_through">Transparence du fond noir en attente : %1$s %%</string>
     <string name="see_through_label">Transparence du fond noir en attente</string>
+    <string name="mic_title">Micro</string>
+    <string name="mic_row">Micro : %1$s</string>
+    <string name="mic_system">Par défaut</string>
+    <string name="mic_phone">Celui du téléphone</string>
+    <string name="mic_wired">Casque filaire</string>
+    <string name="mic_gone">%1$s (non connecté)</string>
     <string name="fillers">Omettre « um » et « uh » en anglais</string>
     <string name="commands">Dire « new line » (en anglais) passe à la ligne</string>
     <string name="history">Conserver les dernières dictées sur le téléphone</string>
@@ -176,6 +182,8 @@
     <string name="not_written">L’écriture sur le téléphone a échoué. Il n’y a peut-être pas assez de place.</string>
     <string name="dictation">Dictée</string>
     <string name="listening">J’écoute…</string>
+    <string name="mic_connecting">Connexion à %1$s…</string>
+    <string name="mic_instead">Micro non connecté : %1$s. L’enregistrement se fait avec le micro par défaut du téléphone.</string>
     <string name="all">Tout</string>
     <string name="need_mic">Il faut autoriser Kolmus à utiliser le micro</string>
     <string name="mic_mute">Le micro n’a renvoyé qu’un silence total. Vérifiez qu’il n’est pas bloqué dans les réglages rapides.</string>

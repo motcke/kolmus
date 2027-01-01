@@ -91,6 +91,12 @@
     <string name="settings_head">הגדרות</string>
     <string name="see_through">שקיפות הרקע השחור בהמתנה: %1$s%%</string>
     <string name="see_through_label">שקיפות הרקע השחור בהמתנה</string>
+    <string name="mic_title">מיקרופון</string>
+    <string name="mic_row">מיקרופון: %1$s</string>
+    <string name="mic_system">לפי המערכת</string>
+    <string name="mic_phone">של הטלפון עצמו</string>
+    <string name="mic_wired">אוזניות עם חוט</string>
+    <string name="mic_gone">%1$s (לא מחובר)</string>
     <string name="fillers">להשמיט ״אממ״ ו״אההה״</string>
     <string name="commands">״שורה חדשה״ יורדת שורה</string>
     <string name="history">לשמור את ההכתבות האחרונות בטלפון</string>
@@ -176,6 +182,8 @@
     <string name="not_written">הכתיבה לטלפון נכשלה. אולי אין מספיק מקום.</string>
     <string name="dictation">הכתבה</string>
     <string name="listening">מקשיב…</string>
+    <string name="mic_connecting">מתחבר אל %1$s…</string>
+    <string name="mic_instead">המיקרופון שנבחר לא מחובר: %1$s. מקליט מהמיקרופון שהמערכת בוחרת.</string>
     <string name="all">הכול</string>
     <string name="need_mic">צריך לאשר לקולמוס גישה למיקרופון</string>
     <string name="mic_mute">המיקרופון החזיר שקט מוחלט. בדוק שהמיקרופון לא חסום בהגדרות המהירות.</string>

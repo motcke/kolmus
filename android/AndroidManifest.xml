@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- INTERNET is only for Update.java, which asks GitHub for a newer version when the user said yes, and for Download.java,
-     which brings a language from GitHub when the user asks for it. build.sh takes it out of the versions for the stores. -->
+     which brings a language from GitHub when the user asks for it. build.sh takes it out of the versions for the stores.
+     MODIFY_AUDIO_SETTINGS opens the microphone of a Bluetooth headset (Mic.java). Android gives it without asking. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.kolmus"
     android:versionCode="12" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.microphone" />
     <application android:name=".App" android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App"

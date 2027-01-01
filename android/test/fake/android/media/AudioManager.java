@@ -1,0 +1,7 @@
+package android.media; import java.util.*;
+/** A phone whose headset takes `slow` ms to open its microphone, or never does. It writes down what it was asked. */
+public class AudioManager { public static final int GET_DEVICES_INPUTS = 1; public static final List<AudioDeviceInfo> inputs = new ArrayList<>(), ways = new ArrayList<>(); public static final List<String> asked = Collections.synchronizedList(new ArrayList<>()); public static volatile int slow; public static volatile boolean never, refuses;
+  static volatile AudioDeviceInfo way; static volatile long when; static void ask(String s, AudioDeviceInfo d) { asked.add(s); way = d; when = System.nanoTime() + slow * 1000000L; } static boolean ready() { return way != null && !never && System.nanoTime() >= when; }
+  public AudioDeviceInfo[] getDevices(int f) { return inputs.toArray(new AudioDeviceInfo[0]); } public List<AudioDeviceInfo> getAvailableCommunicationDevices() { return ways; }
+  public boolean setCommunicationDevice(AudioDeviceInfo d) { if (refuses) return false; ask("set " + d.name, d); return true; } public AudioDeviceInfo getCommunicationDevice() { return ready() ? way : ways.get(0); } public void clearCommunicationDevice() { ask("clear", null); }
+  public void startBluetoothSco() { ask("start", ways.get(0)); } public void stopBluetoothSco() { ask("stop", null); } public boolean isBluetoothScoOn() { return ready(); } }

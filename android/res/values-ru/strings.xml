@@ -91,6 +91,12 @@
     <string name="settings_head">Настройки</string>
     <string name="see_through">Прозрачность чёрного фона в ожидании: %1$s%%</string>
     <string name="see_through_label">Прозрачность чёрного фона в ожидании</string>
+    <string name="mic_title">Микрофон</string>
+    <string name="mic_row">Микрофон: %1$s</string>
+    <string name="mic_system">По умолчанию</string>
+    <string name="mic_phone">Микрофон телефона</string>
+    <string name="mic_wired">Проводная гарнитура</string>
+    <string name="mic_gone">%1$s (не подключено)</string>
     <string name="fillers">Пропускать «um» и «uh» в английской речи</string>
     <string name="commands">«New line» (по-английски) начинает новую строку</string>
     <string name="history">Хранить последние диктовки на телефоне</string>
@@ -176,6 +182,8 @@
     <string name="not_written">Не удалось записать на телефон. Возможно, не хватает места.</string>
     <string name="dictation">Диктовка</string>
     <string name="listening">Слушаю…</string>
+    <string name="mic_connecting">Подключение к %1$s…</string>
+    <string name="mic_instead">Выбранный микрофон не подключён: %1$s. Запись идёт с микрофона по умолчанию.</string>
     <string name="all">Все</string>
     <string name="need_mic">Разрешите приложению Kolmus доступ к микрофону</string>
     <string name="mic_mute">С микрофона пришла полная тишина. Проверьте, не заблокирован ли он в быстрых настройках.</string>

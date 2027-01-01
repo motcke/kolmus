@@ -91,6 +91,12 @@
     <string name="settings_head">الإعدادات</string>
     <string name="see_through">شفافية الخلفية السوداء أثناء الانتظار: %1$s%%</string>
     <string name="see_through_label">شفافية الخلفية السوداء أثناء الانتظار</string>
+    <string name="mic_title">الميكروفون</string>
+    <string name="mic_row">الميكروفون: %1$s</string>
+    <string name="mic_system">الافتراضي</string>
+    <string name="mic_phone">ميكروفون الهاتف</string>
+    <string name="mic_wired">سماعة سلكية</string>
+    <string name="mic_gone">%1$s (غير متصل)</string>
     <string name="fillers">حذف «um» و«uh» من الكلام بالإنجليزية</string>
     <string name="commands">عبارة «new line» بالإنجليزية تبدأ سطرًا جديدًا</string>
     <string name="history">حفظ آخر الإملاءات على الهاتف</string>
@@ -176,6 +182,8 @@
     <string name="not_written">فشلت الكتابة على الهاتف. ربما لا توجد مساحة كافية.</string>
     <string name="dictation">إملاء صوتي</string>
     <string name="listening">أستمع…</string>
+    <string name="mic_connecting">جارٍ الاتصال بـ %1$s…</string>
+    <string name="mic_instead">الميكروفون المختار غير متصل: %1$s. يجري التسجيل من ميكروفون الهاتف الافتراضي.</string>
     <string name="all">الكل</string>
     <string name="need_mic">يجب السماح لتطبيق Kolmus باستخدام الميكروفون</string>
     <string name="mic_mute">لم يصدر عن الميكروفون سوى صمت تام. تأكّد من أنه غير محظور في الإعدادات السريعة.</string>

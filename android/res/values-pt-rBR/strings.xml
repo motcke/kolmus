@@ -91,6 +91,12 @@
     <string name="settings_head">Configurações</string>
     <string name="see_through">Transparência do fundo preto em espera: %1$s%%</string>
     <string name="see_through_label">Transparência do fundo preto em espera</string>
+    <string name="mic_title">Microfone</string>
+    <string name="mic_row">Microfone: %1$s</string>
+    <string name="mic_system">Padrão</string>
+    <string name="mic_phone">O do próprio celular</string>
+    <string name="mic_wired">Fone de ouvido com fio</string>
+    <string name="mic_gone">%1$s (não conectado)</string>
     <string name="fillers">Omitir “um” e “uh” ao falar em inglês</string>
     <string name="commands">Dizer “new line” (em inglês) começa uma nova linha</string>
     <string name="history">Guardar os últimos ditados no celular</string>
@@ -176,6 +182,8 @@
     <string name="not_written">Não foi possível gravar no celular. Talvez não haja espaço suficiente.</string>
     <string name="dictation">Ditado</string>
     <string name="listening">Ouvindo…</string>
+    <string name="mic_connecting">Conectando a %1$s…</string>
+    <string name="mic_instead">Microfone não conectado: %1$s. A gravação usa o microfone padrão do celular.</string>
     <string name="all">Todos</string>
     <string name="need_mic">É preciso permitir que o Kolmus use o microfone</string>
     <string name="mic_mute">O microfone retornou silêncio total. Verifique se ele não está bloqueado nas configurações rápidas.</string>

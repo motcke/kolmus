@@ -91,6 +91,12 @@
     <string name="settings_head">Ajustes</string>
     <string name="see_through">Transparencia del fondo negro en espera: %1$s%%</string>
     <string name="see_through_label">Transparencia del fondo negro en espera</string>
+    <string name="mic_title">Micrófono</string>
+    <string name="mic_row">Micrófono: %1$s</string>
+    <string name="mic_system">Predeterminado</string>
+    <string name="mic_phone">El del teléfono</string>
+    <string name="mic_wired">Auriculares con cable</string>
+    <string name="mic_gone">%1$s (no conectado)</string>
     <string name="fillers">Omitir «um» y «uh» al hablar en inglés</string>
     <string name="commands">Decir «new line» (en inglés) empieza una línea nueva</string>
     <string name="history">Guardar los últimos dictados en el teléfono</string>
@@ -176,6 +182,8 @@
     <string name="not_written">No se ha podido escribir en el teléfono. Puede que no haya espacio suficiente.</string>
     <string name="dictation">Dictado</string>
     <string name="listening">Escuchando…</string>
+    <string name="mic_connecting">Conectando con %1$s…</string>
+    <string name="mic_instead">Micrófono no conectado: %1$s. Se graba con el micrófono predeterminado del teléfono.</string>
     <string name="all">Todo</string>
     <string name="need_mic">Hay que permitir que Kolmus use el micrófono</string>
     <string name="mic_mute">El micrófono ha dado un silencio total. Comprueba que no esté bloqueado en los ajustes rápidos.</string>

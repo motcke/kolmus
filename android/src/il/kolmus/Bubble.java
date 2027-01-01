@@ -53,6 +53,7 @@ final class Bubble implements Engine.Listener {
 
     private int state = IDLE, keyboard = -1;
     private boolean attached, wanted;
+    private boolean told;   // that the chosen microphone is not connected. Once is enough, until it is back
     private Engine.Take take;
 
     Bubble(BubbleService s, Prefs p, Engine e, Target t) {
@@ -158,8 +159,7 @@ final class Bubble implements Engine.Listener {
         state = s;
         if (s == IDLE) { words.setText(""); words.setVisibility(View.GONE); }
         else if (words.getVisibility() == View.GONE) {
-            String listening = service.getString(R.string.listening);
-            words.setText(gray(listening, listening.length())); words.setVisibility(View.VISIBLE);
+            tell(service.getString(R.string.listening)); words.setVisibility(View.VISIBLE);
         }
         bar.changed();
         if (s == IDLE && !wanted) hide(); else if (attached) place();
@@ -202,6 +202,23 @@ final class Bubble implements Engine.Listener {
         if (state != HOLD && state != FREE) return;
         take.finish();
         become(BUSY);
+    }
+
+    /** In place of the text, until there is some. */
+    private void tell(String s) { words.setText(gray(s, s.length())); }
+
+    @Override public void waiting(String mic) {
+        if (state == IDLE) return;
+        tell(service.getString(R.string.mic_connecting, mic));
+        if (state != PRESSED) place();
+    }
+
+    @Override public void recording(String missing) {
+        if (state == IDLE) return;
+        tell(service.getString(R.string.listening));
+        if (state != PRESSED) place();
+        if (missing != null && !told) say(service.getString(R.string.mic_instead, missing));
+        told = missing != null;
     }
 
     @Override public void level(float loud) { bar.level(loud); }

@@ -10,6 +10,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.content.res.ColorStateList;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -32,6 +35,7 @@ import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 
@@ -41,6 +45,11 @@ public class MainActivity extends Screen {
     private ScrollView scroll;
     private LinearLayout page, steps, recent, languages;
     private Switch updates;
+    private TextView microphone;
+    private final AudioDeviceCallback plugged = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { microphone(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { microphone(); }
+    };
     private final Handler main = new Handler(Looper.getMainLooper());
     // the service connects a moment after its switch is turned on
     private final Runnable watch = new Runnable() { @Override public void run() { steps(); main.postDelayed(this, 1500); } };
@@ -106,6 +115,15 @@ public class MainActivity extends Screen {
             @Override public void onStopTrackingTouch(SeekBar b) { if (BubbleService.running != null) BubbleService.running.settings(); }
         });
         page.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        microphone = text("", 17, ink);
+        microphone.setMinHeight(px(52));
+        microphone.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        microphone.setPadding(px(14), px(8), px(14), px(8));
+        microphone.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33888888), round(card, 12), null));
+        microphone.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { chooseMicrophone(); } });
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = px(8); mp.bottomMargin = px(8);
+        page.addView(microphone, mp);
         toggle(R.string.fillers, "fillers", prefs.fillers());
         toggle(R.string.commands, "commands", prefs.commands());
         toggle(R.string.history, "history", prefs.history());
@@ -156,10 +174,11 @@ public class MainActivity extends Screen {
     }
 
     @Override protected void onResume() { super.onResume(); shown = -1; Downloads.watch = arrived; Downloads.resume(this); watch.run(); languages(); recent();
+        getSystemService(AudioManager.class).registerAudioDeviceCallback(plugged, main);   // also calls it with what is connected now
         // after the guide, not over it
         if (Update.possible(this) && !prefs.askedAboutUpdates() && !asking && (prefs.guided() || Guide.ready(GuideActivity.phone(this, prefs)))) askAboutUpdates();
     }
-    @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); if (Downloads.watch == arrived) Downloads.watch = null; }
+    @Override protected void onPause() { super.onPause(); getSystemService(AudioManager.class).unregisterAudioDeviceCallback(plugged); main.removeCallbacks(watch); if (Downloads.watch == arrived) Downloads.watch = null; }
     /** Cards for what is missing. The way to do it is in the guide. */
     private void steps() {
         Guide.Phone p = GuideActivity.phone(this, prefs);
@@ -262,6 +281,24 @@ public class MainActivity extends Screen {
         languages.addView(button(getString(R.string.more_languages), new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, LanguagesActivity.class)); }
         }), p);
+    }
+
+    private void microphone() {
+        String id = prefs.mic();
+        microphone.setText(getString(R.string.mic_row, name(id, id.isEmpty() || Mic.find(Mic.list(this), id) != null)));
+    }
+    private String name(String mic, boolean here) { return here ? Mic.name(this, mic) : getString(R.string.mic_gone, Mic.name(this, mic)); }
+
+    private void chooseMicrophone() {
+        final List<String> ids = new ArrayList<String>(), names = new ArrayList<String>();
+        ids.add("");
+        for (Mic m : Mic.list(this)) ids.add(m.id);
+        for (String id : ids) names.add(name(id, true));
+        if (!ids.contains(prefs.mic())) { ids.add(prefs.mic()); names.add(name(prefs.mic(), false)); }
+        new AlertDialog.Builder(this).setTitle(R.string.mic_title)
+                .setSingleChoiceItems(names.toArray(new String[0]), ids.indexOf(prefs.mic()), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) { prefs.mic(ids.get(which)); microphone(); d.dismiss(); }
+                }).setNegativeButton(R.string.close, null).show();
     }
 
     private String seeThrough(int percent) { return getString(R.string.see_through, "" + percent); }

@@ -91,6 +91,12 @@
     <string name="settings_head">Einstellungen</string>
     <string name="see_through">Transparenz des schwarzen Hintergrunds beim Warten: %1$s %%</string>
     <string name="see_through_label">Transparenz des schwarzen Hintergrunds beim Warten</string>
+    <string name="mic_title">Mikrofon</string>
+    <string name="mic_row">Mikrofon: %1$s</string>
+    <string name="mic_system">Standard</string>
+    <string name="mic_phone">Das des Handys</string>
+    <string name="mic_wired">Headset mit Kabel</string>
+    <string name="mic_gone">%1$s (nicht verbunden)</string>
     <string name="fillers">„um“ und „uh“ im Englischen weglassen</string>
     <string name="commands">„New line“ (auf Englisch) beginnt eine neue Zeile</string>
     <string name="history">Die letzten Diktate auf dem Handy behalten</string>
@@ -176,6 +182,8 @@
     <string name="not_written">Das Schreiben auf das Handy ist fehlgeschlagen. Vielleicht ist nicht genug Platz.</string>
     <string name="dictation">Diktat</string>
     <string name="listening">Ich höre zu…</string>
+    <string name="mic_connecting">Verbindung mit %1$s…</string>
+    <string name="mic_instead">Nicht verbunden: %1$s. Aufgenommen wird mit dem Standardmikrofon des Handys.</string>
     <string name="all">Alle</string>
     <string name="need_mic">Kolmus braucht Zugriff auf das Mikrofon</string>
     <string name="mic_mute">Vom Mikrofon kam nur völlige Stille. Prüfe, ob es in den Schnelleinstellungen gesperrt ist.</string>
