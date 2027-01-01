@@ -103,6 +103,7 @@ To find out how it does with your own voice, [try it in the browser](https://kol
 - When Hebrew turns to English with hardly a pause, the engine sometimes loses the first English words.
 - A pause in the middle of a sentence may become a full stop.
 - Detection among many languages makes more mistakes. It is better to choose only the ones you speak.
+- One dictation lasts up to 15 minutes. Then it stops, and what was said is written.
 
 ## Building
 

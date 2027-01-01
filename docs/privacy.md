@@ -16,7 +16,7 @@
 
 ## מה נשמר במכשיר
 
-ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows, במק או בלינוקס, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. גם באנדרואיד נשמרים פרטי הנפילה האחרונה. שום דבר מזה לא נשלח מעצמו.
+ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. ב-Windows, במק ובלינוקס, מה שמוכתב לשדה שהתוכנה מסמנת כשדה סיסמה לא נשמר. אם התוכנה נופלת ב-Windows, במק או בלינוקס, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. גם באנדרואיד נשמרים פרטי הנפילה האחרונה. שום דבר מזה לא נשלח מעצמו.
 
 **איך מוחקים:** כיבוי השמירה של ההכתבות האחרונות, בהגדרות, מוחק אותן. את השאר:
 
@@ -72,7 +72,7 @@ Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows,
 
 ## What is kept on the device
 
-The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows, Mac or Linux, a short file that says where it crashed is kept beside them. On Android too, the details of the last crash are kept. None of this is sent on its own.
+The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. On Windows, Mac and Linux, what is dictated into a field that its program marks as a password field is not kept. If the program crashes on Windows, Mac or Linux, a short file that says where it crashed is kept beside them. On Android too, the details of the last crash are kept. None of this is sent on its own.
 
 **To delete it:** turning off the keeping of the last dictations, in the settings, deletes them. As for the rest:
 

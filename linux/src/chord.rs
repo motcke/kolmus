@@ -121,6 +121,13 @@ impl Chord {
         say
     }
 
+    /// The dictation ended by itself, and the keys may still be down.
+    pub fn over(&mut self) {
+        if matches!(self.mode, Mode::Hold | Mode::Free) {
+            self.mode = if self.all() { Mode::Rest } else { Mode::Idle };
+        }
+    }
+
     /// A keyboard is gone, with whatever was held on it. True if it was in the middle of a dictation.
     #[allow(dead_code)] // only in kolmus-keys
     pub fn reset(&mut self) -> bool {
@@ -181,6 +188,16 @@ mod tests {
         // Ctrl+Super+Left, before anything was written, and in the middle of a dictation
         assert_eq!(say(&mut c, &[29, 125, 105, -105, -125, -29], false), [Say::Start, Say::Cancel]);
         assert_eq!(say(&mut c, &[29, 125, 105, -105, -125, -29], true), [Say::Start, Say::Finish]);
+    }
+
+    #[test]
+    fn over() {
+        let mut c = new();
+        say(&mut c, &[29, 125, 57, -57, -125, -29], false);
+        c.over();
+        assert_eq!(say(&mut c, &[A as i32, -(A as i32), 29, 125], false), [Say::Touched, Say::Start], "without holding");
+        c.over();
+        assert_eq!(say(&mut c, &[-125, -29, 29, 125], false), [Say::Start], "and while holding");
     }
 
     #[test]

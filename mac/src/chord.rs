@@ -96,6 +96,13 @@ impl Chord {
         answer
     }
 
+    /// The dictation ended by itself, and the keys may still be down.
+    pub fn over(&mut self) {
+        if matches!(self.mode, Mode::Hold | Mode::Free) {
+            self.mode = if self.now & self.want == self.want { Mode::Rest } else { Mode::Idle };
+        }
+    }
+
     /// The keyboard went elsewhere, as when the screen is locked. True if it was in the middle of a dictation.
     pub fn reset(&mut self) -> bool {
         let talking = matches!(self.mode, Mode::Hold | Mode::Free);
@@ -176,6 +183,23 @@ mod tests {
         c.held(BOTH);
         assert_eq!(c.key(3, true, true), (true, None));
         assert_eq!(c.held(0), Some(Say::Finish));
+    }
+
+    #[test]
+    fn over() {
+        let mut c = new();
+        // while talking without holding: the next key is the user's, and the shortcut starts again
+        c.held(BOTH);
+        c.key(SPACE, true, false);
+        c.key(SPACE, false, false);
+        c.held(0);
+        c.over();
+        assert_eq!(c.key(A, true, false), (false, Some(Say::Touched)));
+        c.key(A, false, false);
+        assert_eq!(c.held(BOTH), Some(Say::Start));
+        // and while holding
+        c.over();
+        assert_eq!((c.held(CTRL), c.held(0), c.held(BOTH)), (None, None, Some(Say::Start)));
     }
 
     #[test]

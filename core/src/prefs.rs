@@ -5,7 +5,8 @@ use crate::ui::{fill, t};
 use crate::{lang, pack};
 use crate::mic::Device;
 use std::fs;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 const KEEP: usize = 20;
 const TELL_FIRST: u32 = 10;
@@ -62,7 +63,17 @@ pub fn folder() -> PathBuf {
 /// First to a file beside it, so that a crash in the middle loses nothing.
 fn write(name: &str, text: &str) {
     let (dir, part) = (folder(), folder().join(format!("{name}.part")));
-    let _ = fs::create_dir_all(&dir).and_then(|_| fs::write(&part, text)).and_then(|_| fs::rename(&part, dir.join(name)));
+    let _ = fs::create_dir_all(&dir).and_then(|_| private(&part)?.write_all(text.as_bytes())).and_then(|_| fs::rename(&part, dir.join(name)));
+}
+
+/// A new file that other users of the computer cannot read. On Windows the folder sees to that.
+fn private(path: &Path) -> std::io::Result<fs::File> {
+    let _ = fs::remove_file(path); // one that was left behind keeps its old permissions
+    let mut new = fs::File::options();
+    new.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut new, 0o600);
+    new.open(path)
 }
 
 impl Prefs {
@@ -77,6 +88,8 @@ impl Prefs {
         let mut on = lang::split(&get("languages").unwrap_or("he,en".into()));
         on.retain(|l| order.contains(l));
         let name = get("shortcut").unwrap_or_default();
+        let history = yes("history");
+        let recent = if history { read("recent.txt").unwrap_or_default() } else { String::new() };
         Prefs {
             order,
             on,
@@ -88,13 +101,13 @@ impl Prefs {
             microphone: get("microphone").filter(|m| !m.is_empty()).map(|id| Device { id, name: get("microphone_name").unwrap_or_default() }),
             fillers: yes("fillers"),
             commands: yes("commands"),
-            history: yes("history"),
+            history,
             updates: get("updates").map(|v| v == "yes"),
             at_login: get("at_login").is_some(),
             looked: get("looked").and_then(|v| v.parse().ok()).unwrap_or(0),
             newest: get("newest").unwrap_or_default(),
             dictionary: read("dictionary.txt").unwrap_or_default().replace("\r\n", "\n"),
-            recent: read("recent.txt").unwrap_or_default().lines().map(|l| l.replace('\u{b}', "\n")).collect(),
+            recent: recent.lines().map(|l| l.replace('\u{b}', "\n")).collect(),
             count: get("count").and_then(|c| c.parse().ok()).unwrap_or(0),
             first_ones: get("first_ones").and_then(|c| c.parse().ok()).unwrap_or(0),
             first: settings.is_err(),
@@ -208,12 +221,12 @@ impl Prefs {
         self.first_ones < TELL_FIRST || self.count >= TELL_AFTER
     }
 
-    /// `free`: it went on without holding.
-    pub fn remember(&mut self, text: &str, free: bool) {
+    /// `text`: None when it is not to be kept. `free`: it went on without holding.
+    pub fn remember(&mut self, text: Option<&str>, free: bool) {
         self.count = if free || self.tell_of_space() { 0 } else { self.count + 1 };
         self.first_ones = if free { TELL_FIRST } else { TELL_FIRST.min(self.first_ones + 1) };
         self.save();
-        if self.history {
+        if let Some(text) = text.filter(|_| self.history) {
             self.recent.insert(0, text.into());
             self.recent.truncate(KEEP);
         }
@@ -222,6 +235,8 @@ impl Prefs {
     pub fn save_recent(&mut self) {
         if !self.history {
             self.recent.clear();
+            let _ = fs::remove_file(folder().join("recent.txt"));
+            return;
         }
         // a dictation may hold new lines, and the file has one in each line
         write("recent.txt", &self.recent.iter().map(|t| t.replace('\n', "\u{b}") + "\n").collect::<String>());
@@ -229,8 +244,20 @@ impl Prefs {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+
+    /// A settings folder of its own, for one test at a time.
+    pub(crate) fn home() -> (MutexGuard<'static, ()>, PathBuf) {
+        static ONE: Mutex<()> = Mutex::new(());
+        let one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+        let dir = std::env::temp_dir().join(format!("kolmus-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        // SAFETY: always the same, and the others wait
+        unsafe { std::env::set_var("KOLMUS_HOME", &dir) };
+        (one, dir)
+    }
 
     fn load() -> Prefs {
         Prefs::load(&["a", "b", "c"])
@@ -238,9 +265,7 @@ mod tests {
 
     #[test]
     fn saved_and_loaded() {
-        let dir = std::env::temp_dir().join(format!("kolmus-{}", std::process::id()));
-        // SAFETY: the only test that touches the environment
-        unsafe { std::env::set_var("KOLMUS_HOME", &dir) };
+        let (_one, dir) = home();
         let mut p = load();
         assert!(p.first && p.fillers && p.choice() == "he,en" && p.circle() == ["he,en", "he", "en"]);
         p.move_language("en", -1);
@@ -257,11 +282,14 @@ mod tests {
         assert!(load().microphone.is_none());
         p.microphone = Some(Device { id: r"{0.0.1.00000000}.{a=b}".into(), name: "Headset (USB = 2)".into() });
         p.dictionary = "כרישים\nא = ב".into();
-        p.remember("שורה\nועוד", false);
+        p.remember(Some("שורה\nועוד"), false);
+        p.remember(None, false);
         p.save();
         p.save_dictionary();
         let mut q = load();
-        assert_eq!((q.count, q.first_ones), (0, 1));
+        assert_eq!((q.count, q.first_ones), (0, 2));
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&fs::metadata(dir.join("recent.txt")).unwrap().permissions()) & 0o777, 0o600);
         assert_eq!(q.microphone, p.microphone);
         assert!(q.updates == Some(true) && q.newest == "2.0" && q.interface == "en");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
@@ -278,12 +306,12 @@ mod tests {
         q.on.push("ru");
         assert_eq!(q.means("list:", "many"), "many");
         q.history = false;
-        q.remember("סוד", true);
-        assert!(load().recent.is_empty());
+        q.remember(Some("סוד"), true);
+        assert!(load().recent.is_empty() && !dir.join("recent.txt").exists());
         // told in the first 10, and then once in 20 without Space. Using it ends the first ones, and starts the count again
         let told = |uses_space_at: u32| {
             let mut p = Prefs { count: 0, first_ones: 0, ..load() };
-            (1..=60).filter(|n| (p.tell_of_space(), p.remember("א", *n == uses_space_at)).0).collect::<Vec<u32>>()
+            (1..=60).filter(|n| (p.tell_of_space(), p.remember(Some("א"), *n == uses_space_at)).0).collect::<Vec<u32>>()
         };
         assert_eq!((told(99), told(3), told(20)), ([(1..=10).collect(), vec![31, 52]].concat(), vec![1, 2, 3, 24, 45], [(1..=10).collect(), vec![41]].concat()));
         let _ = fs::remove_dir_all(dir);

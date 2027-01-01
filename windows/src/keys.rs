@@ -5,7 +5,7 @@
 
 use crate::chord::{self, Chord};
 use crate::{WM_KEY, main_window};
-use kolmus_core::dictation::Say;
+use kolmus_core::dictation::{Over, Say};
 use std::cell::RefCell;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
@@ -22,12 +22,17 @@ const SHORTCUT: u32 = WM_APP + 1;
 
 /// Text of the current dictation is already in the field.
 pub static TYPED: AtomicBool = AtomicBool::new(false);
+/// A dictation that ended by itself.
+pub static OVER: Over = Over::new();
 static THREAD: OnceLock<u32> = OnceLock::new();
 static MOUSE: AtomicUsize = AtomicUsize::new(0);
 
 thread_local!(static CHORD: RefCell<Chord> = RefCell::new(Chord::new(chord::CHOICES[0].2)));
 
 fn say(s: Say) {
+    if s == Say::Start {
+        OVER.start();
+    }
     let _ = unsafe { PostMessageW(Some(main_window()), WM_KEY, WPARAM(s as usize), LPARAM(0)) };
 }
 
@@ -39,7 +44,12 @@ extern "system" fn key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
         // Shift, Caps Lock, the volume and the like, and a laptop's Fn change nothing by themselves
         if k.dwExtraInfo != OURS && !matches!(k.vkCode, 0x10 | 0xA0 | 0xA1 | 0x14 | 0xA6..=0xB7 | 0xFF) {
             let held = |k: u16| unsafe { GetAsyncKeyState(k as i32) } < 0;
-            let a = CHORD.with_borrow_mut(|c| c.key(k.vkCode as u16, down, TYPED.load(Relaxed), held));
+            let a = CHORD.with_borrow_mut(|c| {
+                if OVER.take() {
+                    c.over();
+                }
+                c.key(k.vkCode as u16, down, TYPED.load(Relaxed), held)
+            });
             if !a.send.is_empty() {
                 send(&a.send.iter().map(|(k, down)| press(*k, *down)).collect::<Vec<_>>());
             }

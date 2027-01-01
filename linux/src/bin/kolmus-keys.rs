@@ -8,7 +8,9 @@
 //! same by another key, C cancel, T a key or a click that may have moved
 //! the cursor; K first, once there is a keyboard. T comes only during a dictation and a little after it, and once more: with
 //! no dictation it would tell how the user types.
-//! In: 1 and 0, whether text of this dictation is already in the field. The end of the input ends the program.
+//! In: 1 and 0, whether text of this dictation is already in the field; 2 and 3, that the dictation ended by itself, when so
+//! far there was an even or an odd number of them, or else it is not about the last one. The end of the input ends the
+//! program.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 #[path = "../chord.rs"]
@@ -104,12 +106,28 @@ mod listen {
         chord: Chord,
         typed: bool,
         talking: bool,
+        /// How many dictations there were.
+        starts: u8,
         /// Until when T is told. None: not before the next dictation.
         until: Option<Instant>,
     }
 
     impl Ear {
+        fn told(&mut self, b: u8) {
+            match b {
+                b'0' | b'1' => self.typed = b == b'1',
+                b'2' | b'3' if self.talking && self.starts % 2 == b - b'2' => {
+                    self.chord.over();
+                    (self.talking, self.typed, self.until) = (false, false, Some(Instant::now() + AFTER));
+                }
+                _ => {}
+            }
+        }
+
         fn tell(&mut self, s: Say) {
+            if s == Say::Start {
+                self.starts = self.starts.wrapping_add(1);
+            }
             match s {
                 Say::Start | Say::Free => (self.talking, self.until) = (true, Some(Instant::now())),
                 Say::Finish | Say::FinishLetter | Say::FinishOther | Say::Cancel => (self.talking, self.until) = (false, Some(Instant::now() + AFTER)),
@@ -166,7 +184,7 @@ mod listen {
             std::process::exit(2);
         };
         let (mut all, mut news, mut input) = (HashMap::new(), watch(), std::io::stdin().lock());
-        let mut ear = Ear { chord: Chord::new(keys), typed: false, talking: false, until: None };
+        let mut ear = Ear { chord: Chord::new(keys), typed: false, talking: false, starts: 0, until: None };
         let mut told = false;
         find(&mut all);
         loop {
@@ -186,7 +204,7 @@ mod listen {
                 let mut b = [0; 16];
                 match input.read(&mut b) {
                     Ok(0) | Err(_) => return,
-                    Ok(n) => ear.typed = b[n - 1] == b'1',
+                    Ok(n) => b[..n].iter().for_each(|b| ear.told(*b)),
                 }
             }
             if wait[1].revents != 0

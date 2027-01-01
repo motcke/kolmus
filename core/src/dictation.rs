@@ -4,8 +4,9 @@ use crate::engine::{Engine, News, Take};
 use crate::mic::System;
 use crate::prefs::Prefs;
 use crate::text;
-use crate::ui::fill;
+use crate::ui::{fill, t};
 use std::marker::PhantomData;
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
@@ -32,6 +33,36 @@ pub enum Show {
     Note(String),
 }
 
+/// Tells the shortcut that a dictation ended by itself, or it would go on as if the user were still talking. The keys are
+/// heard on another thread, which may already be in the next dictation: hence the numbers. The first dictation is 1.
+pub struct Over {
+    started: AtomicU32,
+    over: AtomicU32,
+}
+
+impl Over {
+    #[allow(clippy::new_without_default)]
+    pub const fn new() -> Over {
+        Over { started: AtomicU32::new(0), over: AtomicU32::new(0) }
+    }
+    /// The shortcut started a dictation. On the thread of the keys.
+    pub fn start(&self) {
+        self.started.fetch_add(1, Relaxed);
+    }
+    pub fn end(&self, id: u32) {
+        self.over.store(id, Relaxed);
+    }
+    /// Whether this is the last one that the shortcut started.
+    pub fn last(&self, id: u32) -> bool {
+        id == self.started.load(Relaxed)
+    }
+    /// Whether the last one that the shortcut started is over. Told once.
+    pub fn take(&self) -> bool {
+        let id = self.over.swap(0, Relaxed);
+        id != 0 && self.last(id)
+    }
+}
+
 /// What is around the cursor. Many programs tell little or nothing, so all of it is a hint: without an answer the text is
 /// typed anyway.
 #[derive(Clone, Copy, Debug)]
@@ -41,11 +72,13 @@ pub struct Field {
     pub takes_text: bool,
     /// The character before the cursor. Outer None: unknown. Inner None: the text starts here.
     pub before: Option<Option<char>>,
+    /// It is for a password. What is said there is typed, and not kept.
+    pub secret: bool,
 }
 
 impl Default for Field {
     fn default() -> Field {
-        Field { takes_text: true, before: None }
+        Field { takes_text: true, before: None, secret: false }
     }
 }
 
@@ -71,7 +104,10 @@ pub trait Desktop {
     fn watch_clicks(on: bool);
     /// Whether text of the current dictation is already in the field.
     fn typed(yes: bool);
-    fn copy(text: &str);
+    /// This dictation ended by itself, while the user was talking: for the shortcut it is over too. See Over.
+    fn over(id: u32);
+    /// False when the clipboard did not take it.
+    fn copy(text: &str) -> bool;
 }
 
 struct Dictation {
@@ -99,6 +135,7 @@ struct Place {
     open: bool,
     /// A space before the first word.
     space: bool,
+    secret: bool,
 }
 
 pub struct Dictations<D: Desktop> {
@@ -215,7 +252,7 @@ impl<D: Desktop> Dictations<D> {
 
     /// Outer None: nothing changed. Inner: something to tell.
     fn one(&mut self, n: News, prefs: &mut Prefs) -> Option<Option<String>> {
-        let (News::Opened { id, .. } | News::Heard { id, .. } | News::Done { id, .. } | News::Failed { id, .. }) = &n;
+        let (News::Opened { id, .. } | News::Heard { id, .. } | News::Done { id, .. }) = &n;
         let i = self.list.iter().position(|d| d.take.id == *id)?;
         let choice = self.list[i].choice.clone();
         let polish = |s: &str| text::polish(s, &prefs.dictionary, prefs.fillers, prefs.commands, &choice);
@@ -245,12 +282,23 @@ impl<D: Desktop> Dictations<D> {
                 }
                 d.before = now;
             }
-            News::Done { all, mute, .. } => {
-                let now = polish(&all);
+            News::Done { all, mute, why, .. } => {
+                let mut now = polish(&all);
                 let mut d = self.list.remove(i);
+                if why.is_some() {
+                    if !std::mem::replace(&mut d.ending, true) {
+                        D::over(d.take.id);
+                        D::typed(false);
+                    }
+                    if now.is_empty() {
+                        now = std::mem::take(&mut d.before); // nothing that was heard is lost
+                    }
+                }
                 if now.is_empty() {
                     d.write::<D>("");
-                    if mute {
+                    if why.is_some() {
+                        note = why;
+                    } else if mute {
                         note = Some(fill("dictation.silence", &[("name", &short(&d.microphone))]));
                     } else if d.began.elapsed() > Duration::from_millis(1500) {
                         note = Some(fill("dictation.nothing", &[("name", &short(&d.microphone))]));
@@ -261,19 +309,20 @@ impl<D: Desktop> Dictations<D> {
                     if done {
                         D::unsure(0);
                     }
-                    prefs.remember(&now, d.free);
+                    let secret = d.place.as_ref().is_some_and(|p| p.secret);
+                    prefs.remember(Some(&*now).filter(|_| !secret), d.free);
+                    note = why;
                     if done {
                         self.last = d.place.as_ref().zip(now.chars().last()).map(|(p, c)| (p.window, c));
                     } else {
-                        D::copy(&now);
-                        let why = if d.typed.is_empty() { "dictation.nowhere" } else { "dictation.moved" };
-                        note = Some(fill(why, &[("keys", D::PASTE)]));
+                        let end = if !D::copy(&now) {
+                            t(if prefs.history && !secret { "dictation.stuck.kept" } else { "dictation.stuck" }).into()
+                        } else {
+                            fill(if d.typed.is_empty() { "dictation.nowhere" } else { "dictation.moved" }, &[("keys", D::PASTE)])
+                        };
+                        note = Some(note.map_or(end.clone(), |why| format!("{}. {end}", why.trim_end_matches('.'))));
                     }
                 }
-            }
-            News::Failed { why, .. } => {
-                self.list.remove(i);
-                note = Some(why);
             }
         }
         D::watch_clicks(!self.list.is_empty() || self.last.is_some());
@@ -297,7 +346,7 @@ impl Dictation {
         let look = self.look.take().unwrap_or_else(D::look);
         let f = look.recv_timeout(Duration::from_millis(600)).unwrap_or_default();
         let before = f.before.unwrap_or(last.filter(|l| l.0 == window).map(|l| l.1));
-        self.place = Some(Place { window, open: f.takes_text && window.is_some(), space: text::spaced(before, first) });
+        self.place = Some(Place { window, open: f.takes_text && window.is_some(), space: text::spaced(before, first), secret: f.secret });
     }
 
     /// Makes the field say this instead of what is there from this dictation. False when it no longer can.
@@ -315,5 +364,150 @@ impl Dictation {
         self.typed = text.into();
         D::typed(!self.ending && !text.is_empty());
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::sync::mpsc::{Sender, channel};
+
+    /// What the desktop of the test is, and what was done to it.
+    #[derive(Default)]
+    struct Pc {
+        field: String,
+        clipboard: String,
+        window: isize,
+        secret: bool,
+        stuck: bool,
+        over: Vec<u32>,
+    }
+    thread_local!(static PC: RefCell<Pc> = RefCell::default());
+    fn pc<R>(f: impl FnOnce(&mut Pc) -> R) -> R {
+        PC.with_borrow_mut(f)
+    }
+
+    struct Desk;
+    impl Desktop for Desk {
+        const PASTE: &'static str = "Ctrl+V";
+        fn front() -> Option<isize> {
+            Some(pc(|p| p.window))
+        }
+        fn look() -> Receiver<Field> {
+            let (tell, answer) = channel();
+            tell.send(Field { takes_text: true, before: None, secret: pc(|p| p.secret) }).unwrap();
+            answer
+        }
+        fn type_text(delete: usize, text: &str) {
+            pc(|p| {
+                let keep = p.field.chars().count() - delete;
+                p.field = p.field.chars().take(keep).chain(text.chars()).collect();
+            });
+        }
+        fn clicked() -> bool {
+            false
+        }
+        fn watch_clicks(_: bool) {}
+        fn typed(_: bool) {}
+        fn over(id: u32) {
+            pc(|p| p.over.push(id));
+        }
+        fn copy(text: &str) -> bool {
+            pc(|p| {
+                if !p.stuck {
+                    p.clipboard = text.into();
+                }
+                !p.stuck
+            })
+        }
+    }
+
+    /// Dictations whose news come from the test. The microphone of them is never there.
+    fn new() -> (Dictations<Desk>, Sender<News>, Prefs) {
+        const NONE: System = System { list: Vec::new, default: || None, open: |_| Err("none".into()) };
+        let (tell, news) = channel();
+        let mut prefs = Prefs::load(&["a"]);
+        (prefs.recent, prefs.history) = (Vec::new(), true);
+        (Dictations { news, ..Dictations::new(NONE, || {}) }, tell, prefs)
+    }
+    fn heard(id: u32, s: &str) -> News {
+        News::Heard { id, all: s.into(), sure: s.into() }
+    }
+    fn done(id: u32, s: &str, why: Option<&str>) -> News {
+        News::Done { id, all: s.into(), mute: false, why: why.map(String::from) }
+    }
+    fn note(s: Option<Show>) -> String {
+        match s {
+            Some(Show::Note(s)) => s,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn what_was_heard_is_not_lost() {
+        let _home = crate::prefs::tests::home();
+        let (mut d, tell, mut prefs) = new();
+        // the microphone was unplugged in the middle
+        d.key(Say::Start, &prefs);
+        tell.send(heard(1, "one two")).unwrap();
+        d.news(&mut prefs);
+        tell.send(done(1, "one two three", Some("Gone."))).unwrap();
+        assert_eq!(note(d.news(&mut prefs)), "Gone.");
+        assert_eq!(pc(|p| (p.field.clone(), p.over.clone())), ("one two three".into(), vec![1]));
+        assert_eq!(prefs.recent, ["one two three"]);
+        // and after the user went elsewhere. Even if the last words of it are lost
+        d.key(Say::Start, &prefs);
+        tell.send(heard(2, "four")).unwrap();
+        d.news(&mut prefs);
+        pc(|p| p.window = 5);
+        tell.send(done(2, "", Some("Gone."))).unwrap();
+        let end = fill("dictation.moved", &[("keys", "Ctrl+V")]);
+        assert_eq!(note(d.news(&mut prefs)), format!("Gone. {end}"));
+        assert_eq!((pc(|p| p.clipboard.clone()), &*prefs.recent[0]), ("four".into(), "four"));
+        // the user had let go: the shortcut knows
+        d.key(Say::Start, &prefs);
+        d.key(Say::Finish, &prefs);
+        tell.send(done(3, "", Some("Gone."))).unwrap();
+        d.news(&mut prefs);
+        assert_eq!(pc(|p| p.over.clone()), [1, 2]);
+        assert!(d.idle());
+    }
+
+    #[test]
+    fn passwords_and_a_clipboard_that_is_taken() {
+        let _home = crate::prefs::tests::home();
+        let (mut d, tell, mut prefs) = new();
+        pc(|p| p.secret = true);
+        d.key(Say::Start, &prefs);
+        d.key(Say::Finish, &prefs);
+        tell.send(done(1, "open sesame", None)).unwrap();
+        d.news(&mut prefs);
+        assert_eq!((pc(|p| p.field.clone()), prefs.recent.len()), ("open sesame".into(), 0));
+        // it does not say that it was copied when it was not
+        for (secret, text) in [(false, "dictation.stuck.kept"), (true, "dictation.stuck")] {
+            pc(|p| (p.secret, p.stuck) = (secret, true));
+            d.key(Say::Start, &prefs);
+            let id = d.list[0].take.id;
+            tell.send(heard(id, "one")).unwrap();
+            d.news(&mut prefs);
+            d.key(Say::Finish, &prefs);
+            pc(|p| p.window += 1);
+            tell.send(done(id, "one two", None)).unwrap();
+            assert_eq!(note(d.news(&mut prefs)), t(text));
+        }
+        assert_eq!(prefs.recent, ["one two"]);
+    }
+
+    #[test]
+    fn over() {
+        let o = Over::new();
+        assert!(!o.take());
+        o.start();
+        o.end(1);
+        assert!(o.take() && !o.take());
+        o.end(1);
+        o.start(); // the user was faster
+        assert!(!o.take());
     }
 }

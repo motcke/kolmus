@@ -61,7 +61,8 @@ fn ask() -> Option<Field> {
     let role = get(&e, "AXRole").and_then(|r| r.downcast::<CFString>().ok()).map(|r| r.to_string()).unwrap_or_default();
     let range = get(&e, "AXSelectedTextRange").and_then(|r| r.downcast::<AXValue>().ok());
     let writable = range.is_some() && role != "AXWebArea";
-    Some(Field { takes_text: writable || !COMMANDS.contains(&role.as_str()), before: range.and_then(|r| before(&e, &r)) })
+    let secret = get(&e, "AXSubrole").and_then(|r| r.downcast::<CFString>().ok()).is_some_and(|r| r.to_string() == "AXSecureTextField");
+    Some(Field { takes_text: writable || !COMMANDS.contains(&role.as_str()), before: range.and_then(|r| before(&e, &r)), secret })
 }
 
 fn before(e: &AXUIElement, selected: &AXValue) -> Option<Option<char>> {

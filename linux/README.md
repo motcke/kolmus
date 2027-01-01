@@ -24,7 +24,7 @@ sudo apt install ./kolmus-amd64.deb      # Ubuntu, Debian, Mint
 sudo dnf install ./kolmus-x86_64.rpm     # Fedora
 ```
 
-למחשבי ARM: `kolmus-arm64.deb` או `kolmus-aarch64.rpm`. אחר כך פותחים את קולמוס מרשימת התוכנות. גרסה חדשה מתקינים באותה פקודה.
+למחשבי ARM: `kolmus-arm64.deb` או `kolmus-aarch64.rpm`. אחר כך פותחים את קולמוס מרשימת התוכנות. גרסה חדשה מתקינים באותה פקודה, ואז פותחים את קולמוס: החדשה תופסת את מקום זו שפועלת.
 
 ## איך זה עובד בכל שולחן עבודה
 

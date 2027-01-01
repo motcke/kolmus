@@ -15,7 +15,9 @@ use kolmus_core::prefs::{self, Prefs};
 use kolmus_core::ui::{self, fill, t};
 use kolmus_core::{curl, download::Piece, update};
 use std::cell::{Cell, RefCell};
-use std::path::Path;
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
@@ -75,8 +77,13 @@ impl dictation::Desktop for Desktop {
     fn typed(yes: bool) {
         keys::typed(yes);
     }
-    fn copy(text: &str) {
-        copy(text);
+    fn over(id: u32) {
+        if keys::over(id) {
+            hands::get().talk(Talk::No); // or the next keys would still be taken from the program in front
+        }
+    }
+    fn copy(text: &str) -> bool {
+        copy(text)
     }
 }
 
@@ -224,28 +231,23 @@ pub fn launch_file(file: &Path) {
     launch(&gio::File::for_path(file).uri());
 }
 
-fn copy(text: &str) {
+fn copy(text: &str) -> bool {
     if hands::on_wayland() && wayland::copy(text, false) {
-        return;
+        return true;
     }
     // GNOME gives the clipboard only to a window that is in front, but takes it from any program of X11
     thread_local!(static X11: Option<gdk::Display> = std::env::var("DISPLAY").ok().and_then(|d| gdk::Display::open(Some(d.as_str()))));
     let other = X11.with(|d| d.as_ref().filter(|_| hands::on_wayland()).map(|d| d.clipboard()));
-    if let Some(c) = other.or_else(|| gdk::Display::default().map(|d| d.clipboard())) {
-        c.set_text(text);
-    }
+    let Some(c) = other.or_else(|| gdk::Display::default().map(|d| d.clipboard())) else { return false };
+    c.set_text(text);
+    true
 }
 
 /// Something was chosen in the menu.
 pub fn act(what: Do) {
     match what {
         Do::Settings => open_settings(),
-        Do::Exit => {
-            hands::get().rest();
-            keys::stop();
-            // IBus gets its place back on a thread
-            glib::timeout_add_local_once(Duration::from_millis(150), || std::process::exit(0));
-        }
+        Do::Exit => leave(|| std::process::exit(0)),
         Do::Download => launch(PAGE),
         Do::Recent(i) => {
             if let Some(t) = with(|a| a.prefs.recent.get(i).cloned()) {
@@ -262,6 +264,22 @@ pub fn act(what: Do) {
             settings::refresh();
         }
     }
+}
+
+fn leave(then: impl FnOnce() + 'static) {
+    hands::get().rest();
+    keys::stop();
+    // IBus gets its place back on a thread
+    glib::timeout_add_local_once(Duration::from_millis(150), then);
+}
+
+/// A new version was installed while this one runs, and the user opened it: it comes in the place of this one.
+fn restart(new: PathBuf) {
+    leave(move || {
+        let why = Command::new(new).exec();
+        eprintln!("{why}");
+        std::process::exit(1);
+    });
 }
 
 fn open_settings() {
@@ -320,6 +338,8 @@ pub fn run() {
         let quiet = line.arguments().iter().any(|a| a == startup::QUIET);
         if !started.replace(true) {
             start(app, quiet);
+        } else if let Some(new) = startup::replaced().filter(|_| !quiet) {
+            restart(new);
         } else if !quiet {
             open_settings(); // it was opened again while it runs
         }

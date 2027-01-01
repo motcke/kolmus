@@ -2,14 +2,19 @@
 
 use crate::chord::{self, Say};
 use crate::{app, hands, x11};
+use kolmus_core::dictation::Over;
 use std::io::{Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering::Relaxed};
 use std::time::Duration;
 
 /// Text of the current dictation is already in the field.
 pub static TYPED: AtomicBool = AtomicBool::new(false);
+/// A dictation that ended by itself.
+pub static OVER: Over = Over::new();
+/// How many dictations kolmus-keys started since it runs: only whether that is odd matters.
+static STARTS: AtomicU8 = AtomicU8::new(0);
 static CLICKED: AtomicBool = AtomicBool::new(false);
 pub static SHORTCUT: AtomicUsize = AtomicUsize::new(0);
 /// There is a keyboard, and it can be read.
@@ -24,6 +29,10 @@ pub fn hears() -> bool {
 pub fn say(s: Say) {
     if s == Say::Touched {
         CLICKED.store(true, Relaxed);
+    }
+    if s == Say::Start {
+        OVER.start();
+        STARTS.fetch_add(1, Relaxed);
     }
     app::say(s);
 }
@@ -78,6 +87,7 @@ fn start(which: usize) -> Option<impl Read> {
     let places = [program.with_file_name("kolmus-keys"), "/usr/lib/kolmus/kolmus-keys".into()];
     let mut c = places.iter().filter(|p| p.exists()).find_map(|p| Command::new(p).arg(which.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok())?;
     let (input, out) = (c.stdin.take()?, c.stdout.take()?);
+    STARTS.store(0, Relaxed);
     *EAR.lock().unwrap() = Some((c, input));
     Some(out)
 }
@@ -88,6 +98,19 @@ pub fn typed(yes: bool) {
     {
         let _ = input.write_all(if yes { b"1" } else { b"0" });
     }
+}
+
+/// This dictation ended by itself. False when the user is already in the next one.
+pub fn over(id: u32) -> bool {
+    OVER.end(id);
+    if !hands::on_wayland() {
+        return OVER.last(id); // x11.rs asks OVER
+    }
+    let now = OVER.take();
+    if now && let Some((_, input)) = &mut *EAR.lock().unwrap() {
+        let _ = input.write_all(&[b'2' + STARTS.load(Relaxed) % 2]);
+    }
+    now
 }
 
 /// Whether there was a click, or a key, since the last time this was asked.

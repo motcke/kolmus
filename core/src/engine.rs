@@ -4,6 +4,7 @@
 use crate::speech::{self, Speech};
 use crate::mic::{self, Device, System};
 use crate::ui::fill;
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -13,15 +14,25 @@ pub enum News {
     Opened { id: u32, name: String, instead: bool },
     /// The text so far, and the part of it that stays for good.
     Heard { id: u32, all: String, sure: String },
-    Done { id: u32, all: String, mute: bool },
-    Failed { id: u32, why: String },
+    /// It is over. `why`: it ended by itself, before the user ended it, and `all` is what was heard until then.
+    Done { id: u32, all: String, mute: bool, why: Option<String> },
 }
 
 enum Job {
     Warm(String),
     Start { id: u32, choice: String, words: String, cancelled: Arc<AtomicBool> },
     Audio(u32, Vec<f32>),
-    End { id: u32, mute: bool },
+    /// Nothing more comes from the microphone: whether there was only silence, or what went wrong.
+    End { id: u32, end: Result<bool, String> },
+}
+
+impl Job {
+    fn id(&self) -> Option<u32> {
+        match self {
+            Job::Warm(_) => None,
+            Job::Start { id, .. } | Job::Audio(id, _) | Job::End { id, .. } => Some(*id),
+        }
+    }
 }
 
 pub struct Engine {
@@ -88,53 +99,125 @@ impl Engine {
             let audio = |pcm| {
                 let _ = jobs.send(Job::Audio(id, pcm));
             };
-            let opened = system.open(microphone.as_ref()).and_then(|mut o| {
+            let end = system.open(microphone.as_ref()).and_then(|mut o| {
                 news.tell(News::Opened { id, name: o.name, instead: o.instead });
                 mic::record(&mut *o.source, &stop, audio)
             });
-            match opened {
-                Ok(mute) => drop(jobs.send(Job::End { id, mute })),
-                Err(why) => news.tell(News::Failed { id, why }),
-            }
+            // also when it failed: what was heard until then is not lost
+            let _ = jobs.send(Job::End { id, end });
         });
         take
     }
 }
 
+/// The dictation that is being recognized.
+struct Open {
+    id: u32,
+    speech: Speech,
+    cancelled: Arc<AtomicBool>,
+}
+
+/// One dictation after another. The next may start while the end of the one before it is still on its way from the
+/// microphone, and then it waits.
 fn recognize(todo: Receiver<Job>, out: Out) {
-    let mut open: Option<(u32, Speech, Arc<AtomicBool>)> = None;
+    let mut open: Option<Open> = None;
+    let mut waiting = VecDeque::new();
     for job in todo {
-        if open.as_ref().is_some_and(|(_, _, cancelled)| cancelled.load(Relaxed)) {
-            open = None;
+        waiting.push_back(job);
+        loop {
+            open.take_if(|o| o.cancelled.load(Relaxed));
+            let next = open.as_ref().map_or(Some(0), |o| waiting.iter().position(|j: &Job| j.id() == Some(o.id)));
+            let Some(job) = next.and_then(|i| waiting.remove(i)) else { break };
+            one(job, &mut open, &out);
         }
-        let mut failed = None;
-        match job {
-            Job::Warm(choice) => drop(speech::warm(&choice)),
-            Job::Start { id, choice, words, cancelled } => match Speech::new(&choice, &words) {
-                Ok(s) => open = Some((id, s, cancelled)),
-                Err(why) => failed = Some((id, why)),
-            },
-            Job::Audio(id, pcm) => {
-                if let Some((_, s, _)) = open.as_mut().filter(|o| o.0 == id) {
-                    match s.push(&pcm) {
-                        Ok(true) => out.tell(News::Heard { id, all: s.all().into(), sure: s.sure().into() }),
-                        Ok(false) => {}
-                        Err(why) => failed = Some((id, why)),
-                    }
+    }
+}
+
+fn one(job: Job, open: &mut Option<Open>, out: &Out) {
+    let failed = |why: String| Some(fill("dictation.failed", &[("why", &why)]));
+    match job {
+        Job::Warm(choice) => drop(speech::warm(&choice)),
+        Job::Start { cancelled, .. } if cancelled.load(Relaxed) => {}
+        Job::Start { id, choice, words, cancelled } => match Speech::new(&choice, &words) {
+            Ok(speech) => *open = Some(Open { id, speech, cancelled }),
+            Err(why) => out.tell(News::Done { id, all: String::new(), mute: false, why: failed(why) }),
+        },
+        Job::Audio(id, pcm) => {
+            let Some(o) = open.as_mut().filter(|o| o.id == id) else { return };
+            match o.speech.push(&pcm) {
+                Ok(true) => out.tell(News::Heard { id, all: o.speech.all().into(), sure: o.speech.sure().into() }),
+                Ok(false) => {}
+                Err(why) => {
+                    out.tell(News::Done { id, all: o.speech.all().into(), mute: false, why: failed(why) });
+                    *open = None;
                 }
             }
-            Job::End { id, mute } => {
-                if let Some((_, mut s, _)) = open.take_if(|o| o.0 == id) {
-                    match s.finish() {
-                        Ok(()) => out.tell(News::Done { id, all: s.all().into(), mute }),
-                        Err(why) => failed = Some((id, why)),
-                    }
-                }
+        }
+        Job::End { id, end } => {
+            let Some(mut o) = open.take_if(|o| o.id == id) else { return };
+            let last = o.speech.finish();
+            let (mute, why) = match (end, last) {
+                (Err(why), _) => (false, Some(why)),
+                (Ok(_), Err(why)) => (false, failed(why)),
+                (Ok(mute), Ok(())) => (mute, None),
+            };
+            out.tell(News::Done { id, all: o.speech.all().into(), mute, why });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mic::{Device, FRAME, Source};
+    use std::time::Duration;
+
+    /// A microphone that is slow to open, hears nothing, and breaks after so many frames.
+    struct Slow(u32);
+    impl Source for Slow {
+        fn read(&mut self) -> Result<Vec<i16>, String> {
+            std::thread::sleep(Duration::from_millis(20));
+            self.0 = self.0.checked_sub(1).ok_or("unplugged")?;
+            Ok(vec![0; FRAME])
+        }
+    }
+    const SYSTEM: System = System {
+        list: || vec![Device { id: "breaks".into(), name: "?".into() }],
+        default: || None,
+        open: |id| {
+            std::thread::sleep(Duration::from_millis(150));
+            Ok(Box::new(Slow(if id.is_some() { 5 } else { u32::MAX })))
+        },
+    };
+
+    fn next(news: &Receiver<News>) -> (u32, bool, Option<String>) {
+        loop {
+            if let News::Done { id, mute, why, .. } = news.recv_timeout(Duration::from_secs(60)).expect("it never ended") {
+                return (id, mute, why);
             }
         }
-        if let Some((id, why)) = failed {
-            open = None;
-            out.tell(News::Failed { id, why: fill("dictation.failed", &[("why", &why)]) });
-        }
+    }
+
+    #[test]
+    fn one_right_after_another() {
+        let (mut e, news) = Engine::new(SYSTEM, || {});
+        let a = e.start("he", String::new(), None);
+        a.finish();
+        let b = e.start("he", String::new(), None); // the microphone of the first is not even open yet
+        b.finish();
+        assert_eq!([next(&news), next(&news)], [(1, true, None), (2, true, None)], "both end, and in their order");
+        // one that was cancelled is not waited for
+        let c = e.start("he", String::new(), None);
+        let d = e.start("he", String::new(), None);
+        drop(c);
+        d.finish();
+        assert_eq!(next(&news), (4, true, None));
+    }
+
+    #[test]
+    fn a_microphone_that_breaks() {
+        let (mut e, news) = Engine::new(SYSTEM, || {});
+        let _a = e.start("he", String::new(), (SYSTEM.list)().pop());
+        assert_eq!(next(&news), (1, false, Some("unplugged".into())));
     }
 }

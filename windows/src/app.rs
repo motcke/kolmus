@@ -21,7 +21,7 @@ use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::*;
 use windows::Win32::System::Ole::CF_UNICODETEXT;
-use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
@@ -79,8 +79,11 @@ impl dictation::Desktop for Desktop {
     fn typed(yes: bool) {
         keys::TYPED.store(yes, Relaxed);
     }
-    fn copy(text: &str) {
-        copy(text);
+    fn over(id: u32) {
+        keys::OVER.end(id);
+    }
+    fn copy(text: &str) -> bool {
+        copy(text)
     }
 }
 
@@ -196,15 +199,17 @@ fn ask_about_updates() {
     settings::refresh();
 }
 
-fn copy(text: &str) {
+/// False when another program did not let go of the clipboard.
+fn copy(text: &str) -> bool {
     let t = wide(text);
+    let mut done = false;
     unsafe {
         // another program may be holding it
         if (0..10).all(|i| {
             std::thread::sleep(Duration::from_millis(i * 5));
             OpenClipboard(Some(main_window())).is_err()
         }) {
-            return;
+            return false;
         }
         let _ = EmptyClipboard();
         if let Ok(h) = GlobalAlloc(GMEM_MOVEABLE, t.len() * 2) {
@@ -212,11 +217,12 @@ fn copy(text: &str) {
             if !p.is_null() {
                 std::ptr::copy_nonoverlapping(t.as_ptr(), p.cast(), t.len());
                 let _ = GlobalUnlock(h);
-                let _ = SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(h.0)));
+                done = SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(h.0))).is_ok();
             }
         }
         let _ = CloseClipboard();
     }
+    done
 }
 
 fn icon(what: NOTIFY_ICON_MESSAGE, keys: &str) {
@@ -280,7 +286,7 @@ fn menu(window: HWND) {
             OPEN_SETTINGS => open_settings(),
             DOWNLOAD => drop(launch(update::PAGE)),
             EXIT => drop(DestroyWindow(window)),
-            RECENT.. => copy(&recent[id - RECENT]),
+            RECENT.. => drop(copy(&recent[id - RECENT])),
             LANGUAGES.. => with(|a| {
                 a.prefs.choose(&circle[id - LANGUAGES]);
                 a.settings_changed();
@@ -324,6 +330,22 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
     LRESULT(0)
 }
 
+/// Whether Kolmus that already runs, with this window, is an older Kolmus.exe: then it makes room for this one. Otherwise
+/// a new version that is opened would only show the settings of the old one.
+fn replaces(window: HWND) -> bool {
+    let Some((path, process)) = package::program(window) else { return false };
+    let mine = std::env::current_exe().unwrap_or_default();
+    if package::inside() || package::from_store(&path) || path == mine || !package::version(&path).is_none_or(|v| latest::newer(VERSION, &v)) {
+        return false;
+    }
+    unsafe {
+        let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
+        let gone = WaitForSingleObject(process, 5000) == WAIT_OBJECT_0;
+        let _ = CloseHandle(process);
+        gone
+    }
+}
+
 pub fn run() {
     package::settle();
     std::panic::set_hook(Box::new(|p| {
@@ -331,14 +353,18 @@ pub fn run() {
         let _ = std::fs::write(prefs::folder().join("error.txt"), format!("{}\n{p}\n", env!("CARGO_PKG_VERSION")));
     }));
     unsafe {
-        // one is enough, also of Kolmus.exe and the Store's together; the second only shows that it is running
+        // one is enough, also of Kolmus.exe and the Store's together; the second only shows that it is running, unless it
+        // is a newer version
         let _only = CreateMutexW(None, false, w!("Local\\Kolmus"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            if let (false, Ok(w)) = (startup::quiet(), FindWindowW(CLASS, None)) {
-                let _ = AllowSetForegroundWindow(ASFW_ANY);
-                let _ = PostMessageW(Some(w), WM_AGAIN, WPARAM(0), LPARAM(0));
+            let running = if startup::quiet() { None } else { FindWindowW(CLASS, None).ok() };
+            if !running.is_some_and(|w| replaces(w)) {
+                if let Some(w) = running {
+                    let _ = AllowSetForegroundWindow(ASFW_ANY);
+                    let _ = PostMessageW(Some(w), WM_AGAIN, WPARAM(0), LPARAM(0));
+                }
+                return;
             }
-            return;
         }
         let module = GetModuleHandleW(None).unwrap_or_default();
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(events), hInstance: module.into(), lpszClassName: CLASS, ..Default::default() });

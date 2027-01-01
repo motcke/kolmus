@@ -10,6 +10,8 @@ use std::sync::{Mutex, OnceLock};
 const ACCESSIBLE: &str = "org.a11y.atspi.Accessible";
 const TEXT: &str = "org.a11y.atspi.Text";
 const EDITABLE: u32 = 7;
+/// The role of a field for a password.
+const PASSWORD: u32 = 40;
 /// Where letters are commands: buttons and things to mark, pictures, links, lists, menus, tabs, tables, trees, and pages.
 const COMMANDS: [u32; 24] = [7, 8, 26, 27, 31, 32, 33, 34, 35, 37, 38, 43, 44, 45, 55, 56, 62, 63, 65, 66, 82, 88, 91, 95];
 
@@ -70,7 +72,7 @@ fn ask() -> Option<Field> {
     let role = call(c, at, ACCESSIBLE, "GetRole", &().to_variant())?.child_value(0).get::<u32>()?;
     let states = call(c, at, ACCESSIBLE, "GetState", &().to_variant())?.child_value(0).get::<Vec<u32>>()?;
     let editable = states.first().is_some_and(|s| s >> EDITABLE & 1 == 1);
-    Some(Field { takes_text: editable || !COMMANDS.contains(&role), before: before(c, at).filter(|_| editable) })
+    Some(Field { takes_text: editable || !COMMANDS.contains(&role), before: before(c, at).filter(|_| editable), secret: role == PASSWORD })
 }
 
 fn before(c: &DBusConnection, at: (&str, &str)) -> Option<Option<char>> {

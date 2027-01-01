@@ -176,7 +176,7 @@ pub fn choices(system: System, chosen: Option<&Device>) -> Choices {
 }
 
 /// Records until `stop`, and one frame more, for the end of the last word. Tells whether there was nothing but silence,
-/// as when the microphone is blocked.
+/// as when the microphone is blocked. One that is too long ends as if something went wrong, so that the user is told.
 pub fn record(source: &mut dyn Source, stop: &AtomicBool, mut hear: impl FnMut(Vec<f32>)) -> Result<bool, String> {
     let (mut total, mut mute, mut last) = (0, true, false);
     while total < LIMIT && !last {
@@ -188,7 +188,7 @@ pub fn record(source: &mut dyn Source, stop: &AtomicBool, mut hear: impl FnMut(V
         hear(pcm.iter().map(|s| *s as f32 / 32768.0).collect());
     }
     LEVEL.store(0, Relaxed);
-    Ok(mute)
+    if last { Ok(mute) } else { Err(t("dictation.long").into()) }
 }
 
 /// For tests: recordings in place of the microphones, at the speed of life, and then silence. mics.txt in the settings

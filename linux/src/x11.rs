@@ -269,6 +269,9 @@ fn watch(ready: impl FnOnce()) -> std::result::Result<(), Box<dyn std::error::Er
         if chord.0 != which {
             chord = (which, Chord::new(CHOICES[which].2));
         }
+        if keys::OVER.take() {
+            chord.1.over();
+        }
         if let Some(s) = chord.1.key((key as u16).saturating_sub(EVENT as u16), down, TYPED.load(Relaxed)) {
             keys::say(s);
         }

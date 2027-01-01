@@ -163,6 +163,13 @@ impl Chord {
         a.send.push((key, true));
     }
 
+    /// The dictation ended by itself, and the keys may still be down.
+    pub fn over(&mut self) {
+        if matches!(self.mode, Mode::Hold | Mode::Free) {
+            self.mode = if self.down.is_empty() { Mode::Idle } else { Mode::Rest };
+        }
+    }
+
     /// The keyboard went elsewhere, as when the screen is locked. True if it was in the middle of a dictation.
     pub fn reset(&mut self) -> bool {
         let talking = matches!(self.mode, Mode::Hold | Mode::Free);
@@ -330,6 +337,24 @@ mod tests {
         assert!(p.chord.reset());
         p.key(W, false).key(C, false).key(C, true);
         assert_eq!(p.said, [Say::Start]);
+    }
+
+    #[test]
+    fn over() {
+        // without holding: the next key is the user's
+        let mut p = Pc::new(CHOICES[0].2);
+        p.key(C, true).key(W, true).key(SPACE, true).key(SPACE, false).key(W, false).key(C, false);
+        p.chord.over();
+        p.key(A, true).key(A, false);
+        assert!(p.saw.iter().any(|s| *s == (A, vec![])));
+        p.key(C, true).key(W, true);
+        assert_eq!(p.said, [Say::Start, Say::Free, Say::Touched, Say::Start]);
+        // and while holding
+        p.chord.over();
+        p.key(W, false).key(C, false);
+        assert!(p.down.is_empty() && p.chord.down.is_empty());
+        p.key(C, true).key(W, true);
+        assert_eq!(p.said[4..], [Say::Start]);
     }
 
     #[test]

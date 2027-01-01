@@ -1,2 +1,20 @@
 1 ICON "kolmus.ico"
 1 24 "kolmus.manifest"
+// KOLMUS_VERSION comes from Cargo.toml, by build.rs. src/package.rs reads it
+1 VERSIONINFO
+FILEVERSION KOLMUS_VERSION
+PRODUCTVERSION KOLMUS_VERSION
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Kolmus"
+      VALUE "ProductName", "Kolmus"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

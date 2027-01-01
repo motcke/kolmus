@@ -10,6 +10,12 @@ fn file() -> PathBuf {
     base.unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config")).join("autostart/il.kolmus.desktop")
 }
 
+/// The program that is now where this one was, when a new version was installed since this one started.
+pub fn replaced() -> Option<PathBuf> {
+    let now = std::fs::read_link("/proc/self/exe").ok()?;
+    now.to_str()?.strip_suffix(" (deleted)").map(PathBuf::from).filter(|p| p.exists())
+}
+
 /// The settings of a desktop turn it off with a line in the file.
 pub fn is_on() -> bool {
     std::fs::read_to_string(file()).is_ok_and(|s| !s.lines().any(|l| matches!(l.trim(), "Hidden=true" | "X-GNOME-Autostart-enabled=false")))

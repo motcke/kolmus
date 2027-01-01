@@ -5,7 +5,7 @@
 
 use crate::app;
 use crate::chord::{self, Chord};
-use kolmus_core::dictation::Say;
+use kolmus_core::dictation::{Over, Say};
 use objc2_application_services::{AXIsProcessTrusted, AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt};
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFMachPort, CFRetained, CFRunLoop, CFType, kCFRunLoopCommonModes};
 use objc2_core_graphics::*;
@@ -24,6 +24,8 @@ const PIECE: usize = 20;
 
 /// Text of the current dictation is already in the field.
 pub static TYPED: AtomicBool = AtomicBool::new(false);
+/// A dictation that ended by itself.
+pub static OVER: Over = Over::new();
 static CLICKED: AtomicBool = AtomicBool::new(false);
 static WATCH: AtomicBool = AtomicBool::new(false);
 static SHORTCUT: AtomicUsize = AtomicUsize::new(0);
@@ -71,9 +73,15 @@ unsafe extern "C-unwind" fn event(_: CGEventTapProxy, kind: CGEventType, event: 
         if *which != want {
             (*which, *c) = (want, Chord::new(chord::CHOICES[want].2));
         }
+        if OVER.take() {
+            c.over();
+        }
         if kind == CGEventType::FlagsChanged { (false, c.held(held(e))) } else { c.key(code(e), kind == CGEventType::KeyDown, TYPED.load(Relaxed)) }
     });
     if let Some(s) = say {
+        if s == Say::Start {
+            OVER.start();
+        }
         app::say(s);
     }
     if swallow { null_mut() } else { pass }

@@ -62,8 +62,11 @@ impl dictation::Desktop for Desktop {
     fn typed(yes: bool) {
         keys::TYPED.store(yes, std::sync::atomic::Ordering::Relaxed);
     }
-    fn copy(text: &str) {
-        copy(text);
+    fn over(id: u32) {
+        keys::OVER.end(id);
+    }
+    fn copy(text: &str) -> bool {
+        copy(text)
     }
 }
 
@@ -172,10 +175,10 @@ pub fn launch(what: &str) {
     let _ = Command::new("/usr/bin/open").arg(what).spawn();
 }
 
-fn copy(text: &str) {
+fn copy(text: &str) -> bool {
     let board = NSPasteboard::generalPasteboard();
     board.clearContents();
-    board.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
+    board.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString })
 }
 
 /// Asks once, in so many words, whether it may use the internet.

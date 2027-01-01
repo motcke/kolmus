@@ -30,6 +30,9 @@ const BACKSPACE: (u32, u32) = (0xFF08, 14);
 /// Ctrl, Alt and Super, as GNOME and as GTK say it.
 const OTHERS: u32 = 4 | 8 | 64 | 1 << 26 | 1 << 28;
 const RELEASED: u32 = 1 << 30;
+/// What IBus says that a field is for.
+const PASSWORD: u32 = 8;
+const PIN: u32 = 9;
 
 const WHAT: &str = r#"<node>
 <interface name="org.freedesktop.IBus.Factory"><method name="CreateEngine"><arg type="s" direction="in"/><arg type="o" direction="out"/></method></interface>
@@ -60,6 +63,8 @@ struct State {
     focused: bool,
     /// What the program told of the text before the cursor. None: it did not tell.
     before: Option<Option<char>>,
+    /// It is for a password, or a PIN.
+    secret: bool,
     /// What is shown, and may still change.
     tail: String,
     talk: Option<Talk>,
@@ -181,7 +186,15 @@ impl Shared {
                 .register_object(path, &what)
                 .method_call(move |_, _, _, _, method, with, answer| answer.return_value(s.asked(method, &with).as_ref()))
                 .property(|_, _, _, _, name| (name == "ActiveSurroundingText",).to_variant()) // it wants to know what is before the cursor
-                .set_property(|_, _, _, _, _, _| true)
+                .set_property({
+                    let s = self.clone();
+                    move |_, _, _, _, name, v| {
+                        if let Some((purpose, _)) = v.get::<(u32, u32)>().filter(|_| name == "ContentType") {
+                            s.set(|s| s.secret = [PASSWORD, PIN].contains(&purpose));
+                        }
+                        true
+                    }
+                })
                 .build();
             id.ok()?;
         }
@@ -231,7 +244,7 @@ impl Shared {
                 self.set(|s| {
                     // what was shown is put in by the program itself
                     lost = s.focused && s.on && s.talk.is_some();
-                    (s.focused, s.before) = (false, None);
+                    (s.focused, s.before, s.secret) = (false, None, false);
                     s.tail.clear();
                 });
                 if lost {
@@ -391,7 +404,7 @@ impl Hands for Method {
                 (g.focused, g.before)
             };
             let (focused, before) = if until(|s| s.focused, 450).0 { until(|s| s.before.is_some(), 120) } else { (false, None) };
-            let _ = tell.send(Field { takes_text: focused, before });
+            let _ = tell.send(Field { takes_text: focused, before, secret: s.state().secret });
         });
         answer
     }

@@ -53,7 +53,8 @@ unsafe fn ask() -> Result<(Field, bool)> {
         let web = matches!(e.CurrentFrameworkId()?.to_string().as_str(), "Chrome" | "Gecko");
         let page = web && kind == UIA_DocumentControlTypeId;
         let takes_text = if page { writable != Ok(false) } else { !COMMANDS.contains(&kind) || writable == Ok(true) };
-        Ok((Field { takes_text, before: before(&e).ok() }, web))
+        let secret = e.CurrentIsPassword().is_ok_and(|p| p.as_bool());
+        Ok((Field { takes_text, before: before(&e).ok(), secret }, web))
     }
 }
 
