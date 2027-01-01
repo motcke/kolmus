@@ -23,7 +23,7 @@ public class App extends Application {
 
     /** Where it happened, without the messages: they may quote text. */
     static String trace(Throwable e, String version) {
-        StringBuilder b = new StringBuilder("גרסה ").append(version).append('\n');
+        StringBuilder b = new StringBuilder("version ").append(version).append('\n');
         for (int deep = 0; e != null && deep < 4; e = e.getCause(), deep++) {
             b.append(e.getClass().getName()).append('\n');
             StackTraceElement[] at = e.getStackTrace();

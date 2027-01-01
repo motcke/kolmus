@@ -71,7 +71,6 @@ final class Bubble implements Engine.Listener {
         words.setTextSize(17);
         words.setMaxLines(6);
         words.setGravity(Gravity.BOTTOM | Gravity.START);
-        words.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         words.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         words.setPadding(px(14), px(9), px(14), px(9));
         GradientDrawable back = new GradientDrawable();
@@ -93,7 +92,7 @@ final class Bubble implements Engine.Listener {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         at.gravity = Gravity.TOP | Gravity.LEFT;
-        at.setTitle("קולמוס");
+        at.setTitle(s.getString(R.string.app));
         // Whole-screen coordinates, like the keyboard's bounds: newer than the jar this is compiled against, so by name
         try { WindowManager.LayoutParams.class.getMethod("setFitInsetsTypes", int.class).invoke(at, 0); } catch (Exception x) { Log.w("Kolmus", x); }
         try { WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(at, 3); } catch (Exception x) { Log.w("Kolmus", x); }
@@ -158,12 +157,16 @@ final class Bubble implements Engine.Listener {
     private void become(int s) {
         state = s;
         if (s == IDLE) { words.setText(""); words.setVisibility(View.GONE); }
-        else if (words.getVisibility() == View.GONE) { words.setText(gray("מקשיב…", 6)); words.setVisibility(View.VISIBLE); }
+        else if (words.getVisibility() == View.GONE) {
+            String listening = service.getString(R.string.listening);
+            words.setText(gray(listening, listening.length())); words.setVisibility(View.VISIBLE);
+        }
         bar.changed();
         if (s == IDLE && !wanted) hide(); else if (attached) place();
     }
 
     private void say(String text) { Toast.makeText(service, text, Toast.LENGTH_LONG).show(); }
+    private void say(int text) { say(service.getString(text)); }
 
     /** Languages or looks changed in the app. */
     void settings() { bar.changed(); if (attached && state == IDLE) place(); }
@@ -172,10 +175,12 @@ final class Bubble implements Engine.Listener {
 
     private boolean begin() {
         if (service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            say("צריך לאשר לקולמוס גישה למיקרופון");
+            say(R.string.need_mic);
             service.startActivity(new Intent(service, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return false;
         }
+        // what is said goes by its own letters, and what has none by the language of the app
+        words.setTextDirection(Screen.rtl(service) ? View.TEXT_DIRECTION_FIRST_STRONG_RTL : View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         bar.clearWave();
         take = engine.start(prefs.choice(), Text.context(prefs.dictionary()), this);
         return true;
@@ -218,10 +223,10 @@ final class Bubble implements Engine.Listener {
         take = null;
         String text = polish(heard);
         if (text.isEmpty()) {
-            say(mute ? "המיקרופון החזיר שקט מוחלט. בדוק שהמיקרופון לא חסום בהגדרות המהירות." : "לא שמעתי דיבור");
+            say(mute ? R.string.mic_mute : R.string.no_speech);
         } else {
             prefs.remember(text);
-            if (!target.write(text)) say("לא מצאתי שדה טקסט. הטקסט הועתק, אפשר להדביק.");
+            if (!target.write(text)) say(R.string.no_field);
         }
         become(IDLE);
         service.soon();
@@ -253,10 +258,10 @@ final class Bubble implements Engine.Listener {
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
-            setContentDescription("הכתבה");
+            changed();
         }
 
-        void changed() { requestLayout(); invalidate(); }
+        void changed() { setContentDescription(service.getString(R.string.dictation)); requestLayout(); invalidate(); }
         void clearWave() { java.util.Arrays.fill(wave, 0); }
         void level(float v) {
             System.arraycopy(wave, 1, wave, 0, wave.length - 1);
@@ -300,7 +305,7 @@ final class Bubble implements Engine.Listener {
             }
             // waiting, the black is see-through as the user chose, and the yellow stays strong with a black edge
             float solid = state == IDLE && !dragging ? prefs.solid() / 100f : 1;
-            String name = chip() ? Lang.brief(prefs.choice()) : null;
+            String name = chip() ? Lang.brief(prefs.choice(), service.getString(R.string.all)) : null;
             shape.rewind();
             shape.addCircle(mx, cy, half - px(1), Path.Direction.CW);
             if (name != null) {

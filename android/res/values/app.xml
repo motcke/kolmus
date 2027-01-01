@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The name under the icon, in Android's lists and on the first screen: in Hebrew letters on a Hebrew phone, and this everywhere else. Apart from strings.xml, so that it is not translated. -->
+<resources>
+    <string name="app">Kolmus</string>
+</resources>

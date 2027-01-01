@@ -59,7 +59,7 @@ public class LanguagesTest {
         say(e, "fr,de", "de", SAID[4][1]); say(e, "he,fr", "fr", SAID[3][1]);
         // a file that is gone
         File vi = Pack.of("vi").model(dir), aside = new File(dir, "aside"); vi.renameTo(aside);
-        EngineTest.L l = new EngineTest.L("gone"); e.start("vi", "", l); String why = l.f.get(20, TimeUnit.SECONDS); if (!why.equals("failed טעינת המודל נכשלה: חסר קובץ של וייטנאמית")) no(why);
+        EngineTest.L l = new EngineTest.L("gone"); e.start("vi", "", l); String why = l.f.get(20, TimeUnit.SECONDS); if (!why.equals("failed Loading the model failed: a file of Vietnamese is missing")) no(why);
         aside.renameTo(vi);
         System.out.println(bad == 0 ? "LANGUAGES GOOD" : bad + " BAD");
         System.exit(bad > 0 ? 1 : 0);

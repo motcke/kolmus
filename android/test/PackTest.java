@@ -31,7 +31,7 @@ public class PackTest {
     /** What came of it, and which files are left. */
     static String run(Download d) {
         String s;
-        try { s = d.run() ? "good" : "cancelled"; } catch (Download.Problem e) { s = e.getMessage(); }
+        try { s = d.run() ? "good" : "cancelled"; } catch (Download.Problem e) { s = new Texts("").get(e.says, e.with); }
         String[] left = dir.list(); Arrays.sort(left);
         return s + " " + Arrays.toString(left);
     }
@@ -43,8 +43,8 @@ public class PackTest {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", PackTest::answer); server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> { Thread t = new Thread(r); t.setDaemon(true); return t; })); server.start();
         url = "http://127.0.0.1:" + server.getAddress().getPort() + "/m/"; dir = Files.createTempDirectory("packs").toFile();
-        pack = new Pack("xx-yy", file.length, model.length, sha(file), "xx", "א", "X", "yy", "ב", "Y");
-        final String OK = "good [xx-yy.model]", CUT = "החיבור נקטע. מה שירד נשמר, ואפשר להמשיך. [xx-yy.gz]", DAMAGED = "הקובץ הגיע פגום, ונמחק. נסה שוב. []", OFF = "אין חיבור לאינטרנט, או שהוא חסום. []";
+        pack = new Pack("xx-yy", file.length, model.length, sha(file), "xx", 1, "X", "yy", 2, "Y");
+        final String OK = "good [xx-yy.model]", CUT = "The connection was cut. What was downloaded is kept, and you can resume. [xx-yy.gz]", DAMAGED = "The file arrived damaged, and was deleted. Try again. []", OFF = "There is no internet connection, or it is blocked. []";
 
         Download d = get("good"); eq(run(d), OK); eq(d.got, (long) file.length); eq(asked, Arrays.asList("/m/xx-yy.tzf.gz"));
         eq(Arrays.equals(Files.readAllBytes(pack.model(dir).toPath()), model), true); eq(pack.ready(dir), true);
@@ -61,20 +61,20 @@ public class PackTest {
         Files.write(pack.part(dir).toPath(), new byte[5000]); eq(run(get("good")), DAMAGED); eq(run(get("good")), OK); clean();   // the kept part was bad: from the start
         eq(run(get("endless")), DAMAGED);
         Files.write(pack.part(dir).toPath(), new byte[file.length + 1]); eq(run(get("good")), DAMAGED);   // too long
-        eq(run(get("gone")), "הקובץ לא זמין כרגע, או חסום ברשת הזאת (404). []");
-        run(get("cut")); eq(run(get("gone")), "הקובץ לא זמין כרגע, או חסום ברשת הזאת (404). [xx-yy.gz]"); eq(run(get("does not fit")), "הקובץ לא זמין כרגע, או חסום ברשת הזאת (416). []");
-        eq(run(get("a page")), "הגיע משהו אחר במקום הקובץ. אולי הוא חסום ברשת הזאת. []");
-        run(get("cut")); eq(run(get("a page")), "הגיע משהו אחר במקום הקובץ. אולי הוא חסום ברשת הזאת. [xx-yy.gz]"); eq(run(get("good")), OK); clean();
+        eq(run(get("gone")), "The file is not available right now, or is blocked on this network (404). []");
+        run(get("cut")); eq(run(get("gone")), "The file is not available right now, or is blocked on this network (404). [xx-yy.gz]"); eq(run(get("does not fit")), "The file is not available right now, or is blocked on this network (416). []");
+        eq(run(get("a page")), "Something else came in place of the file. It may be blocked on this network. []");
+        run(get("cut")); eq(run(get("a page")), "Something else came in place of the file. It may be blocked on this network. [xx-yy.gz]"); eq(run(get("good")), OK); clean();
 
         final Download slow = get("slow"); Thread t = new Thread(() -> { try { while (slow.got < 50000) Thread.sleep(5); } catch (InterruptedException e) {} slow.cancel(); }); t.start();
         eq(run(slow), "cancelled []"); eq(slow.got < file.length, true); eq(run(get("good")), OK); clean();
 
         way = "good"; asked.clear();
         d = new Download(pack, "xx", url, dir) { @Override long room() { return 1000000; } };
-        eq(run(d), "אין מספיק מקום בטלפון. צריך לפנות עוד 21 מ״ב. []"); eq(asked.size(), 0);
+        eq(run(d), "There is not enough room on the phone. Another 21 MB have to be freed. []"); eq(asked.size(), 0);
         if (new File("/dev/full").exists()) {   // every write to it says that the disk is full
-            Files.createSymbolicLink(pack.part(dir).toPath(), Paths.get("/dev/full")); eq(run(get("good")), "הכתיבה לטלפון נכשלה. אולי אין מספיק מקום. [xx-yy.gz]"); clean();
-            Files.createSymbolicLink(dir.toPath().resolve("xx-yy.part"), Paths.get("/dev/full")); eq(run(get("good")), "הכתיבה לטלפון נכשלה. אולי אין מספיק מקום. [xx-yy.gz]"); eq(run(get("gone")), OK); clean();
+            Files.createSymbolicLink(pack.part(dir).toPath(), Paths.get("/dev/full")); eq(run(get("good")), "Writing to the phone failed. There may not be enough room. [xx-yy.gz]"); clean();
+            Files.createSymbolicLink(dir.toPath().resolve("xx-yy.part"), Paths.get("/dev/full")); eq(run(get("good")), "Writing to the phone failed. There may not be enough room. [xx-yy.gz]"); eq(run(get("gone")), OK); clean();
         }
         server.stop(0);
         eq(run(get("good")), OFF);
@@ -85,7 +85,7 @@ public class PackTest {
     }
 
     static void catalog() throws Exception {
-        Set<String> codes = new HashSet<>(Arrays.asList(Lang.ALL)), names = new HashSet<>(), files = new HashSet<>(Arrays.asList("he", "en", "vad", "lid"));
+        Set<Integer> names = new HashSet<>(); Set<String> codes = new HashSet<>(Arrays.asList(Lang.ALL)), files = new HashSet<>(Arrays.asList("he", "en", "vad", "lid"));
         for (Pack p : Pack.ALL) {
             eq(files.add(p.file) && p.sha256.matches("[0-9a-f]{64}") && p.size > 25000000 && p.size < 45000000 && p.unpacked > p.size, true);
             for (String c : p.codes) { eq(codes.add(c) && names.add(Lang.name(c)), true); eq(Lang.pack(Lang.engine(c, c + ",he,en")), p.file); eq(c.contains(",") || c.getBytes("UTF-8").length > 31, false); }
@@ -94,7 +94,7 @@ public class PackTest {
         eq(new String(Files.readAllBytes(Paths.get("../engine.sh")), "UTF-8").contains("COMMIT=" + Pack.COMMIT), true);
         List<String> none = new ArrayList<>(), two = Lang.split("fr,sr_latn");
         eq(Lang.order("", none), Arrays.asList(Lang.ALL)); eq(Lang.order("fr,uk,he", none), Lang.split("uk,he,en,ru")); eq(Lang.order("fr,uk,he", two), Lang.split("fr,uk,he,en,ru,sr_latn"));
-        eq(Lang.brief("fr") + Lang.brief("he,fr") + Lang.brief("he,en,fr"), "FRעב/FRהכול"); eq(Lang.name("fr") + Lang.name("he") + Lang.name("no-Bokmål"), "צרפתיתעבריתנורווגית (בוקמול)");
+        eq(Lang.brief("fr", "All") + Lang.brief("he,fr", "All") + Lang.brief("he,en,fr", "All"), "FRעב/FRAll"); Texts iw = new Texts("-iw"); eq(iw.get(Lang.name("fr")) + iw.get(Lang.name("he")) + iw.get(Lang.name("no-Bokmål")), "צרפתיתעבריתנורווגית (בוקמול)");
         eq("" + Lang.detect("fr") + Lang.detect("fr,de") + Lang.detect("he,en,fr"), "falsetruetrue"); eq(Lang.engine("he", "he,fr") + Lang.engine("en", "en,es"), "he-Hebren"); eq(Lang.pack("he-Hebr") + Lang.pack("uk"), "heen");
         eq(Text.polish("Um fünf Uhr, אהה, um.", "", true, true, "he,de"), "Um fünf Uhr, um."); eq(Text.polish("成立するのである。.", "", true, true, "ja"), "成立するのである。"); eq(Text.polish("Um five, um.", "", true, true, "he,ru,en"), "five,");
         eq(Text.join("好", "你好") + Text.join("。", "你好") + Text.join("ก", "สวัสดี") + Text.join("好", "Hello") + Text.join("я", "你"), "你好你好สวัสดี Hello 你");

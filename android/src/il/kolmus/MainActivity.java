@@ -47,16 +47,16 @@ public class MainActivity extends Screen {
         prefs = new Prefs(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
-        scroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        direct(scroll);
         LinearLayout all = column();
         scroll.addView(all);
 
         LinearLayout top = column();
         top.setBackgroundColor(SUN);
         top.setPadding(px(22), px(26), px(22), px(24));
-        TextView name = text("קולמוס", 36, INK); name.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView name = text(getString(R.string.app), 36, INK); name.setTypeface(Typeface.DEFAULT_BOLD);
         top.addView(name);
-        top.addView(text("מדברים במקום להקליד, בכל אפליקציה. בלי מכסה, והקול לא יוצא מהטלפון.", 17, INK));
+        top.addView(text(getString(R.string.tagline), 17, INK));
         all.addView(top);
 
         page = column();
@@ -65,27 +65,27 @@ public class MainActivity extends Screen {
         steps = column();
         page.addView(steps);
 
-        head("לנסות כאן");
-        EditText tryIt = field("לחץ כאן, וכשהמקלדת נפתחת לחץ על הבועה ודבר", "", 3);
+        head(R.string.try_head);
+        EditText tryIt = field(getString(R.string.try_hint), "", 3);
         page.addView(tryIt);
-        page.addView(note("לחיצה קצרה: מדברים חופשי, והמילים מופיעות תוך כדי. לחיצה נוספת באותו מקום מכניסה את הטקסט. איקס מבטל.\nלחיצה ארוכה: מדברים כל עוד האצבע על הבועה.\nגרירה: מזיזה את הבועה.\nהתווית הקטנה שעל הבועה: מחליפה שפה, לפי מה שסומן למטה."));
+        page.addView(note(getString(R.string.bubble_tap) + "\n" + getString(R.string.bubble_hold) + "\n" + getString(R.string.bubble_drag) + "\n" + getString(R.string.bubble_label)));
 
-        head("מילון אישי");
-        final EditText words = field("כרישים\nגיטהאב = GitHub", prefs.dictionary(), 4);
+        head(R.string.dictionary_head);
+        final EditText words = field(getString(R.string.dictionary_hint), prefs.dictionary(), 4);
         words.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable e) { prefs.dictionary(e.toString()); }
         });
         page.addView(words);
-        page.addView(note("מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב."));
+        page.addView(note(getString(R.string.dictionary_note)));
 
-        head("שפות");
+        head(R.string.languages_head);
         languages = column();
         page.addView(languages);
         languages();
 
-        head("הגדרות");
+        head(R.string.settings_head);
         final TextView see = text(seeThrough(100 - prefs.solid()), 17, ink);
         see.setPadding(0, 0, 0, px(4));
         page.addView(see);
@@ -93,28 +93,28 @@ public class MainActivity extends Screen {
         bar.setMax(100);   // 0: solid, 100: only the yellow is left
         bar.setProgress(100 - prefs.solid());
         bar.setMinimumHeight(px(48));
-        bar.setContentDescription("שקיפות הרקע השחור בהמתנה");
+        bar.setContentDescription(getString(R.string.see_through_label));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean user) { see.setText(seeThrough(v)); if (user) prefs.solid(100 - v); }
             @Override public void onStartTrackingTouch(SeekBar b) {}
             @Override public void onStopTrackingTouch(SeekBar b) { if (BubbleService.running != null) BubbleService.running.settings(); }
         });
         page.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        toggle("להשמיט ״אממ״ ו״אההה״", "fillers", prefs.fillers());
-        toggle("״שורה חדשה״ יורדת שורה", "commands", prefs.commands());
-        toggle("לשמור את ההכתבות האחרונות בטלפון", "history", prefs.history());
+        toggle(R.string.fillers, "fillers", prefs.fillers());
+        toggle(R.string.commands, "commands", prefs.commands());
+        toggle(R.string.history, "history", prefs.history());
         if (Update.possible(this)) {
-            updates = toggle("לבדוק באינטרנט אם יש גרסה חדשה", "updates", prefs.updates());
-            page.addView(note("פעם ביום, מול GitHub. חוץ מזה קולמוס משתמש באינטרנט רק כשאתה מוריד שפה."));
+            updates = toggle(R.string.updates, "updates", prefs.updates());
+            page.addView(note(getString(R.string.updates_note)));
         }
 
-        head("הכתבות אחרונות");
+        head(R.string.recent_head);
         recent = column();
         page.addView(recent);
 
-        page.addView(note("\nגרסה " + version(this) + ". קוד פתוח, ברישיון Apache 2.0. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
-        page.addView(link("דווח על בעיה", new View.OnClickListener() { @Override public void onClick(View v) { report(-1); } }));
-        TextView licenses = text("רישיונות", 16, ink);
+        page.addView(note("\n" + getString(R.string.about, version(this))));
+        page.addView(link(R.string.report_problem, new View.OnClickListener() { @Override public void onClick(View v) { report(-1); } }));
+        TextView licenses = text(getString(R.string.licenses), 16, ink);
         licenses.setPadding(0, px(12), 0, px(12));
         licenses.setPaintFlags(licenses.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         licenses.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { licenses(); } });
@@ -134,9 +134,9 @@ public class MainActivity extends Screen {
                 if (BubbleService.running != null) BubbleService.running.settings();
             }
         };
-        new AlertDialog.Builder(this).setTitle("לבדוק אם יש גרסה חדשה?")
-                .setMessage("קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהטלפון. אפשר לשנות את זה בהגדרות.")
-                .setPositiveButton("כן, לבדוק", answer).setNegativeButton("לא", answer).setCancelable(false).show();
+        new AlertDialog.Builder(this).setTitle(R.string.ask_updates_title)
+                .setMessage(R.string.ask_updates)
+                .setPositiveButton(R.string.ask_updates_yes, answer).setNegativeButton(R.string.no, answer).setCancelable(false).show();
     }
 
     private void licenses() {
@@ -145,7 +145,7 @@ public class MainActivity extends Screen {
             BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("licenses.txt"), "UTF-8"));
             try { for (String l; (l = in.readLine()) != null;) all.append(l).append('\n'); } finally { in.close(); }
         } catch (IOException e) { all.append(e.getMessage()); }
-        new AlertDialog.Builder(this).setMessage(all).setPositiveButton("סגירה", null).show();
+        new AlertDialog.Builder(this).setMessage(all).setPositiveButton(R.string.close, null).show();
     }
 
     @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); languages(); recent();
@@ -161,20 +161,19 @@ public class MainActivity extends Screen {
         if (now == shown) return;
         shown = now;
         steps.removeAllViews();
-        if (fresh) step("יש גרסה חדשה: " + prefs.newest(), "ההורדה נפתחת בדפדפן, ומתקינים מעל הגרסה הקיימת. ההגדרות נשמרות.", "להורדה", new View.OnClickListener() {
+        if (fresh) step(getString(R.string.new_version, prefs.newest()), getString(R.string.new_version_how), R.string.download, new View.OnClickListener() {
             @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Update.PAGE))); }
         });
-        if (!ready) step("ההתקנה לא הושלמה", !p.agreed ? "בלי הרשאת נגישות הבועה לא מופיעה." : !p.mic ? "חסר אישור למיקרופון." : "חסרה הפעלה של קולמוס בנגישות.", "להמשיך בהתקנה", new View.OnClickListener() {
+        if (!ready) step(getString(R.string.unfinished), getString(!p.agreed ? R.string.no_accessibility : !p.mic ? R.string.no_mic : R.string.not_on), R.string.go_on, new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, GuideActivity.class)); }
         });
         else {
-            TextView t = text("הכול מוכן. הבועה תופיע בכל פעם שהמקלדת נפתחת.", 18, ink);
+            TextView t = text(getString(R.string.all_ready), 18, ink);
             t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, px(12));
             steps.addView(t);
         }
-        if (ready && !kept) step("מומלץ: שההרשאות לא יתבטלו", "אנדרואיד מבטל הרשאות לאפליקציה שלא פותחים זמן רב, גם אם הבועה בשימוש.\n"
-                + "1. לחץ על הכפתור למטה.\n"
-                + "2. כבה את *" + (p.sdk >= 33 ? p.ui("Manage app if unused", "ניהול האפליקציה אם אינה בשימוש") : p.ui("Remove permissions if app is unused", "הסרת הרשאות אם האפליקציה אינה בשימוש")) + "*.", "לפתוח את פרטי האפליקציה", new View.OnClickListener() {
+        if (ready && !kept) step(getString(R.string.keep_title), getString(R.string.keep_why) + "\n" + getString(R.string.do_press) + "\n"
+                + getString(R.string.keep_off, getString(p.sdk >= 33 ? R.string.ui_manage_unused : R.string.ui_remove_unused)), R.string.open_app_info, new View.OnClickListener() {
             @Override public void onClick(View v) { appInfo(); }
         });
     }
@@ -186,7 +185,7 @@ public class MainActivity extends Screen {
     }
 
     /** more: one instruction a line; *stars* around what to look for on the screen. */
-    private void step(String title, String more, String action, View.OnClickListener go) {
+    private void step(String title, String more, int action, View.OnClickListener go) {
         LinearLayout box = column();
         box.setBackground(round(card, 16));
         box.setPadding(px(16), px(14), px(16), px(16));
@@ -198,7 +197,7 @@ public class MainActivity extends Screen {
             l.setPadding(0, px(5), 0, 0);
             box.addView(l);
         }
-        Button b = button(action, go);
+        Button b = button(getString(action), go);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, px(48));
         bp.topMargin = px(12);
         box.addView(b, bp);
@@ -216,15 +215,15 @@ public class MainActivity extends Screen {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(round(card, 12));
-            row.setPadding(px(10), 0, px(4), 0);
+            row.setPaddingRelative(px(4), 0, px(10), 0);
             CheckBox c = new CheckBox(this);
-            c.setText(Lang.name(l)); c.setTextSize(18); c.setTextColor(ink); c.setMinHeight(px(54)); c.setChecked(prefs.on(l));
+            c.setText(language(l)); c.setTextSize(18); c.setTextColor(ink); c.setMinHeight(px(54)); c.setChecked(prefs.on(l));
             c.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.on(l, v); changed(); }
             });
             row.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(arrow("▲", "להעלות את " + Lang.name(l), l, -1, i > 0));
-            row.addView(arrow("▼", "להוריד את " + Lang.name(l), l, 1, i < order.size() - 1));
+            row.addView(arrow("▲", getString(R.string.move_up, language(l)), l, -1, i > 0));
+            row.addView(arrow("▼", getString(R.string.move_down, language(l)), l, 1, i < order.size() - 1));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = px(6);
             languages.addView(row, p);
@@ -232,27 +231,21 @@ public class MainActivity extends Screen {
         List<String> circle = prefs.circle();
         String means;
         if (circle.size() > 1) {
-            StringBuilder b = new StringBuilder("התווית שעל הבועה עוברת במעגל:\n");
-            for (int i = 0; i < circle.size(); i++) b.append(i > 0 ? "\n" : "").append(i + 1).append(". ").append(i == 0 ? "ביחד: " : "רק ").append(names(circle.get(i)));
+            StringBuilder b = new StringBuilder(getString(R.string.circle_title)).append('\n');
+            for (int i = 0; i < circle.size(); i++) b.append(i > 0 ? "\n" : "").append(i + 1).append(". ").append(getString(i == 0 ? R.string.circle_together : R.string.circle_only, languages(Lang.split(circle.get(i)))));
             means = b.toString();
-        } else if (circle.get(0).contains(",")) means = "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.";
-        else means = "רק " + names(circle.get(0)) + ". אין תווית שפה על הבועה.";
+        } else if (circle.get(0).contains(",")) means = getString(R.string.none_chosen);
+        else means = getString(R.string.one_chosen, languages(Lang.split(circle.get(0))));
         languages.addView(note(means));
         if (!Update.possible(this)) return;   // nothing to download with
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, px(48));
         p.topMargin = px(12);
-        languages.addView(button("עוד שפות", new View.OnClickListener() {
+        languages.addView(button(getString(R.string.more_languages), new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, LanguagesActivity.class)); }
         }), p);
     }
 
-    private static String seeThrough(int percent) { return "שקיפות הרקע השחור בהמתנה: " + percent + "%"; }
-
-    private static String names(String choice) {
-        StringBuilder b = new StringBuilder();
-        for (String l : Lang.split(choice)) b.append(b.length() > 0 ? ", " : "").append(Lang.name(l));
-        return b.toString();
-    }
+    private String seeThrough(int percent) { return getString(R.string.see_through, "" + percent); }
 
     private View arrow(String sign, String says, final String lang, final int by, boolean can) {
         TextView t = new TextView(this);
@@ -274,21 +267,21 @@ public class MainActivity extends Screen {
     private void recent() {
         recent.removeAllViews();
         JSONArray a = prefs.recent();
-        if (a.length() == 0) { recent.addView(note("עוד אין. אם אפליקציה מסרבת לקבל טקסט, אפשר להעתיק אותו מכאן.")); return; }
+        if (a.length() == 0) { recent.addView(note(getString(R.string.recent_empty))); return; }
         for (int i = 0; i < a.length(); i++) {
             final String s = a.optString(i);
             TextView t = text(s, 16, ink);
-            t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+            own(t);
             t.setPadding(px(14), px(12), px(14), px(12));
             t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33888888), round(card, 12), null));
             t.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { Target.copy(MainActivity.this, s); Toast.makeText(MainActivity.this, "הועתק", Toast.LENGTH_SHORT).show(); }
+                @Override public void onClick(View v) { Target.copy(MainActivity.this, s); Toast.makeText(MainActivity.this, R.string.copied, Toast.LENGTH_SHORT).show(); }
             });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = px(8);
             recent.addView(t, p);
         }
-        TextView clear = text("למחוק הכול", 16, soft);
+        TextView clear = text(getString(R.string.clear_all), 16, soft);
         clear.setPadding(0, px(12), 0, px(12));
         clear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs.clear(); recent(); } });
         recent.addView(clear);
@@ -302,16 +295,16 @@ public class MainActivity extends Screen {
     // ---------- small builders ----------
 
     private TextView note(String s) { TextView t = text(s, 15, soft); t.setPadding(0, px(8), 0, 0); return t; }
-    private void head(String s) {
-        TextView t = text(s, 21, ink);
+    private void head(int s) {
+        TextView t = text(getString(s), 21, ink);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, px(26), 0, px(10));
         page.addView(t);
     }
-    private Switch toggle(String label, final String key, boolean on) {
+    private Switch toggle(int label, final String key, boolean on) {
         Switch s = new Switch(this);
         s.setText(label); s.setTextSize(17); s.setTextColor(ink); s.setChecked(on);
-        s.setTextDirection(View.TEXT_DIRECTION_RTL);
+        s.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
         s.setMinHeight(px(52));
         s.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean v) { prefs.set(key, v); if (key.equals("history")) recent(); if (key.equals("updates") && BubbleService.running != null) BubbleService.running.settings(); }

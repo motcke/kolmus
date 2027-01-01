@@ -24,7 +24,7 @@ public class TextTest {
         l.accept("[{\"type\":\"partial\",\"open\":[],\"tail\":[{\"text\":\"Hello\"}]}]"); eq(l.all() + "/" + l.fresh(), "שלום לכם. Hello/6");
         java.util.List<String> all = java.util.Arrays.asList(Lang.ALL);
         eq("" + Lang.circle(all, Lang.split("")), "[he,en,ru,uk]"); eq("" + Lang.circle(all, Lang.split("en")), "[en]"); eq("" + Lang.circle(all, Lang.split("en,he")), "[en,he, en, he]");
-        eq(Lang.brief("en,he") + " " + Lang.brief("he") + " " + Lang.brief("he,en,ru"), "EN/עב עב הכול");
+        eq(Lang.brief("en,he", "All") + " " + Lang.brief("he", "All") + " " + Lang.brief("he,en,ru", "All"), "EN/עב עב All");
         eq("" + Lang.detect("he,en") + Lang.detect("he") + Lang.detect("he,ru") + Lang.detect("ru,en"), "falsefalsetruetrue");
         eq(Lang.engine("he", "he") + " " + Lang.engine("he", "ru,he,en") + " " + Lang.engine("en", "en,he") + " " + Lang.engine("en", "en,ru") + " " + Lang.engine("he", "he,ru"), "he-Hebr he he en he-Hebr");
         eq(Update.newest("[{\"tag_name\":\"windows-v9.0\"},{\"tag_name\": \"android-v1.4\"},{\"tag_name\":\"android-v1.10\"},{\"tag_name\":\"android-v1.3.3\"}]") + Update.newest("{}"), "1.10");

@@ -78,6 +78,6 @@ final class Target {
     }
 
     static void copy(Context c, String text) {
-        ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("קולמוס", text));
+        ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(c.getString(R.string.app), text));
     }
 }

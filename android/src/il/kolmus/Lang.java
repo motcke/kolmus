@@ -11,7 +11,8 @@ import java.util.List;
  */
 final class Lang {
     static final String[] ALL = {"he", "en", "ru", "uk"};
-    private static final String[] NAMES = {"עברית", "אנגלית", "רוסית", "אוקראינית"}, SHORT = {"עב", "EN", "RU", "UA"};
+    private static final int[] NAMES = {R.string.lang_he, R.string.lang_en, R.string.lang_ru, R.string.lang_uk};
+    private static final String[] SHORT = {"עב", "EN", "RU", "UA"};
     private Lang() {}
 
     private static int at(String code) { return Math.max(0, Arrays.asList(ALL).indexOf(code)); }
@@ -28,12 +29,13 @@ final class Lang {
         return b.toString();
     }
 
-    static String name(String code) { Pack p = Pack.of(code); return p != null ? p.name(code) : NAMES[at(code)]; }
+    /** R.string. */
+    static int name(String code) { Pack p = Pack.of(code); return p != null ? p.name(code) : NAMES[at(code)]; }
     private static String mark(String code) { Pack p = Pack.of(code); return p != null ? p.brief(code) : SHORT[at(code)]; }
-    /** For the button by the bubble. */
-    static String brief(String choice) {
+    /** For the button by the bubble; `all` is what it says for more than two. */
+    static String brief(String choice, String all) {
         List<String> l = split(choice);
-        return l.size() == 1 ? mark(l.get(0)) : l.size() == 2 ? mark(l.get(0)) + "/" + mark(l.get(1)) : "הכול";
+        return l.size() == 1 ? mark(l.get(0)) : l.size() == 2 ? mark(l.get(0)) + "/" + mark(l.get(1)) : all;
     }
 
     /** All the languages there are, in the user's order; `added` are the downloaded ones. */

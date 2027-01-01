@@ -18,6 +18,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -44,19 +45,19 @@ public class LanguagesActivity extends Screen {
         prefs = new Prefs(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
-        scroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        direct(scroll);
         LinearLayout all = column();
         scroll.addView(all);
         LinearLayout top = column();
         top.setBackgroundColor(SUN);
         top.setPadding(px(22), px(22), px(22), px(20));
-        TextView name = text("עוד שפות", 30, INK); name.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView name = text(getString(R.string.more_languages), 30, INK); name.setTypeface(Typeface.DEFAULT_BOLD);
         top.addView(name);
         all.addView(top);
         LinearLayout page = column();
         page.setPadding(px(22), px(14), px(22), px(40));
         all.addView(page);
-        TextView how = text("הקובץ של שפה יורד מ-GitHub פעם אחת, רק כשאתה מבקש. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. רמת הדיוק משתנה משפה לשפה.", 16, ink);
+        TextView how = text(getString(R.string.languages_how), 16, ink);
         how.setPadding(0, 0, 0, px(14));
         page.addView(how);
         list = column();
@@ -72,9 +73,10 @@ public class LanguagesActivity extends Screen {
     private void list() {
         final List<String> added = prefs.added(), codes = new ArrayList<String>();
         for (Pack p : Pack.ALL) codes.addAll(p.codes);
+        final Collator abc = Collator.getInstance();
         Collections.sort(codes, new Comparator<String>() {
             @Override public int compare(String a, String b) {
-                return added.contains(a) != added.contains(b) ? (added.contains(a) ? -1 : 1) : Lang.name(a).compareTo(Lang.name(b));
+                return added.contains(a) != added.contains(b) ? (added.contains(a) ? -1 : 1) : abc.compare(language(a), language(b));
             }
         });
         line = null; bar = null;
@@ -85,12 +87,12 @@ public class LanguagesActivity extends Screen {
 
     private void row(final String code, boolean added) {
         final Pack pack = Pack.of(code);
-        final String name = Lang.name(code);
+        final String name = language(code);
         boolean ready = pack.ready(getFilesDir()), mine = now != null && now.code.equals(code), going = running && now.pack == pack;
         long came = pack.part(getFilesDir()).length();
         LinearLayout box = column(), keys = new LinearLayout(this), words = column();
         box.setBackground(round(card, 12));
-        box.setPadding(px(14), px(10), px(10), px(10));
+        box.setPaddingRelative(px(10), px(10), px(14), px(10));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = text(name, 18, ink);
@@ -100,25 +102,25 @@ public class LanguagesActivity extends Screen {
         row.addView(keys);
         box.addView(row);
 
-        String more = Pack.mega(pack.size);
+        String more = mega(pack.size);
         if (added) {
             more = "";
-            key(keys, "להסיר", "להסיר " + name, new View.OnClickListener() { @Override public void onClick(View v) { remove(code); } });
+            key(keys, R.string.remove, getString(R.string.remove_language, name), new View.OnClickListener() { @Override public void onClick(View v) { remove(code); } });
         } else if (mine && running) {
             bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(1000);
             box.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-            key(keys, "לבטל", "לבטל את ההורדה", new View.OnClickListener() { @Override public void onClick(View v) { now.cancel(); progress(); } });
+            key(keys, R.string.cancel, getString(R.string.cancel_download), new View.OnClickListener() { @Override public void onClick(View v) { now.cancel(); progress(); } });
         } else if (ready) {
-            more = "הקובץ כבר בטלפון";
-            key(keys, "להוסיף", "להוסיף " + name, new View.OnClickListener() { @Override public void onClick(View v) { prefs.add(code); changed(); } });
-        } else if (going) more = "בקובץ שיורד עכשיו";
+            more = getString(R.string.file_here);
+            key(keys, R.string.add, getString(R.string.add_language, name), new View.OnClickListener() { @Override public void onClick(View v) { prefs.add(code); changed(); } });
+        } else if (going) more = getString(R.string.file_coming);
         else {
-            if (came > 0) more = "ההורדה נעצרה ב-" + came / 1000000 + " מתוך " + more;
-            else if (pack.codes.size() > 1) more += ", הקובץ משותף ל" + others(pack, code);
+            if (came > 0) more = getString(R.string.stopped_at, "" + came / 1000000, more);
+            else if (pack.codes.size() > 1) more = getString(R.string.shared_file, more, others(pack, code));
             if (mine && why != null) more = why;
-            key(keys, came > 0 ? "להמשיך" : mine ? "שוב" : "להורדה", "להוריד " + name, new View.OnClickListener() { @Override public void onClick(View v) { ask(code); } });
-            if (came > 0) key(keys, "למחוק", "למחוק את מה שירד", new View.OnClickListener() {
+            key(keys, came > 0 ? R.string.resume : mine ? R.string.again : R.string.download, getString(R.string.download_language, name), new View.OnClickListener() { @Override public void onClick(View v) { ask(code); } });
+            if (came > 0) key(keys, R.string.delete, getString(R.string.delete_part), new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (running && now.pack == pack) return;
                     pack.part(getFilesDir()).delete();
@@ -137,26 +139,27 @@ public class LanguagesActivity extends Screen {
         list.addView(box, p);
     }
 
-    private static String others(Pack pack, String code) {
-        StringBuilder b = new StringBuilder();
-        for (String c : pack.codes) if (!c.equals(code)) b.append(b.length() > 0 ? ", " : "").append(Lang.name(c));
-        return b.toString();
+    private String others(Pack pack, String code) {
+        List<String> l = new ArrayList<String>(pack.codes);
+        l.remove(code);
+        return languages(l);
     }
 
     private void progress() {
         if (!running || line == null) return;
-        line.setText(now.cancelled() ? "מבטל…" : now.checking ? "בודק את הקובץ…" : now.got / 1000000 + " מתוך " + Pack.mega(now.pack.size));
+        line.setText(now.cancelled() ? getString(R.string.cancelling) : now.checking ? getString(R.string.checking)
+                : getString(R.string.came_of, "" + now.got / 1000000, mega(now.pack.size)));
         bar.setProgress((int) (now.got * 1000 / now.pack.size));
     }
 
     /** Nothing is fetched before a yes here. */
     private void ask(final String code) {
-        if (running) { Toast.makeText(this, "אפשר להוריד שפה אחת בכל פעם.", Toast.LENGTH_SHORT).show(); return; }
+        if (running) { Toast.makeText(this, R.string.one_at_a_time, Toast.LENGTH_SHORT).show(); return; }
         Pack p = Pack.of(code);
-        new AlertDialog.Builder(this).setTitle("להוריד " + Lang.name(code) + "?")
-                .setMessage("קולמוס יתחבר לאינטרנט ויוריד מ-GitHub " + Pack.mega(p.size - Math.min(p.size, p.part(getFilesDir()).length())) + ". כדאי ב-Wi-Fi.\n\nבטלפון היא תתפוס " + Pack.mega(p.unpacked) + ".")
-                .setPositiveButton("להוריד", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { start(code); } })
-                .setNegativeButton("לא", null).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.ask_download_title, language(code)))
+                .setMessage(getString(R.string.ask_download, mega(p.size - Math.min(p.size, p.part(getFilesDir()).length())), mega(p.unpacked)))
+                .setPositiveButton(R.string.download_yes, new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { start(code); } })
+                .setNegativeButton(R.string.no, null).show();
     }
 
     private void start(final String code) {
@@ -169,8 +172,8 @@ public class LanguagesActivity extends Screen {
                 boolean good = false;
                 String no = null;
                 try { good = d.run();
-                } catch (Download.Problem e) { no = e.getMessage(); Log.w("Kolmus", "download", e);
-                } catch (RuntimeException e) { no = "ההורדה נכשלה: " + e.getMessage(); Log.w("Kolmus", "download", e); }
+                } catch (Download.Problem e) { no = app.getString(e.says, e.with); Log.w("Kolmus", "download", e);
+                } catch (RuntimeException e) { no = app.getString(R.string.download_failed, e.getMessage()); Log.w("Kolmus", "download", e); }
                 final boolean done = good;
                 final String problem = no;
                 main.post(new Runnable() { @Override public void run() { ended(app, d, done, problem); } });
@@ -183,7 +186,7 @@ public class LanguagesActivity extends Screen {
         running = false; why = problem;
         if (problem == null) now = null;
         if (done) new Prefs(app).add(d.code);
-        if (done) Toast.makeText(app, Lang.name(d.code) + " נוספה לקולמוס.", Toast.LENGTH_LONG).show();
+        if (done) Toast.makeText(app, app.getString(R.string.language_added, app.getString(Lang.name(d.code))), Toast.LENGTH_LONG).show();
         if (done && BubbleService.running != null) BubbleService.running.settings();
         if (shown != null) shown.list();
     }
@@ -193,11 +196,11 @@ public class LanguagesActivity extends Screen {
         List<String> left = prefs.added();
         left.remove(code);
         boolean last = Collections.disjoint(left, p.codes);
-        new AlertDialog.Builder(this).setTitle("להסיר " + Lang.name(code) + "?")
-                .setMessage(last ? "הקובץ יימחק ויתפנו " + Pack.mega(p.unpacked) + ". כדי להחזיר אותה צריך להוריד שוב." : "הקובץ נשאר, כי שפה אחרת משתמשת בו.")
-                .setPositiveButton("להסיר", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.ask_remove_title, language(code)))
+                .setMessage(last ? getString(R.string.remove_last, mega(p.unpacked)) : getString(R.string.remove_shared))
+                .setPositiveButton(R.string.remove, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) { prefs.remove(code); p.delete(getFilesDir(), prefs.added()); changed(); }
-                }).setNegativeButton("לא", null).show();
+                }).setNegativeButton(R.string.no, null).show();
     }
 
     private void changed() {
@@ -205,8 +208,8 @@ public class LanguagesActivity extends Screen {
         if (BubbleService.running != null) BubbleService.running.settings();
     }
 
-    private void key(LinearLayout to, String says, String whole, View.OnClickListener go) {
-        Button b = button(says, go);
+    private void key(LinearLayout to, int says, String whole, View.OnClickListener go) {
+        Button b = button(getString(says), go);
         b.setContentDescription(whole);
         b.setTextSize(15); b.setTextColor(ink);
         b.setMinWidth(0); b.setMinimumWidth(0);

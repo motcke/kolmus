@@ -45,7 +45,7 @@ public class GuideActivity extends Screen {
 
         LinearLayout all = column();
         all.setBackgroundColor(bg);
-        all.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        direct(all);
         LinearLayout top = column();
         top.setBackgroundColor(SUN);
         top.setPadding(px(22), px(18), px(22), px(18));
@@ -68,7 +68,7 @@ public class GuideActivity extends Screen {
 
     static Guide.Phone phone(Context c, Prefs prefs) {
         Guide.Phone p = new Guide.Phone();
-        p.hebrew = hebrew();
+        p.words = words(c);
         p.sdk = Build.VERSION.SDK_INT;
         try {
             // Android 11 and later; by name, because the jar this app is compiled against is older
@@ -120,7 +120,7 @@ public class GuideActivity extends Screen {
     }
 
     private void show(final Guide.Page p) {
-        place.setText(Guide.place(p.step));
+        place.setText(Guide.place(p.step, phone));
         title.setText(p.title);
         body.removeAllViews();
         for (String s : p.body) {
@@ -134,7 +134,7 @@ public class GuideActivity extends Screen {
             at.gravity = Gravity.CENTER_HORIZONTAL; at.topMargin = px(12); at.bottomMargin = px(6);
             body.addView(i, at);
         }
-        body.addView(link("משהו לא עובד? דווח על בעיה", new View.OnClickListener() { @Override public void onClick(View v) { report(p.step); } }), gap(12));
+        body.addView(link(R.string.guide_report, new View.OnClickListener() { @Override public void onClick(View v) { report(p.step); } }), gap(12));
         keys.removeAllViews();
         keys.addView(button(p.go, new View.OnClickListener() { @Override public void onClick(View v) { go(p.step); } }), new LinearLayout.LayoutParams(-1, px(52)));
         if (p.other != null) {
@@ -166,11 +166,11 @@ public class GuideActivity extends Screen {
     }
 
     private EditText tryIt() {
-        EditText e = field("לחץ כאן", "", 3);
+        EditText e = field(getString(R.string.try_here), "", 3);
         e.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(Editable t) { title.setText(t.length() > 0 ? "מצוין, זה עובד!" : Guide.page(Guide.TRY, phone).title); }
+            @Override public void afterTextChanged(Editable t) { title.setText(t.length() > 0 ? getString(R.string.try_works) : Guide.page(Guide.TRY, phone).title); }
         });
         return e;
     }

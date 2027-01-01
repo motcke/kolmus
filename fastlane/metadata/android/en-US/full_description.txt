@@ -6,6 +6,6 @@ Recording and recognition happen entirely on the phone. The models are inside th
 
 Kolmus uses an accessibility service, to show the bubble above the keyboard and to type into the field. On the first launch it explains what the service reads, and the bubble does not appear until you agree.
 
-Needs Android 11 or later and a 64-bit ARM (arm64) phone. The interface is in Hebrew.
+Needs Android 11 or later and a 64-bit ARM (arm64) phone. The interface is in English, Arabic, Brazilian Portuguese, French, German, Hebrew, Russian, Spanish and Ukrainian.
 
 Free software under the Apache License 2.0.

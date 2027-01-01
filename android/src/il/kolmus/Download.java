@@ -13,13 +13,15 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Brings the file of a language (Pack), only when the user asked for it. What came is kept when the connection breaks,
- * and the next try goes on from there. Nothing is used before its SHA-256 was checked. No Android here, so it runs in a
- * plain JVM test.
+ * and the next try goes on from there. Nothing is used before its SHA-256 was checked. No Android here, only the numbers
+ * of its texts, so it runs in a plain JVM test.
  */
 class Download {
-    /** Its message is for the user. */
+    /** What to tell the user: an R.string, and what goes into it. */
     static final class Problem extends IOException {
-        Problem(String why, Throwable e) { super(why, e); }
+        final int says;
+        final Object[] with;
+        Problem(int says, Throwable e, Object... with) { super(e); this.says = says; this.with = with; }
     }
 
     private static final long SPARE = 20000000;   // the phone needs some room too
@@ -52,7 +54,7 @@ class Download {
             if (!pack.ready(dir)) {
                 got = part.length();
                 long need = pack.size - got + pack.unpacked + SPARE - room();
-                if (need > 0) throw new Problem("אין מספיק מקום בטלפון. צריך לפנות עוד " + Pack.mega(need + 999999) + ".", null);
+                if (need > 0) throw new Problem(R.string.no_room, null, Pack.mega(need + 999999));
                 if (got < pack.size) fetch();
                 checking = true;
                 check();
@@ -84,11 +86,11 @@ class Download {
             else if (answer == 200) got = 0;
             else {
                 if (answer == 206 || answer == 416) part.delete();   // what is here does not fit: next time from the start
-                throw new Problem("הקובץ לא זמין כרגע, או חסום ברשת הזאת (" + answer + ").", null);
+                throw new Problem(R.string.not_available, null, answer);
             }
             // a page of a filtered network, say
             int length = c.getHeaderFieldInt("Content-Length", -1);
-            if (length >= 0 && length != pack.size - got) throw new Problem("הגיע משהו אחר במקום הקובץ. אולי הוא חסום ברשת הזאת.", null);
+            if (length >= 0 && length != pack.size - got) throw new Problem(R.string.wrong_file, null);
             InputStream in = c.getInputStream();
             FileOutputStream out = out(part, got > 0);
             try {
@@ -105,7 +107,7 @@ class Download {
         } catch (Problem e) { throw e;
         } catch (IOException e) {
             go();
-            throw new Problem(got > 0 ? "החיבור נקטע. מה שירד נשמר, ואפשר להמשיך." : "אין חיבור לאינטרנט, או שהוא חסום.", e);
+            throw new Problem(got > 0 ? R.string.connection_cut : R.string.no_internet, e);
         } finally { if (c != null) c.disconnect(); }
     }
 
@@ -116,12 +118,12 @@ class Download {
             InputStream in = new FileInputStream(part);
             try { byte[] b = new byte[1 << 16]; for (int n; (n = in.read(b)) > 0;) { go(); d.update(b, 0, n); } } finally { in.close(); }
             for (byte x : d.digest()) hex.append(String.format("%02x", x & 255));
-        } catch (IOException e) { throw new Problem("הקובץ לא נקרא.", e);
+        } catch (IOException e) { throw new Problem(R.string.not_read, e);
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
         if (hex.toString().equals(pack.sha256)) return;
         part.delete();
         got = 0;
-        throw new Problem("הקובץ הגיע פגום, ונמחק. נסה שוב.", null);
+        throw new Problem(R.string.damaged, null);
     }
 
     /** Aside first, and into its place when it is whole and on the disk. */
@@ -145,7 +147,7 @@ class Download {
         } finally { if (!whole) aside.delete(); }
     }
 
-    private static Problem full(Throwable e) { return new Problem("הכתיבה לטלפון נכשלה. אולי אין מספיק מקום.", e); }
+    private static Problem full(Throwable e) { return new Problem(R.string.not_written, e); }
     private static FileOutputStream out(File f, boolean more) throws Problem {
         try { return new FileOutputStream(f, more); } catch (IOException e) { throw full(e); }
     }
