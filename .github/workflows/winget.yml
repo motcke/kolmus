@@ -33,11 +33,12 @@ jobs:
           echo "AT=winget/manifests/m/MordechaiAlter/Kolmus/$V" >> "$GITHUB_ENV"; echo "V=$V" >> "$GITHUB_ENV"
       - name: Check
         run: |
-          # the one that comes with this Windows is older than the format of the files, and warns about it
-          Install-Module Microsoft.WinGet.Client -Force -Scope AllUsers; Repair-WinGetPackageManager -Latest -Force -AllUsers
           winget --version
-          winget validate --manifest $env:AT --disable-interactivity
-          if ($LASTEXITCODE) { exit 1 }
+          $said = winget validate --manifest $env:AT --disable-interactivity | Out-String; $said
+          # this Windows has a winget older than the format of the files: it warns about the format, and about nothing else
+          $other = $said -split "`n" | Where-Object { $_ -match 'Manifest (Warning|Error)' -and $_ -notmatch 'schema header URL does not match' }
+          if ($said -notmatch 'Manifest validation succeeded' -or $other) { Write-Host '::error::winget does not accept the files.'; exit 1 }
+          exit 0
       - name: Install, start and remove
         run: |
           winget settings --enable LocalManifestFiles
