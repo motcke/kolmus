@@ -31,7 +31,7 @@
 
 קובץ ההתקנה האחרון: [Kolmus.apk](https://github.com/motcke/kolmus/releases?q=android&expanded=true).
 
-גרסה חדשה: מעלים את `versionCode` ואת `versionName` ב-`AndroidManifest.xml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/android.yml` בונה, בודק, חותם ומפרסם Release בשם `android-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה. דחיפה בלי מספר גרסה חדש רק נבנית ונבדקת.
+גרסה חדשה: מעלים את `versionCode` ואת `versionName` ב-`AndroidManifest.xml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/android.yml` בונה, בודק וחותם. כרגע הוא לא מפרסם לבד: כדי לשחרר מפעילים אותו ידנית על `master` עם הסימון `release`, והוא מפרסם Release בשם `android-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה. דחיפה בלי מספר גרסה חדש רק נבנית ונבדקת.
 
 החתימה דורשת שני secrets בריפו: `KEYSTORE_B64` (קובץ המפתח ב-base64) ו-`KEYSTORE_PASSWORD`. בלעדיהם הגרסה נבנית ונבדקת, אבל לא משתחררת, והריצה מסומנת ככישלון.
 
