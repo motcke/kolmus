@@ -122,6 +122,9 @@ impl App {
 
     fn key(&mut self, what: usize) {
         let say = [Say::Start, Say::Free, Say::Finish, Say::Cancel, Say::Touched].into_iter().find(|s| *s as usize == what);
+        if say == Some(Say::Start) {
+            settings::stop_check();
+        }
         let show = say.and_then(|s| self.dictations.key(s, &self.prefs));
         self.show(show);
     }
@@ -311,7 +314,7 @@ pub fn run() {
         let window = CreateWindowExW(WINDOW_EX_STYLE(0), CLASS, w!("Kolmus"), WS_POPUP, 0, 0, 0, 0, None, None, Some(module.into()), None).expect("no window");
         MAIN.store(window.0 as isize, Relaxed);
 
-        let app = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(), dictations: Dictations::new(mic::open, wake) };
+        let app = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(), dictations: Dictations::new(mic::SYSTEM, wake) };
         let first = app.prefs.first;
         APP.set(Some(app));
         keys::listen();

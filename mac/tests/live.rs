@@ -21,7 +21,7 @@ mod live {
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::*;
     use objc2_application_services::{AXIsProcessTrusted, AXUIElement};
-    use objc2_core_foundation::{CFString, CGPoint, CGRect, CGSize};
+    use objc2_core_foundation::{CFArray, CFRetained, CFString, CGPoint, CGRect, CGSize};
     use objc2_core_graphics::*;
     use objc2_foundation::*;
     use std::path::PathBuf;
@@ -33,6 +33,7 @@ mod live {
     const SPACE: u16 = 49;
     const ESC: u16 = 53;
     const END: u16 = 119;
+    const MICROPHONES: &str = "a=MacBook Pro Microphone\nb=USB Headset\n";
 
     fn app() -> Retained<NSApplication> {
         NSApplication::sharedApplication(MainThreadMarker::new().unwrap())
@@ -115,8 +116,14 @@ mod live {
             if let Some(s) = settings {
                 std::fs::write(home.join("settings.txt"), s).unwrap();
             }
+            std::fs::write(home.join("mics.txt"), MICROPHONES).unwrap();
             let program = Command::new(env!("CARGO_BIN_EXE_kolmus")).args(args).env("KOLMUS_HOME", &home).spawn().unwrap();
             Kolmus { home, program, seconds: 0.0 }
+        }
+        /// What the microphone with this id hears.
+        fn tape_of(&self, id: &str, clip: &str) {
+            let f = PathBuf::from(std::env::var("CLIPS").expect("CLIPS")).join(format!("{clip}.pcm"));
+            std::fs::write(self.home.join(format!("tape-{id}.txt")), f.to_str().unwrap()).unwrap();
         }
         fn tape(&mut self, clip: &str) {
             let f = PathBuf::from(std::env::var("CLIPS").expect("CLIPS")).join(format!("{clip}.pcm"));
@@ -166,6 +173,32 @@ mod live {
         let system = unsafe { AXUIElement::new_system_wide() };
         let field = super::field::get(&system, "AXFocusedUIElement").and_then(|e| e.downcast::<AXUIElement>().ok());
         field.and_then(|e| super::field::get(&e, "AXValue")).and_then(|v| v.downcast::<CFString>().ok()).map(|v| v.to_string()).unwrap_or_default()
+    }
+
+    /// All that is in the first window of a program: roles, names and texts.
+    fn inside(process: i32) -> Vec<(CFRetained<AXUIElement>, String, String)> {
+        let app = unsafe { AXUIElement::new_application(process) };
+        unsafe { app.set_messaging_timeout(1.0) };
+        let all = |e: &AXUIElement, what: &str| -> Vec<CFRetained<AXUIElement>> {
+            let a = super::field::get(e, what).and_then(|a| a.downcast::<CFArray>().ok());
+            // SAFETY: windows and children are arrays of elements
+            a.map(|a| unsafe { a.cast_unchecked::<AXUIElement>() }.iter().collect()).unwrap_or_default()
+        };
+        let text = |e: &AXUIElement, what: &str| super::field::get(e, what).and_then(|t| t.downcast::<CFString>().ok()).map(|t| t.to_string()).unwrap_or_default();
+        all(&app, "AXWindows").iter().take(1).flat_map(|w| all(w, "AXChildren")).map(|e| (e.clone(), text(&e, "AXRole"), text(&e, "AXTitle") + &text(&e, "AXValue"))).collect()
+    }
+    fn press(process: i32, role: &str, name: &str) -> bool {
+        let e = inside(process).into_iter().find(|e| e.1 == role && e.2.contains(name));
+        println!("    pressing {name}: {}", e.is_some());
+        e.map(|e| unsafe { e.0.perform_action(&CFString::from_str("AXPress")) }).is_some()
+    }
+    fn says(process: i32, what: &str) -> bool {
+        let all = inside(process);
+        let yes = all.iter().any(|e| e.2.contains(what));
+        if !yes {
+            println!("    not there: {what}, in {:?}", all.iter().map(|e| &e.2).collect::<Vec<_>>());
+        }
+        yes
     }
 
     /// Starts a program, and waits until it is in front and has a field for text, or not, as it should.
@@ -350,6 +383,48 @@ mod live {
         let saved = std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
         println!("{saved}");
         check("asks once about new versions, and No is kept", saved.contains("updates=no"));
+
+        // choosing a microphone
+        let app = k.program.id() as i32;
+        k.tape("silence");
+        k.tape_of("b", "jfk");
+        press(app, "AXPopUpButton", "לפי המערכת");
+        wait(700);
+        shot("microphones");
+        tap(125, CGEventFlags(0)); // down, twice
+        tap(125, CGEventFlags(0));
+        tap(36, CGEventFlags(0));
+        wait(3000);
+        shot("microphone-check");
+        check("the chosen one is listened to in the settings", says(app, "מקשיב ל-USB Headset"));
+        wait(9500);
+        check("and heard", says(app, "נשמע קול מ-USB Headset"));
+        let saved = std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
+        check("the choice is saved", saved.contains("microphone=b\nmicrophone_name=USB Headset"));
+        press(app, "AXButton", "בדיקה");
+        front();
+        clear();
+        k.tape("jfk"); // for its length
+        k.tape_of("b", "jfk");
+        std::fs::write(k.home.join("tape.txt"), "").unwrap();
+        down();
+        k.follow(&read);
+        up();
+        let t = settle(&read);
+        println!("    {t}");
+        check("a dictation is from the chosen one", t.contains("fellow Americans"));
+        std::fs::write(k.home.join("mics.txt"), "a=MacBook Pro Microphone\n").unwrap();
+        clear();
+        k.tape("hebrew_speech_kan-383");
+        down();
+        wait(1500);
+        shot("microphone-gone");
+        k.follow(&read);
+        up();
+        let t = settle(&read);
+        println!("    {t}");
+        check("when it is not connected, from the system's", t.contains(kan));
+        check("and the settings tell", says(app, "USB Headset (לא מחובר)"));
         check("still running", matches!(k.program.try_wait(), Ok(None)));
         drop(k);
         if !bad.is_empty() {

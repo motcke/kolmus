@@ -1,6 +1,7 @@
 //! Each dictation, from the shortcut to the text in the field.
 
-use crate::engine::{Engine, News, Open, Take};
+use crate::engine::{Engine, News, Take};
+use crate::mic::System;
 use crate::prefs::Prefs;
 use crate::text;
 use std::marker::PhantomData;
@@ -77,6 +78,10 @@ struct Dictation {
     look: Option<Receiver<Field>>,
     typed: String,
     before: String,
+    /// The name of the microphone.
+    microphone: String,
+    /// Something to tell while listening.
+    note: String,
 }
 
 struct Place {
@@ -93,14 +98,16 @@ pub struct Dictations<D: Desktop> {
     list: Vec<Dictation>,
     /// Where the last dictation ended, and with what, as long as the cursor is still there.
     last: Option<(Option<isize>, char)>,
+    /// The user was told that the chosen microphone is not connected. Once is enough, until it is back.
+    told: bool,
     desktop: PhantomData<D>,
 }
 
 impl<D: Desktop> Dictations<D> {
-    /// `microphone` opens it; `wake` is called from other threads when there is something in news().
-    pub fn new(microphone: Open, wake: fn()) -> Dictations<D> {
-        let (engine, news) = Engine::new(microphone, wake);
-        Dictations { engine, news, list: Vec::new(), last: None, desktop: PhantomData }
+    /// `wake` is called from other threads when there is something in news().
+    pub fn new(system: System, wake: fn()) -> Dictations<D> {
+        let (engine, news) = Engine::new(system, wake);
+        Dictations { engine, news, list: Vec::new(), last: None, told: false, desktop: PhantomData }
     }
 
     /// Loads ahead of the first dictation.
@@ -119,7 +126,7 @@ impl<D: Desktop> Dictations<D> {
             Some(d) if d.ending => Show::Busy,
             Some(d) => {
                 let hidden = d.place.as_ref().is_some_and(|p| !p.open);
-                Show::Listen { free: d.free, tell: prefs.tell_of_space(), text: if hidden { d.before.clone() } else { String::new() } }
+                Show::Listen { free: d.free, tell: prefs.tell_of_space(), text: if hidden { d.before.clone() } else { d.note.clone() } }
             }
         }
     }
@@ -129,7 +136,7 @@ impl<D: Desktop> Dictations<D> {
         match say {
             Say::Start => {
                 self.finish();
-                let take = self.engine.start(&prefs.choice(), text::context(&prefs.dictionary));
+                let take = self.engine.start(&prefs.choice(), text::context(&prefs.dictionary), prefs.microphone.clone());
                 self.list.push(Dictation {
                     take,
                     began: Instant::now(),
@@ -139,6 +146,8 @@ impl<D: Desktop> Dictations<D> {
                     look: Some(D::look()),
                     typed: String::new(),
                     before: String::new(),
+                    microphone: String::new(),
+                    note: String::new(),
                 });
             }
             Say::Free => {
@@ -196,10 +205,18 @@ impl<D: Desktop> Dictations<D> {
     /// Outer None: nothing changed. Inner: something to tell.
     fn one(&mut self, n: News, prefs: &mut Prefs) -> Option<Option<String>> {
         let polish = |s: &str| text::polish(s, &prefs.dictionary, prefs.fillers, prefs.commands);
-        let (News::Heard { id, .. } | News::Done { id, .. } | News::Failed { id, .. }) = &n;
+        let (News::Opened { id, .. } | News::Heard { id, .. } | News::Done { id, .. } | News::Failed { id, .. }) = &n;
         let i = self.list.iter().position(|d| d.take.id == *id)?;
         let mut note = None;
         match n {
+            News::Opened { name, instead, .. } => {
+                let d = &mut self.list[i];
+                if instead && !self.told {
+                    d.note = format!("המיקרופון לא מחובר. מקליט מ-{}", short(&name));
+                }
+                d.microphone = name;
+                self.told = instead;
+            }
             News::Heard { all, sure, .. } => {
                 let (now, sure) = (polish(&all), polish(&sure));
                 if now.is_empty() {
@@ -217,9 +234,9 @@ impl<D: Desktop> Dictations<D> {
                 if now.is_empty() {
                     d.write::<D>("");
                     if mute {
-                        note = Some("המיקרופון החזיר שקט מוחלט. בדוק שהוא לא מושתק, ושהוא המיקרופון שנבחר בהגדרות הקול.".into());
+                        note = Some(format!("שקט מוחלט מ-{}. אפשר לבחור אחר בהגדרות.", short(&d.microphone)));
                     } else if d.began.elapsed() > Duration::from_millis(1500) {
-                        note = Some("לא שמעתי דיבור".into());
+                        note = Some(format!("לא שמעתי דיבור. הקלטתי מ-{}", short(&d.microphone)));
                     }
                 } else {
                     d.arrive::<D>(&now, self.last);
@@ -242,6 +259,11 @@ impl<D: Desktop> Dictations<D> {
         D::watch_clicks(!self.list.is_empty() || self.last.is_some());
         Some(note)
     }
+}
+
+/// Names of microphones may be long, and the strip is not.
+fn short(name: &str) -> String {
+    if name.chars().count() <= 32 { name.into() } else { name.chars().take(31).chain(['…']).collect() }
 }
 
 impl Dictation {

@@ -117,7 +117,7 @@ impl App {
 }
 
 /// Calls it again and again on the main thread, until it says no.
-fn every(seconds: f64, f: impl Fn() -> bool + 'static) {
+pub fn every(seconds: f64, f: impl Fn() -> bool + 'static) {
     let block = RcBlock::new(move |t: NonNull<NSTimer>| {
         if !f() {
             // SAFETY: a timer is alive while it fires
@@ -131,6 +131,9 @@ fn every(seconds: f64, f: impl Fn() -> bool + 'static) {
 /// The shortcut said something. Called from the thread that listens to the keys.
 pub fn say(s: Say) {
     DispatchQueue::main().exec_async(move || {
+        if s == Say::Start {
+            settings::stop_check();
+        }
         with(|a| {
             let show = a.dictations.key(s, &a.prefs);
             a.show(show);
@@ -316,7 +319,7 @@ pub fn run() {
     menu.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     status.setMenu(Some(&menu));
 
-    let state = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(mtm), dictations: Dictations::new(mic::open, wake) };
+    let state = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(mtm), dictations: Dictations::new(mic::SYSTEM, wake) };
     let first = state.prefs.first;
     APP.set(Some(state));
     with(|a| a.settings_changed());

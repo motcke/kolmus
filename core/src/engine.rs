@@ -2,15 +2,14 @@
 //! have to say waits in a channel, and the main thread is woken.
 
 use crate::speech::{self, Speech};
-use crate::mic::{self, Source};
+use crate::mic::{self, Device, System};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-/// Opens the microphone.
-pub type Open = fn() -> Result<Box<dyn Source>, String>;
-
 pub enum News {
+    /// The microphone is open. `instead`: it is not the chosen one, which is not connected.
+    Opened { id: u32, name: String, instead: bool },
     /// The text so far, and the part of it that stays for good.
     Heard { id: u32, all: String, sure: String },
     Done { id: u32, all: String, mute: bool },
@@ -28,7 +27,7 @@ pub struct Engine {
     jobs: Sender<Job>,
     news: Out,
     count: u32,
-    microphone: Open,
+    system: System,
 }
 
 /// One dictation. Dropped without finish(), it is cancelled, and nothing more is heard of it.
@@ -66,31 +65,33 @@ impl Out {
 }
 
 impl Engine {
-    pub fn new(microphone: Open, wake: fn()) -> (Engine, Receiver<News>) {
-        #[cfg(feature = "tape")]
-        let microphone = (microphone, mic::tape::open as Open).1;
+    pub fn new(system: System, wake: fn()) -> (Engine, Receiver<News>) {
         let ((jobs, todo), (to, heard)) = (channel(), channel());
         let news = Out { to, wake };
         let out = news.clone();
         std::thread::spawn(move || recognize(todo, out));
-        (Engine { jobs, news, count: 0, microphone }, heard)
+        (Engine { jobs, news, count: 0, system }, heard)
     }
 
     pub fn warm(&self, choice: &str) {
         let _ = self.jobs.send(Job::Warm(choice.into()));
     }
 
-    pub fn start(&mut self, choice: &str, words: String) -> Take {
+    pub fn start(&mut self, choice: &str, words: String, microphone: Option<Device>) -> Take {
         self.count += 1;
         let id = self.count;
         let take = Take { id, stop: Arc::default(), cancelled: Arc::default() };
         let _ = self.jobs.send(Job::Start { id, choice: choice.into(), words, cancelled: take.cancelled.clone() });
-        let (stop, jobs, news, open) = (take.stop.clone(), self.jobs.clone(), self.news.clone(), self.microphone);
+        let (stop, jobs, news, system) = (take.stop.clone(), self.jobs.clone(), self.news.clone(), self.system);
         std::thread::spawn(move || {
             let audio = |pcm| {
                 let _ = jobs.send(Job::Audio(id, pcm));
             };
-            match open().and_then(|mut m| mic::record(&mut *m, &stop, audio)) {
+            let opened = system.open(microphone.as_ref()).and_then(|mut o| {
+                news.tell(News::Opened { id, name: o.name, instead: o.instead });
+                mic::record(&mut *o.source, &stop, audio)
+            });
+            match opened {
                 Ok(mute) => drop(jobs.send(Job::End { id, mute })),
                 Err(why) => news.tell(News::Failed { id, why }),
             }
