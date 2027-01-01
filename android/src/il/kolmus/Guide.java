@@ -95,11 +95,14 @@ final class Guide {
                 Page on = new Page(ON, w.get(R.string.on_title));
                 if (p.released) on.add(w.get(R.string.on_released));
                 else if (p.blocks()) on.add(w.get(R.string.on_warning));
-                return on.add(w.get(R.string.on_open, installed) + (p.sdk >= 33 ? "" : " " + w.get(R.string.on_or, w.get(R.string.ui_downloaded_apps))),
-                        "@guide_list", w.get(R.string.on_switch, w.get(R.string.ui_allow)), "@guide_switch")
+                on.add(w.get(R.string.on_open, installed) + (p.sdk >= 33 ? "" : " " + w.get(R.string.on_or, w.get(R.string.ui_downloaded_apps))), "@guide_list");
+                // the three dots of the next page are there only after a tap that Android blocked, and a grey row does not invite one
+                if (p.blocks() && !p.released) on.add(w.get(R.string.on_grey), "@guide_denied", w.get(R.string.on_grey_next, w.get(R.string.ui_allow)));
+                else on.add(w.get(R.string.on_switch, w.get(R.string.ui_allow)), "@guide_switch");
+                return on
                         .keys(w.get(R.string.open_accessibility), !p.blocks() ? null : w.get(p.released ? R.string.still_blocked : R.string.was_blocked));
             case BLOCKED:
-                return new Page(BLOCKED, w.get(R.string.blocked_title)).add(w.get(R.string.blocked_message), "@guide_denied",
+                return new Page(BLOCKED, w.get(R.string.blocked_title)).add(w.get(R.string.blocked_message, w.get(R.string.blocked_retry)), "@guide_denied",
                         w.get(R.string.blocked_menu, w.get(R.string.ui_restricted)), "@guide_menu", w.get(R.string.blocked_confirm), w.get(R.string.blocked_no_dots))
                         .keys(w.get(R.string.open_app_info), w.get(R.string.blocked_retry));
             default:

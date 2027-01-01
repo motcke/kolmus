@@ -91,19 +91,24 @@
     <string name="open_accessibility">Open accessibility settings</string>
     <string name="on_title">Turn on Kolmus</string>
     <string name="on_released">If you have released the block, it will now turn on.</string>
-    <string name="on_warning">*Note:* you did not install Kolmus from a store, so Android will probably block the first try. This is expected. Come back here, and the next screen will show how to release it.</string>
+    <string name="on_warning">*Note:* you did not install Kolmus from a store, so Android will probably block the first try. This is expected, and you need to try anyway.</string>
     <!-- %1$s: Installed apps -->
     <string name="on_open">1. Tap the button below, and go to *%1$s*.</string>
     <!-- Comes right after on_open. %1$s: Downloaded apps -->
     <string name="on_or">If there is no such name, look for *%1$s*.</string>
     <!-- %1$s: Allow -->
     <string name="on_switch">2. Go to *Kolmus*, turn on the switch, and confirm with *%1$s*.</string>
+    <!-- In place of on_switch, when Android will probably block. Grey: the row of Kolmus in the list of accessibility -->
+    <string name="on_grey">2. Tap *Kolmus* in the list, *even if it is grey*. Without this tap, the three dots will not appear in the next step.</string>
+    <!-- Under a picture of the message that Android shows. %1$s: Allow -->
+    <string name="on_grey_next">3. If a message like this appears, close it and come back here. The next screen will show how to release the block. If a switch opens instead, turn it on and confirm with *%1$s*.</string>
     <!-- A button: releasing the block did not help -->
     <string name="still_blocked">Still blocked</string>
     <!-- A button: Android has blocked the first try -->
     <string name="was_blocked">I was already blocked</string>
     <string name="blocked_title">Did Android block it? Release it once</string>
-    <string name="blocked_message">1. If a message like this appears, close it and come back here.</string>
+    <!-- %1$s: the button "Try turning it on again" -->
+    <string name="blocked_message">1. Did you tap *Kolmus* in the accessibility list, even though it is grey, and get a message like this? Close it. If you have not tapped it yet, choose *%1$s* below. Without that tap, the three dots will not appear.</string>
     <!-- %1$s: Allow restricted settings -->
     <string name="blocked_menu">2. Tap the button below. In the top corner tap the *three dots*, and choose *%1$s*.</string>
     <string name="blocked_confirm">3. Confirm with your fingerprint or code, and come back here.</string>

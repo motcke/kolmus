@@ -36,6 +36,12 @@ public class GuideTest {
         eq(why.contains("AccessibilityService API") && why.contains("לא נשלח") && why.contains("הטקסט המסומן") && why.contains("סגור"), true);
         eq(("" + Guide.page(Guide.ON, phone(35, true)).body).contains("יחסום"), false);
         eq(("" + Guide.page(Guide.ON, phone(35, false)).body).contains("יחסום"), true);
+        // the row is grey, and has to be tapped all the same: both pages say so, until the block is released
+        p = phone(35, false);
+        eq(("" + Guide.page(Guide.ON, p).body).contains("גם אם הוא אפור"), true);
+        eq(("" + Guide.page(Guide.BLOCKED, p).body).contains("למרות שהוא אפור") && ("" + Guide.page(Guide.BLOCKED, p).body).contains("*לנסות שוב להפעיל*"), true);
+        p.released = true; eq(("" + Guide.page(Guide.ON, p).body).contains("אפור"), false);
+        eq(("" + Guide.page(Guide.ON, phone(35, true)).body).contains("אפור"), false);
         eq(Guide.place(Guide.WHY, p) + Guide.place(Guide.ON, p) + Guide.place(Guide.BLOCKED, p) + Guide.place(Guide.TRY, p), "שלב 1 מתוך 4שלב 3 מתוך 4שלב 3 מתוך 4שלב 4 מתוך 4");
         String r = Guide.report(Guide.BLOCKED, phone(35, false), "1.5", "samsung SM-S931B", "he,en", 0, "");
         eq(r.startsWith("מה קרה?\n\n\nמה עשית לפני זה?\n\n\n--- פרטים") && r.contains("step 3 of 4 (releasing the block)") && r.contains("samsung SM-S931B") && r.contains("API 35") && !r.contains("crash") && r.contains("none") && r.contains("microphone no"), true);

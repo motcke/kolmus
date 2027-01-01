@@ -24,7 +24,7 @@ Kolmus does not come from a store, so your device warns or blocks at first. That
 1. Open the downloaded `Kolmus.apk`, and let the browser install apps if the phone asks.
 2. On a Samsung phone, if Auto Blocker stops the installation: turn it off in the settings, under Security and privacy, and turn it on again after installing.
 3. If Google Play Protect warns: tap More details, and then Install anyway. If there is no such choice, turn off scanning in the Play Store (profile picture, Play Protect, the gear), install, and turn it on again right after.
-4. Open Kolmus and do what the screen says. When you turn it on in Accessibility, Android will probably block the first try. Close the message:<br><img src="docs/android-1-en.png" width="300" alt="The message: App was denied access, with the Close button">
+4. Open Kolmus and do what the screen says. In the accessibility list, tap Kolmus even if it is grey: without that tap, the three dots of the next step will not appear. Android will probably block the first try. Close the message:<br><img src="docs/android-1-en.png" width="300" alt="The message: App was denied access, with the Close button">
 5. Open the app info of Kolmus, tap the three dots at the top, and choose Allow restricted settings. Then turn it on in Accessibility again:<br><img src="docs/android-2-en.png" width="300" alt="App info: the three dots, and then Allow restricted settings">
 
 </details>
