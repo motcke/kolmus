@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether this is the version for Google Play: build.sh makes it true there. -->
+    <bool name="play">false</bool>
+</resources>

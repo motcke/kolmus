@@ -4,7 +4,7 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew and English on Windows and Mac, and in Hebrew on Android.
+Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian, and from Android version 1.5 about 70 more languages to download. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
 <p align="center">
@@ -69,8 +69,8 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 ## Privacy
 
-- **Sound and text never leave the device.** The model is inside the app.
-- **The internet** is only used to look for a newer version, once a day, from GitHub. It is off until you allow it, and sends nothing about you.
+- **Sound and text never leave the device.** The model is on the device.
+- **The internet** is used to look for a newer version, once a day, from GitHub. It is off until you allow it. On Android it is also used to download another language from GitHub, only when you ask for it. There is no other use, and nothing about you is sent.
 - **On Windows and Mac** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
 - **On Android** the accessibility permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
 - **The last 20 dictations** are kept on the device as plain text, so that they can be copied again. This can be turned off.

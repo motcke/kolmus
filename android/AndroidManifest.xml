@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET is only for Update.java, which asks GitHub for a newer version, and only when the user said yes. -->
+<!-- INTERNET is only for Update.java, which asks GitHub for a newer version when the user said yes, and for Download.java,
+     which brings a language from GitHub when the user asks for it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.kolmus"
-    android:versionCode="10" android:versionName="1.4">
-    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
+    android:versionCode="11" android:versionName="1.5">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.microphone" />
-    <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
+    <application android:name=".App" android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
         android:allowBackup="false" android:supportsRtl="true" android:extractNativeLibs="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
@@ -15,6 +16,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".LanguagesActivity" android:exported="false" />
+        <activity android:name=".GuideActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <service android:name=".BubbleService" android:label="@string/app" android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>

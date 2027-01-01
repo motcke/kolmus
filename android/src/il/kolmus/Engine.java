@@ -15,7 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,6 +41,7 @@ final class Engine {
     private static final int RATE = 16000, FRAME = 800, LIMIT = RATE * 60 * 15;
     private static final int MODELS_VERSION = 2;  // raise when the files in assets change
     private static final long KEEP_LOADED = 10 * 60 * 1000;
+    private static final int AT_ONCE = 3;   // models in memory, about 50 MB each; 2 or more, as two are in use when the language changes
 
     private final Context context;
     private final Prefs prefs;
@@ -53,7 +54,7 @@ final class Engine {
         }
     });
     // recognition thread only
-    private final Map<String, Long> loaded = new HashMap<String, Long>();
+    private final Map<String, Long> loaded = new LinkedHashMap<String, Long>(8, .75f, true);   // the one used longest ago is first
     private long detector;
     private Take active;   // the one whose native session is open: the models must outlive it
 
@@ -114,7 +115,7 @@ final class Engine {
                     later(new Runnable() { @Override public void run() { push(pcm, n); } });
                 }
             } catch (RuntimeException e) {
-                fail("אין גישה למיקרופון. אולי אפליקציה אחרת משתמשת בו.", e);
+                fail(context.getString(R.string.mic_busy), e);
             } finally {
                 if (mic != null) mic.release();
             }
@@ -130,14 +131,14 @@ final class Engine {
                 if (active != null) active.close();
                 speech = new Speech(models, lang, words);
                 active = this;
-            } catch (Exception e) { broken = true; fail("טעינת המודל נכשלה: " + e.getMessage(), e);
-            } catch (LinkageError e) { broken = true; fail("המנוע לא נטען בטלפון הזה: " + e.getMessage(), e); }
+            } catch (Exception e) { broken = true; fail(context.getString(R.string.model_failed, e.getMessage()), e);
+            } catch (LinkageError e) { broken = true; fail(context.getString(R.string.engine_failed, e.getMessage()), e); }
         }
 
         private void push(short[] pcm, int n) {
             if (cancelled || broken || speech == null) return;
             try { if (speech.push(pcm, n)) heard(); }
-            catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
+            catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), e); }
         }
 
         private void heard() {
@@ -156,7 +157,7 @@ final class Engine {
             String all = "";
             if (speech != null) {
                 try { if (!cancelled && !broken) { speech.finish(); all = speech.all(); } }
-                catch (Exception e) { broken = true; fail("התמלול נכשל: " + e.getMessage(), e); }
+                catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), e); }
                 close();
             }
             main.removeCallbacks(unload);
@@ -208,6 +209,8 @@ final class Engine {
             Long m = loaded.get(pack);
             if (m == null) {
                 unpack();
+                if (!file(pack).exists()) throw new IOException(context.getString(R.string.file_missing, context.getString(Lang.name(engineCode))));
+                if (loaded.size() >= AT_ONCE) { Map.Entry<String, Long> old = loaded.entrySet().iterator().next(); Native.unload(old.getValue()); loaded.remove(old.getKey()); }
                 m = Native.load(file(pack).getPath(), file("vad").getPath(), threads());
                 loaded.put(pack, m);
             }
