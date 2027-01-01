@@ -370,10 +370,10 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     #[test]
+    #[ignore = "opens the settings of Windows, and then tests/live.rs cannot put its window in front. Run it after it"]
     fn windows_opens_addresses() {
         let opened = super::launch("ms-settings:startupapps").join().unwrap();
         std::thread::sleep(std::time::Duration::from_secs(3));
-        // so that it is not in front of the tests in tests/live.rs
         let _ = std::process::Command::new("taskkill").args(["/f", "/im", "SystemSettings.exe"]).output();
         assert_eq!(opened, Ok(true));
     }

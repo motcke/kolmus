@@ -50,6 +50,7 @@ jobs:
         run: |
           mkdir -p shots
           CLIPS=$(cygpath -m "$PWD/../clips") SHOTS=$(cygpath -m "$PWD/shots") cargo test --release --features tape -- --nocapture
+          cargo test --release --features tape --bin kolmus -- --ignored
           cd ../core && CLIPS=$(cygpath -m "$PWD/../clips") cargo test --release -- --nocapture
       - if: always()
         uses: actions/upload-artifact@v4
