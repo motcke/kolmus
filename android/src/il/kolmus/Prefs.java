@@ -16,9 +16,20 @@ final class Prefs {
 
     /** All languages, in the user's order. */
     List<String> order() {
-        List<String> l = Lang.split(p.getString("order", ""));
-        for (String s : Lang.ALL) if (!l.contains(s)) l.add(s);
-        return l;
+        return Lang.order(p.getString("order", ""), added());
+    }
+    /** The downloaded languages, each with its pack in place. */
+    List<String> added() { return Lang.split(p.getString("added", "")); }
+    /** And it is on: the user has just asked for it. */
+    void add(String lang) {
+        List<String> l = added();
+        if (!l.contains(lang)) l.add(lang);
+        p.edit().putString("added", Lang.join(l)).putBoolean("on." + lang, true).commit();
+    }
+    void remove(String lang) {
+        List<String> l = added();
+        l.remove(lang);
+        p.edit().putString("added", Lang.join(l)).remove("on." + lang).commit();
     }
     boolean on(String lang) { return p.getBoolean("on." + lang, lang.equals("he") || lang.equals("en")); }
     void on(String lang, boolean v) { p.edit().putBoolean("on." + lang, v).apply(); }

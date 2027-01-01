@@ -4,7 +4,7 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Windows, Mac and Android. Also Russian and Ukrainian. Recording and recognition happen entirely on the device: no server, no account, no quota. The interface is in Hebrew.
+Dictation in Hebrew, English, or both in one sentence, for Windows, Mac and Android. Also Russian and Ukrainian, and on Android about 70 more languages to download. Recording and recognition happen entirely on the device: no server, no account, no quota. The interface is in Hebrew.
 
 | | How to dictate | Download |
 |---|---|---|
@@ -22,8 +22,8 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 ## Privacy
 
-- **Sound and text never leave the device.** The model is inside the app.
-- **The internet** is only used to look for a newer version, once a day, from GitHub. It is off until you allow it, and sends nothing about you.
+- **Sound and text never leave the device.** The model is on the device.
+- **The internet** is used to look for a newer version, once a day, from GitHub. It is off until you allow it. On Android it is also used to download another language from GitHub, only when you ask for it. There is no other use, and nothing about you is sent.
 - **On Windows and Mac** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
 - **On Android** the accessibility permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
 - **The last 20 dictations** are kept on the device as plain text, so that they can be copied again. This can be turned off.

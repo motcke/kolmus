@@ -9,8 +9,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Whether there is a newer version. The only thing in the app that uses the internet, and only for those who said yes:
- * one request a day to GitHub, that says nothing about the user or the phone.
+ * Whether there is a newer version, only for those who said yes: one request a day to GitHub, that says nothing about the
+ * user or the phone. Besides it, only Download.java uses the internet.
  */
 final class Update {
     static final String PAGE = "https://github.com/motcke/kolmus/releases?q=android&expanded=true";
@@ -19,7 +19,8 @@ final class Update {
     private static final Pattern TAG = Pattern.compile("\"tag_name\"\\s*:\\s*\"android-v([0-9]+(?:\\.[0-9]+)*)\"");
     private Update() {}
 
-    /** Not in the version for Google Play: the store updates it, and build.sh leaves the internet permission out of it. */
+    /** Not in the version for Google Play: the store updates it, and build.sh leaves the internet permission out of it.
+     *  There are no downloads of languages without it either. */
     static boolean possible(android.content.Context c) {
         return c.checkSelfPermission("android.permission.INTERNET") == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }

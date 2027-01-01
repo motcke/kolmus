@@ -5,7 +5,7 @@
 # then:
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # PLAY=1 builds build/play.zip instead, the version for Google Play: without the internet permission, and so without
-# looking for updates, which the store does. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed.
+# looking for updates, which the store does, and without languages to download. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed.
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
 # signed with the same one. TINYASR (optional): a checkout of the engine, patched; without it, ../engine.sh fetches it.
 set -euo pipefail

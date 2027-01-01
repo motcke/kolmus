@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * The languages, and what a choice of them means for the engine. A choice is a list of codes in the user's order,
- * "he,en": one language, or several together, which are then told apart sentence by sentence.
+ * "he,en": one language, or several together, which are then told apart sentence by sentence. ALL is what the app comes
+ * with, the same as core/src/lang.rs; the languages of Pack.java, which are downloaded, are only here.
  */
 final class Lang {
     static final String[] ALL = {"he", "en", "ru", "uk"};
@@ -14,9 +15,11 @@ final class Lang {
     private Lang() {}
 
     private static int at(String code) { return Math.max(0, Arrays.asList(ALL).indexOf(code)); }
+    /** Whether the app comes with it. */
+    static boolean own(String code) { return Arrays.asList(ALL).contains(code); }
     static List<String> split(String choice) {
         List<String> l = new ArrayList<String>();
-        for (String s : choice.split(",")) if (Arrays.asList(ALL).contains(s) && !l.contains(s)) l.add(s);
+        for (String s : choice.split(",")) if ((own(s) || Pack.of(s) != null) && !l.contains(s)) l.add(s);
         return l;
     }
     static String join(List<String> codes) {
@@ -25,11 +28,21 @@ final class Lang {
         return b.toString();
     }
 
-    static String name(String code) { return NAMES[at(code)]; }
+    static String name(String code) { Pack p = Pack.of(code); return p != null ? p.name(code) : NAMES[at(code)]; }
+    private static String mark(String code) { Pack p = Pack.of(code); return p != null ? p.brief(code) : SHORT[at(code)]; }
     /** For the button by the bubble. */
     static String brief(String choice) {
         List<String> l = split(choice);
-        return l.size() == 1 ? SHORT[at(l.get(0))] : l.size() == 2 ? SHORT[at(l.get(0))] + "/" + SHORT[at(l.get(1))] : "הכול";
+        return l.size() == 1 ? mark(l.get(0)) : l.size() == 2 ? mark(l.get(0)) + "/" + mark(l.get(1)) : "הכול";
+    }
+
+    /** All the languages there are, in the user's order; `added` are the downloaded ones. */
+    static List<String> order(String saved, List<String> added) {
+        List<String> l = new ArrayList<String>(), all = new ArrayList<String>(Arrays.asList(ALL));
+        all.addAll(added);
+        for (String s : split(saved)) if (all.contains(s)) l.add(s);
+        for (String s : all) if (!l.contains(s)) l.add(s);
+        return l;
     }
 
     /** What the button goes through, for the languages that are on: nothing on is everything, by detection. */
@@ -55,5 +68,5 @@ final class Lang {
         return false;
     }
     /** The model file an engine code is in. */
-    static String pack(String engineCode) { return engineCode.startsWith("he") ? "he" : "en"; }
+    static String pack(String engineCode) { Pack p = Pack.of(engineCode); return p != null ? p.file : engineCode.startsWith("he") ? "he" : "en"; }
 }
