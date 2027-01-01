@@ -58,7 +58,7 @@
 7. מוסיפים ל-README משפט עם קישור לפרויקט ב-Weblate.
 8. בדף Billing של Weblate עוברים על הרשימה, ולוחצים Request approval for Libre hosting.
 
-**אחר כך:** ממזגים pull request של Weblate כששפה חדשה מתורגמת במלואה. שפה חלקית מכשילה את הבדיקות ב-`master`, ואז לא יוצאת גרסה. תרגום מגיע למשתמשים בגרסה הבאה.
+**אחר כך:** ממזגים pull request של Weblate. גם שפה חלקית עוברת, ומה שחסר בה מופיע באנגלית. עברית ואנגלית חייבות להיות מלאות, אחרת הבדיקות נכשלות. תרגום מגיע למשתמשים בגרסה הבאה.
 
 ## אנדרואיד
 
@@ -131,7 +131,7 @@ On [Hosted Weblate](https://hosted.weblate.org) volunteers translate in the brow
 7. Add a sentence to the README, with a link to the project on Weblate.
 8. On Weblate's Billing page, go over the list and press Request approval for Libre hosting.
 
-**From then on:** merge Weblate's pull request when a new language is fully translated. A partial one fails the tests on `master`, and then no version comes out. Translations reach users with the next version.
+**From then on:** merge Weblate's pull request. A partial language passes too, and what it lacks shows in English. Hebrew and English must be whole, or the tests fail. Translations reach users with the next version.
 
 ## Android
 

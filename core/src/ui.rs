@@ -90,10 +90,13 @@ mod tests {
         for ((code, file), texts) in FILES.iter().zip(&*TEXTS) {
             let lines = file.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).count();
             assert_eq!(lines, texts.len(), "{code}: a key twice, or a line that is not key=text");
+            // volunteers translate bit by bit, and what is missing shows in English; only Hebrew and English must be whole
+            let whole = *code == "he" || *code == "en";
             let keys = |t: &Texts| t.keys().copied().collect::<BTreeSet<_>>();
-            assert_eq!(keys(texts).symmetric_difference(&keys(he)).collect::<Vec<_>>(), [&""; 0], "{code}: keys that only it or only Hebrew has");
+            assert_eq!(keys(texts).difference(&keys(he)).collect::<Vec<_>>(), [&""; 0], "{code}: keys that Hebrew does not have");
+            if whole { assert_eq!(keys(he).difference(&keys(texts)).collect::<Vec<_>>(), [&""; 0], "{code}: not translated"); }
             for (key, text) in texts {
-                assert!(!text.trim().is_empty(), "{code}: {key} is empty");
+                if text.trim().is_empty() { assert!(!whole, "{code}: {key} is empty"); continue; }
                 assert_eq!(all(r"(\{\w*\})", text), all(r"(\{\w*\})", &he[key]), "{code}: {key}");
             }
         }

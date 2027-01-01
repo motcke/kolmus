@@ -40,7 +40,7 @@ $signed = Join-Path $env:RUNNER_TEMP 'signed.msix'
 Copy-Item $Msix $signed
 $cert = New-SelfSignedCertificate -Type Custom -Subject $id.Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
   -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-Export-Certificate $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
+Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
 Import-Certificate "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowAllTrustedApps /t REG_DWORD /d 1 /f | Out-Null
 $signtool = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
@@ -83,7 +83,9 @@ try {
   Check "starting with Windows is off, then on, then off: $states" ("$states" -eq '0 1 0')
 } finally {
   Get-Process kolmus -ErrorAction SilentlyContinue | Stop-Process -Force
-  Get-Content "$(Split-Path $new)\error.txt" -ErrorAction SilentlyContinue | Out-Host
+  Get-Content "$(Split-Path $new)\error.txt", "$(Split-Path $new)\startup.txt" -ErrorAction SilentlyContinue | Out-Host
+  # what Windows itself has of the task
+  Get-ChildItem "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\$($app.PackageFamilyName)" -ErrorAction SilentlyContinue | Out-Host
 }
 Remove-AppxPackage $app.PackageFullName
 Check 'removing it leaves nothing' (Wait-For { -not (Test-Path $new) })
