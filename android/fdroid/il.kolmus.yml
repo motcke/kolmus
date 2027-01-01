@@ -13,9 +13,9 @@ Repo: https://github.com/motcke/kolmus.git
 Binaries: https://github.com/motcke/kolmus/releases/download/android-v%v/Kolmus-fdroid.apk
 
 Builds:
-  - versionName: '1.5'
-    versionCode: 11
-    commit: 18aa2b70e1eac81bfcecdcf72a271b678a5ea619
+  - versionName: '1.6'
+    versionCode: 12
+    commit: d40791e7c3751979b5fba8cc09f0df43858361d1
     subdir: android
     sudo:
       - apt-get update
@@ -36,5 +36,5 @@ AllowedAPKSigningKeys: f8bcc01c6783183497ccdd1000603e4c5675175ab1c4cd31306bfcbb6
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[0-9.]+$
-CurrentVersion: '1.5'
-CurrentVersionCode: 11
+CurrentVersion: '1.6'
+CurrentVersionCode: 12

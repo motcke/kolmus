@@ -77,8 +77,8 @@ The packages for ARM computers are in [Releases](https://github.com/motcke/kolmu
 On a computer, Kolmus starts by itself at every login and runs in the background, without opening a window. You can turn that off in the settings.
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="The strip at the bottom of the screen while dictating on Windows"></p>
-<p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
-<p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>
+<p align="center"><img src="docs/windows-settings-en.png" width="620" alt="The settings window on Windows"></p>
+<p align="center"><img src="docs/mac-settings-en.png" width="620" alt="The settings window on a Mac"></p>
 
 On Windows, Mac and Linux: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
 

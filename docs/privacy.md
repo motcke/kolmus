@@ -4,7 +4,7 @@
 
 עודכן ב-1 בינואר 2027. המדיניות חלה על קולמוס ל-Windows, למק, ללינוקס ולאנדרואיד.
 
-**בקצרה:** הקול והטקסט לא יוצאים מהמכשיר. אין שרת, אין חשבון, אין פרסומות ואין איסוף נתונים. המפתח לא מקבל מהאפליקציה שום מידע עליך.
+**בקצרה:** הקול והטקסט לא יוצאים מהמכשיר. אין שרת, אין חשבון, אין פרסומות ואין איסוף נתונים. המפתח לא מקבל מהאפליקציה שום מידע עליך, אלא אם שלחת לו דיווח בעצמך.
 
 ## במה קולמוס משתמש, ולמה
 
@@ -16,7 +16,7 @@
 
 ## מה נשמר במכשיר
 
-ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows, במק או בלינוקס, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. שום דבר מזה לא נשלח.
+ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows, במק או בלינוקס, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. גם באנדרואיד נשמרים פרטי הנפילה האחרונה. שום דבר מזה לא נשלח מעצמו.
 
 **איך מוחקים:** כיבוי השמירה של ההכתבות האחרונות, בהגדרות, מוחק אותן. את השאר:
 
@@ -26,6 +26,10 @@
 - בלינוקס: מוחקים את התיקייה `~/.local/share/kolmus`.
 - באנדרואיד: הסרת האפליקציה מוחקת הכול.
 
+## דיווח על בעיה, באנדרואיד
+
+הכפתור "דווח על בעיה" פותח את אפליקציית המייל שלך עם הודעה מוכנה. יש בה גרסת האפליקציה, דגם הטלפון וגרסת אנדרואיד, השפות שבחרת, אילו שלבים במדריך הושלמו, כמה הכתבות היו בערך, ופרטי הנפילה האחרונה, אם הייתה. אין בה קול, ואין בה מה שהכתבת. אפשר לקרוא אותה, לשנות אותה, ולהחליט אם לשלוח. אם שלחת, המפתח מקבל אותה ואת כתובת המייל שלך, ומשתמש בהן רק כדי לטפל בבעיה ולענות.
+
 ## האינטרנט
 
 קולמוס עובד בלי אינטרנט. מי שהתקין אותו מ-GitHub יכול לאשר לו לבדוק פעם ביום אם יש גרסה חדשה. הבדיקה כבויה עד שמאשרים אותה, ואפשר לכבות אותה בהגדרות. היא פנייה ל-GitHub שלא אומרת דבר עליך או על המכשיר, אבל כמו בכל פנייה באינטרנט, GitHub רואה את כתובת ה-IP. על זה חלה [מדיניות הפרטיות של GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
@@ -33,6 +37,8 @@
 מי שמבקש להוסיף עוד שפה מוריד את הקובץ שלה מ-GitHub (חוץ מהגרסה שב-Google Play), ורק אחרי שלחץ על הכפתור לכך. גם ההורדה לא אומרת דבר עליך, חוץ מכתובת ה-IP ומהשפה שביקשת.
 
 לגרסת אנדרואיד שב-Google Play אין הרשאת אינטרנט בכלל, והיא לא בודקת אם יש גרסה חדשה. אין בה שפות בפנים: כשבוחרים שפה, בפתיחה הראשונה או אחר כך, Google Play היא שמורידה את הקובץ. לשם כך [היא מקבלת](https://developer.android.com/guide/playcore/asset-delivery) את השפה שביקשת, פרטים על המכשיר ואת גרסת האפליקציה. Google גם יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [מדיניות הפרטיות של Google](https://policies.google.com/privacy). הקול והטקסט לא נשלחים גם שם.
+
+גם לגרסה שמיועדת ל-F-Droid אין הרשאת אינטרנט. היא לא בודקת אם יש גרסה חדשה, ולא מורידה שפות.
 
 הגרסה שבחנות של Microsoft לא בודקת אם יש גרסה חדשה, כי החנות מעדכנת אותה. היא פונה לאינטרנט רק כשמבקשים להוסיף שפה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
 
@@ -50,7 +56,7 @@
 
 Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows, Mac, Linux and Android.
 
-**In short:** sound and text never leave the device. There is no server, no account, no advertising and no collection of data. The developer receives nothing about you from the app.
+**In short:** sound and text never leave the device. There is no server, no account, no advertising and no collection of data. The developer receives nothing about you from the app, unless you send a report yourself.
 
 ## What Kolmus uses, and why
 
@@ -62,7 +68,7 @@ Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows,
 
 ## What is kept on the device
 
-The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows, Mac or Linux, a short file that says where it crashed is kept beside them. None of this is sent anywhere.
+The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows, Mac or Linux, a short file that says where it crashed is kept beside them. On Android too, the details of the last crash are kept. None of this is sent on its own.
 
 **To delete it:** turning off the keeping of the last dictations, in the settings, deletes them. As for the rest:
 
@@ -72,6 +78,10 @@ The settings, the personal dictionary and the last 20 dictations are kept on the
 - On Linux: delete the folder `~/.local/share/kolmus`.
 - On Android: removing the app deletes everything.
 
+## Reporting a problem, on Android
+
+The button "Report a problem" opens your own mail app with a message that is ready to send. It holds the version of the app, the model of the phone and its Android version, the languages you chose, which steps of the guide are done, roughly how many dictations there were, and the details of the last crash, if there was one. It holds no sound, and nothing that you dictated. You can read it, change it, and decide whether to send it. If you do, the developer receives it with your mail address, and uses them only to deal with the problem and to answer you.
+
 ## The internet
 
 Kolmus works without the internet. If you installed it from GitHub, you can allow it to look for a newer version once a day. This is off until you allow it, and can be turned off in the settings. It is a request to GitHub that says nothing about you or the device, but as with any request on the internet, GitHub sees the IP address. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
@@ -79,6 +89,8 @@ Kolmus works without the internet. If you installed it from GitHub, you can allo
 If you ask to add another language, its file is downloaded from GitHub (except in the version on Google Play), and only after you press the button for it. That too says nothing about you, except for the IP address and the language you asked for.
 
 The Android version on Google Play has no internet permission at all, and does not look for newer versions. It has no language inside: when you choose one, at the start or later, it is Google Play that downloads the file. For this [it receives](https://developer.android.com/guide/playcore/asset-delivery) the language you asked for, details about the device and the version of the app. Google also knows who installs from the store, and shows developers summarized figures, such as the number of installs and crashes. [Google's privacy policy](https://policies.google.com/privacy) applies to that. Sound and text are not sent there either.
+
+The version meant for F-Droid has no internet permission either. It does not look for newer versions, and does not download languages.
 
 The version in the Microsoft Store does not look for newer versions, as the Store updates it. It uses the internet only when you ask to add a language. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
 

@@ -16,7 +16,7 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-      - run: cp docs/{android,windows,mac}-[12]{,-en}.png docs/{windows,mac}-settings.png site/img/   # the same pictures as the READMEs
+      - run: cp docs/{android,windows,mac}-[12]{,-en}.png docs/{windows,mac}-settings{,-en}.png site/img/   # the same pictures as the READMEs
       - uses: actions/upload-pages-artifact@v4
         with: {path: site}
       - id: pages
