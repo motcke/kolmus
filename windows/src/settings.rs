@@ -1,6 +1,6 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
-use crate::app::launch;
+use crate::app::launch_file;
 use crate::{chord, mic, package, startup, wide, with};
 use kolmus_core::mic::{Check, Choices, Device, choices};
 use kolmus_core::{lang, prefs};
@@ -331,7 +331,7 @@ fn command(window: HWND, id: usize, what: u32) {
         (LICENSES, BN_CLICKED) => {
             let f = prefs::folder().join("licenses.txt");
             if std::fs::write(&f, include_str!("../../THIRD-PARTY.txt")).is_ok() {
-                launch(&f.display().to_string());
+                launch_file(&f);
             }
         }
         (FILLERS | COMMANDS | HISTORY, BN_CLICKED) => {

@@ -14,22 +14,23 @@ const SURE: [(f32, f32); 5] = [(1.0, 0.85), (2.0, 0.75), (4.0, 0.6), (7.0, 0.6),
 /// The engine's default (1.3) did not move Hebrew words in tests, and from 8 up it repeats them where nobody said them.
 const DICTIONARY_WEIGHT: f32 = 2.5;
 
-/// A model of the engine, unpacked. On Windows they are inside the program, which is one file.
+/// A model of the engine, unpacked. In Kolmus.exe they are inside the program, which is one file.
 macro_rules! model {
     ($f:literal) => {{
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", feature = "beside")))]
         let gz = Ok(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../engine/models/", $f)));
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", feature = "beside"))]
         let gz = resource($f);
         gz.and_then(|gz| unpack(&gz[..]))
     }};
 }
 
-/// On a Mac they are in Kolmus.app, once for both kinds of processors.
-#[cfg(target_os = "macos")]
+/// On a Mac they are in Kolmus.app, once for both kinds of processors. In the package of the Microsoft Store they are in
+/// its folder `models`.
+#[cfg(any(target_os = "macos", feature = "beside"))]
 fn resource(name: &str) -> Result<Vec<u8>, String> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    let inside = program.parent().unwrap_or(&program).join("../Resources").join(name);
+    let inside = program.parent().unwrap_or(&program).join(if cfg!(target_os = "macos") { "../Resources" } else { "models" }).join(name);
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/models").join(name); // for tests
     std::fs::read(&inside).or_else(|_| std::fs::read(source)).map_err(|e| format!("{name}: {e}"))
 }

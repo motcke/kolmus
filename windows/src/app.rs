@@ -6,9 +6,14 @@ use kolmus_core::dictation::{self, Dictations, Field, Say, Show};
 use kolmus_core::prefs::{self, Prefs};
 use kolmus_core::{lang, update as latest};
 use std::cell::RefCell;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
+use std::thread::JoinHandle;
 use std::time::Duration;
+use windows::Foundation::Uri;
+use windows::Storage::StorageFile;
+use windows::System::Launcher;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -17,7 +22,7 @@ use windows::Win32::System::Ole::CF_UNICODETEXT;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR, Result, w};
 
 const CLASS: PCWSTR = w!("Kolmus");
 pub const WM_KEY: u32 = WM_APP;
@@ -147,9 +152,21 @@ fn wake() {
     let _ = unsafe { PostMessageW(Some(main_window()), WM_NEWS, WPARAM(0), LPARAM(0)) };
 }
 
-/// Opens a file or an address in the program that Windows has for it.
-pub fn launch(what: &str) {
-    unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide(what).as_ptr()), None, None, SW_SHOWNORMAL) };
+/// Opens an address in the program that Windows has for it. Windows starts that program, and not this one: the Store
+/// does not like programs that can start others (ShellExecute), and Windows in S mode does not let them.
+pub fn launch(address: &'static str) -> JoinHandle<Result<bool>> {
+    ask(move || Launcher::LaunchUriAsync(&Uri::CreateUri(&HSTRING::from(address))?)?.join())
+}
+
+/// The same with a file.
+pub fn launch_file(file: &Path) -> JoinHandle<Result<bool>> {
+    let file = HSTRING::from(file);
+    ask(move || Launcher::LaunchFileAsync(&StorageFile::GetFileFromPathAsync(&file)?.join()?)?.join())
+}
+
+/// On a thread of its own: see startup::task.
+fn ask(launch: impl FnOnce() -> Result<bool> + Send + 'static) -> JoinHandle<Result<bool>> {
+    std::thread::spawn(launch)
 }
 
 /// Asks once, in so many words, whether it may use the internet.
@@ -249,7 +266,7 @@ fn menu(window: HWND) {
         let _ = DestroyMenu(m);
         match id {
             OPEN_SETTINGS => open_settings(),
-            DOWNLOAD => launch(update::PAGE),
+            DOWNLOAD => drop(launch(update::PAGE)),
             EXIT => drop(DestroyWindow(window)),
             RECENT.. => copy(&recent[id - RECENT]),
             LANGUAGES.. => with(|a| {
@@ -347,5 +364,17 @@ pub fn run() {
         }
         // what is still being recognized is not worth waiting for
         std::process::exit(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn windows_opens_addresses() {
+        let opened = super::launch("ms-settings:startupapps").join().unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        // so that it is not in front of the tests in tests/live.rs
+        let _ = std::process::Command::new("taskkill").args(["/f", "/im", "SystemSettings.exe"]).output();
+        assert_eq!(opened, Ok(true));
     }
 }

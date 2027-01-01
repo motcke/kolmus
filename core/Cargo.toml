@@ -8,6 +8,8 @@ description = "What the Windows and the Mac app of Kolmus share: from the sound 
 [features]
 # tests: a recording in place of the microphone
 tape = []
+# the models are files beside the program, and not inside it: for the package of the Microsoft Store
+beside = []
 
 [dependencies]
 tinyasr = { path = "../engine" }

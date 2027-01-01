@@ -1,4 +1,5 @@
-//! From the Microsoft Store, or just Kolmus.exe. It is the same file in both, and it asks Windows which one it is.
+//! From the Microsoft Store, or just Kolmus.exe. It is the same code in both, and it asks Windows which one it is. Only the
+//! models are not inside the program of the Store, but beside it (the feature `store`).
 //!
 //! From the Store, Windows keeps what the program writes to %APPDATA% and to the registry where no other program sees it.
 //! So the settings are in the package's own folder, and startup.rs asks Windows in another way. New versions come from
