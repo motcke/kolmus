@@ -1,0 +1,2 @@
+- Choose in the settings which microphone to record from: the phone's own, a wired headset, USB or Bluetooth.
+- The messages of the bubble, such as "I did not hear any speech", are now seen on Android 13 and later too.
