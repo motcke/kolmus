@@ -182,6 +182,9 @@
     <string name="not_written">فشلت الكتابة على الهاتف. ربما لا توجد مساحة كافية.</string>
     <string name="dictation">إملاء صوتي</string>
     <string name="listening">أستمع…</string>
+    <string name="bubble_start">بدء الإملاء</string>
+    <string name="bubble_insert">إدراج النص</string>
+    <string name="bubble_language">تغيير اللغة</string>
     <string name="mic_connecting">جارٍ الاتصال بـ %1$s…</string>
     <string name="mic_instead">الميكروفون المختار غير متصل: %1$s. يجري التسجيل من ميكروفون الهاتف الافتراضي.</string>
     <string name="all">الكل</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">لم يصدر عن الميكروفون سوى صمت تام. تأكّد من أنه غير محظور في الإعدادات السريعة.</string>
     <string name="no_speech">لم أسمع أي كلام</string>
     <string name="no_field">لم أجد حقل نص. تم نسخ النص، ويمكنك لصقه.</string>
+    <string name="moved">انتقل المؤشر إلى حقل آخر. تم نسخ النص، ويمكنك لصقه.</string>
+    <string name="too_long">توقف الإملاء بعد 15 دقيقة. يمكنك بدء إملاء جديد.</string>
     <string name="mic_busy">لا يمكن الوصول إلى الميكروفون. ربما يستخدمه تطبيق آخر.</string>
     <string name="model_failed">فشل تحميل النموذج: %1$s</string>
     <string name="engine_failed">لم يتم تحميل المحرّك على هذا الهاتف: %1$s</string>

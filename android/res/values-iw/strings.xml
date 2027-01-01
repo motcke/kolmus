@@ -182,6 +182,9 @@
     <string name="not_written">הכתיבה לטלפון נכשלה. אולי אין מספיק מקום.</string>
     <string name="dictation">הכתבה</string>
     <string name="listening">מקשיב…</string>
+    <string name="bubble_start">להתחיל הכתבה</string>
+    <string name="bubble_insert">להכניס את הטקסט</string>
+    <string name="bubble_language">להחליף שפה</string>
     <string name="mic_connecting">מתחבר אל %1$s…</string>
     <string name="mic_instead">המיקרופון שנבחר לא מחובר: %1$s. מקליט מהמיקרופון שהמערכת בוחרת.</string>
     <string name="all">הכול</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">המיקרופון החזיר שקט מוחלט. בדוק שהמיקרופון לא חסום בהגדרות המהירות.</string>
     <string name="no_speech">לא שמעתי דיבור</string>
     <string name="no_field">לא מצאתי שדה טקסט. הטקסט הועתק, אפשר להדביק.</string>
+    <string name="moved">הסמן עבר לשדה אחר. הטקסט הועתק, אפשר להדביק.</string>
+    <string name="too_long">ההכתבה נעצרה אחרי 15 דקות. אפשר להתחיל חדשה.</string>
     <string name="mic_busy">אין גישה למיקרופון. אולי אפליקציה אחרת משתמשת בו.</string>
     <string name="model_failed">טעינת המודל נכשלה: %1$s</string>
     <string name="engine_failed">המנוע לא נטען בטלפון הזה: %1$s</string>

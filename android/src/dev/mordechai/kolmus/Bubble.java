@@ -11,6 +11,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -23,6 +24,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -225,6 +227,7 @@ final class Bubble implements Engine.Listener {
         words.setTextDirection(Screen.rtl(service) ? View.TEXT_DIRECTION_FIRST_STRONG_RTL : View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         bar.clearWave();
         take = engine.start(prefs.choice(), Text.context(prefs.dictionary()), this);
+        target.aim();
         return true;
     }
 
@@ -279,19 +282,27 @@ final class Bubble implements Engine.Listener {
     private String polish(String s) { return Text.polish(s, prefs.dictionary(), prefs.fillers(), prefs.commands(), prefs.choice()); }
 
     @Override public void done(String heard, boolean mute) {
+        over(polish(heard), service.getString(mute ? R.string.mic_mute : R.string.no_speech), "");
+    }
+
+    @Override public void failed(String why, String heard) { over(polish(heard), why, why); }
+
+    /** Writes the text. What to say when there is none, and when there is some. */
+    private void over(String text, String none, String some) {
         take = null;
-        String text = polish(heard);
         if (text.isEmpty()) {
-            say(mute ? R.string.mic_mute : R.string.no_speech);
+            say(none);
         } else {
             prefs.remember(text);
-            if (!target.write(text)) say(R.string.no_field);
+            int where = 0;
+            if (target.moved()) { Target.copy(service, text); where = R.string.moved; }
+            else if (!target.write(text)) where = R.string.no_field;
+            String s = where == 0 ? some : (some + " " + service.getString(where)).trim();
+            if (!s.isEmpty()) say(s);
         }
         become(IDLE);
         service.soon();
     }
-
-    @Override public void failed(String why) { take = null; say(why); become(IDLE); }
 
     // ---------- the bar itself ----------
 
@@ -320,7 +331,11 @@ final class Bubble implements Engine.Listener {
             changed();
         }
 
-        void changed() { setContentDescription(service.getString(R.string.dictation)); requestLayout(); invalidate(); }
+        void changed() {
+            boolean listens = state == HOLD || state == FREE;
+            setContentDescription(listens ? service.getString(R.string.listening) : service.getString(R.string.dictation) + (chip() ? ", " + Lang.brief(prefs.choice(), service.getString(R.string.all)) : ""));
+            requestLayout(); invalidate();
+        }
         void clearWave() { java.util.Arrays.fill(wave, 0); }
         void level(float v) {
             System.arraycopy(wave, 1, wave, 0, wave.length - 1);
@@ -422,6 +437,34 @@ final class Bubble implements Engine.Listener {
             c.drawLine(x - px(6), y + px(6), x + px(6), y - px(6), line);
         }
 
+        // ---- without touching it: for screen readers, switches and voice commands, which know nothing of where a finger is ----
+
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo i) {
+            super.onInitializeAccessibilityNodeInfo(i);
+            i.setClassName("android.widget.Button");
+            i.setEnabled(state != BUSY);
+            boolean listens = state == HOLD || state == FREE;
+            i.setClickable(listens || state == IDLE);
+            if (listens || state == IDLE) i.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, service.getString(listens ? R.string.bubble_insert : R.string.bubble_start)));
+            if (listens) i.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.cancel, service.getString(R.string.cancel)));
+            if (state == IDLE && chip()) i.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.language, service.getString(R.string.bubble_language)));
+        }
+
+        @Override public boolean performAccessibilityAction(int action, Bundle with) {
+            boolean listens = state == HOLD || state == FREE;
+            if (action == AccessibilityNodeInfo.ACTION_CLICK && state == IDLE) { if (begin()) become(FREE); return true; }
+            if (action == AccessibilityNodeInfo.ACTION_CLICK && listens) { finish(); return true; }
+            if (action == R.id.cancel && listens) { drop(); return true; }
+            if (action == R.id.language && state == IDLE && chip()) { language(); return true; }
+            return super.performAccessibilityAction(action, with);
+        }
+
+        private void language() {
+            prefs.next();
+            engine.warm(prefs.choice());
+            changed();
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -452,10 +495,8 @@ final class Bubble implements Engine.Listener {
                     else if (state == FREE && onMain) { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); finish(); }
                     else if (state == FREE && Math.abs(e.getX() - farX(SIZE)) <= px(SIZE) / 2f) drop();
                     else if (state == IDLE && !onMain && chip()) {
-                        prefs.next();
-                        engine.warm(prefs.choice());
                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        invalidate();
+                        language();
                     }
                     return true;
                 case MotionEvent.ACTION_CANCEL:

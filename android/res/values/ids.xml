@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What screen readers can do with the bubble, besides pressing it -->
+    <item type="id" name="cancel" />
+    <item type="id" name="language" />
+</resources>

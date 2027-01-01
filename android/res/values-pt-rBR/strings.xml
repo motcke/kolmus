@@ -182,6 +182,9 @@
     <string name="not_written">Não foi possível gravar no celular. Talvez não haja espaço suficiente.</string>
     <string name="dictation">Ditado</string>
     <string name="listening">Ouvindo…</string>
+    <string name="bubble_start">Começar o ditado</string>
+    <string name="bubble_insert">Inserir o texto</string>
+    <string name="bubble_language">Mudar de idioma</string>
     <string name="mic_connecting">Conectando a %1$s…</string>
     <string name="mic_instead">Microfone não conectado: %1$s. A gravação usa o microfone padrão do celular.</string>
     <string name="all">Todos</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">O microfone retornou silêncio total. Verifique se ele não está bloqueado nas configurações rápidas.</string>
     <string name="no_speech">Não ouvi nenhuma fala</string>
     <string name="no_field">Não encontrei um campo de texto. O texto foi copiado, e você pode colá-lo.</string>
+    <string name="moved">O cursor foi para outro campo. O texto foi copiado, e você pode colá-lo.</string>
+    <string name="too_long">O ditado parou depois de 15 minutos. Você pode começar outro.</string>
     <string name="mic_busy">Não foi possível acessar o microfone. Talvez outro app o esteja usando.</string>
     <string name="model_failed">Não foi possível carregar o modelo: %1$s</string>
     <string name="engine_failed">O mecanismo não foi carregado neste celular: %1$s</string>

@@ -20,6 +20,15 @@ final class Target {
 
     private AccessibilityNodeInfo focused() { return service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT); }
 
+    private AccessibilityNodeInfo aim;
+    /** A dictation starts: what is said is for the field that has the cursor now. */
+    void aim() { aim = focused(); }
+    /** Whether the cursor is in another field since then, as when the user went to another chat. Not known is no. */
+    boolean moved() {
+        AccessibilityNodeInfo now = aim == null ? null : focused();
+        return now != null && !now.equals(aim);
+    }
+
     /** False for passwords, numbers, phones and dates. */
     boolean wantsText() {
         EditorInfo info = IME ? Ime.field(service) : null;

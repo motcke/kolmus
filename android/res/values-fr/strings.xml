@@ -182,6 +182,9 @@
     <string name="not_written">L’écriture sur le téléphone a échoué. Il n’y a peut-être pas assez de place.</string>
     <string name="dictation">Dictée</string>
     <string name="listening">J’écoute…</string>
+    <string name="bubble_start">Commencer la dictée</string>
+    <string name="bubble_insert">Insérer le texte</string>
+    <string name="bubble_language">Changer de langue</string>
     <string name="mic_connecting">Connexion à %1$s…</string>
     <string name="mic_instead">Micro non connecté : %1$s. L’enregistrement se fait avec le micro par défaut du téléphone.</string>
     <string name="all">Tout</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">Le micro n’a renvoyé qu’un silence total. Vérifiez qu’il n’est pas bloqué dans les réglages rapides.</string>
     <string name="no_speech">Je n’ai entendu aucune parole</string>
     <string name="no_field">Je n’ai pas trouvé de champ de texte. Le texte a été copié, vous pouvez le coller.</string>
+    <string name="moved">Le curseur est passé dans un autre champ. Le texte a été copié, vous pouvez le coller.</string>
+    <string name="too_long">La dictée s’est arrêtée au bout de 15 minutes. Vous pouvez en commencer une autre.</string>
     <string name="mic_busy">Le micro n’est pas accessible. Une autre appli l’utilise peut-être.</string>
     <string name="model_failed">Le chargement du modèle a échoué : %1$s</string>
     <string name="engine_failed">Le moteur ne s’est pas chargé sur ce téléphone : %1$s</string>

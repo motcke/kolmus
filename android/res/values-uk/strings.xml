@@ -182,6 +182,9 @@
     <string name="not_written">Не вдалося записати на телефон. Можливо, бракує місця.</string>
     <string name="dictation">Диктування</string>
     <string name="listening">Слухаю…</string>
+    <string name="bubble_start">Почати диктування</string>
+    <string name="bubble_insert">Вставити текст</string>
+    <string name="bubble_language">Змінити мову</string>
     <string name="mic_connecting">Підключення до %1$s…</string>
     <string name="mic_instead">Вибраний мікрофон не підключено: %1$s. Запис іде з мікрофона за замовчуванням.</string>
     <string name="all">Усі</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">З мікрофона надійшла повна тиша. Перевірте, чи не заблоковано його у швидких налаштуваннях.</string>
     <string name="no_speech">Мовлення не чути</string>
     <string name="no_field">Текстове поле не знайдено. Текст скопійовано, його можна вставити.</string>
+    <string name="moved">Курсор перейшов в інше поле. Текст скопійовано, його можна вставити.</string>
+    <string name="too_long">Диктування зупинилося через 15 хвилин. Можна почати нове.</string>
     <string name="mic_busy">Немає доступу до мікрофона. Можливо, його використовує інший додаток.</string>
     <string name="model_failed">Не вдалося завантажити модель: %1$s</string>
     <string name="engine_failed">Рушій не запустився на цьому телефоні: %1$s</string>

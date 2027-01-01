@@ -275,6 +275,10 @@
     <!-- Read aloud for the bubble -->
     <string name="dictation">Dictation</string>
     <string name="listening">Listening…</string>
+    <!-- Read aloud: what pressing the bubble does, and one more thing that it can do -->
+    <string name="bubble_start">Start dictation</string>
+    <string name="bubble_insert">Insert the text</string>
+    <string name="bubble_language">Change language</string>
     <!-- On the bubble, before it listens. %1$s: the name of a Bluetooth headset -->
     <string name="mic_connecting">Connecting to %1$s…</string>
     <!-- %1$s: as in mic_row -->
@@ -285,6 +289,8 @@
     <string name="mic_mute">The microphone gave complete silence. Check that it is not blocked in the quick settings.</string>
     <string name="no_speech">I did not hear any speech</string>
     <string name="no_field">I did not find a text field. The text was copied, and you can paste it.</string>
+    <string name="moved">The cursor moved to another field. The text was copied, and you can paste it.</string>
+    <string name="too_long">The dictation stopped after 15 minutes. You can start another.</string>
     <string name="mic_busy">The microphone cannot be used. Another app may be using it.</string>
     <!-- %1$s in these: a technical message in English, or file_missing -->
     <string name="model_failed">Loading the model failed: %1$s</string>

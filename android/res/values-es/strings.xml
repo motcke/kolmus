@@ -182,6 +182,9 @@
     <string name="not_written">No se ha podido escribir en el teléfono. Puede que no haya espacio suficiente.</string>
     <string name="dictation">Dictado</string>
     <string name="listening">Escuchando…</string>
+    <string name="bubble_start">Empezar a dictar</string>
+    <string name="bubble_insert">Insertar el texto</string>
+    <string name="bubble_language">Cambiar de idioma</string>
     <string name="mic_connecting">Conectando con %1$s…</string>
     <string name="mic_instead">Micrófono no conectado: %1$s. Se graba con el micrófono predeterminado del teléfono.</string>
     <string name="all">Todo</string>
@@ -189,6 +192,8 @@
     <string name="mic_mute">El micrófono ha dado un silencio total. Comprueba que no esté bloqueado en los ajustes rápidos.</string>
     <string name="no_speech">No he oído nada</string>
     <string name="no_field">No he encontrado un campo de texto. El texto se ha copiado y puedes pegarlo.</string>
+    <string name="moved">El cursor ha pasado a otro campo. El texto se ha copiado y puedes pegarlo.</string>
+    <string name="too_long">El dictado se ha detenido después de 15 minutos. Puedes empezar otro.</string>
     <string name="mic_busy">No se puede acceder al micrófono. Puede que lo esté usando otra aplicación.</string>
     <string name="model_failed">No se ha podido cargar el modelo: %1$s</string>
     <string name="engine_failed">El motor no se ha cargado en este teléfono: %1$s</string>

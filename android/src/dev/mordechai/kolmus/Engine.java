@@ -38,7 +38,8 @@ final class Engine {
         /** The text so far; its last `fresh` characters are the newest guesses. */
         void heard(String soFar, int fresh);
         void done(String text, boolean mute);
-        void failed(String why);
+        /** It ended by itself: what went wrong, and what was heard until then. */
+        void failed(String why, String heard);
     }
 
     private static final String TAG = "Kolmus";
@@ -89,16 +90,17 @@ final class Engine {
         void finish() { stop = true; }
         void cancel() { cancelled = true; stop = true; }
 
-        private void fail(final String why, Throwable e) {
+        private void fail(final String why, final String heard, Throwable e) {
             Log.w(TAG, why, e);
             stop = true;
-            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.failed(why); } } });
+            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.failed(why, heard); } } });
         }
 
         private void record() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
             AudioRecord mic = null;
             boolean held = false;
+            String wrong = null;
             int total = 0, peak = 0;
             try {
                 Mic from = chosen.isEmpty() ? null : Mic.find(Mic.list(context), chosen);
@@ -118,8 +120,9 @@ final class Engine {
                 final String missing = chosen.isEmpty() || from != null || stop ? null : name;
                 main.post(new Runnable() { @Override public void run() { if (!cancelled) listener.recording(missing); } });
                 boolean last = false;
-                while (!cancelled && total < LIMIT) {
+                while (!cancelled) {
                     if (stop) { if (last) break; last = true; }   // one more frame, for the end of the last word
+                    else if (total >= LIMIT) { wrong = context.getString(R.string.too_long); break; }
                     final short[] pcm = new short[FRAME];
                     final int n = mic.read(pcm, 0, FRAME);
                     if (n <= 0) throw new IllegalStateException("read " + n);
@@ -131,13 +134,15 @@ final class Engine {
                     later(new Runnable() { @Override public void run() { push(pcm, n); } });
                 }
             } catch (RuntimeException e) {
-                fail(context.getString(R.string.mic_busy), e);
+                wrong = context.getString(R.string.mic_busy);
+                if (total == 0) fail(wrong, "", e); else Log.w(TAG, wrong, e);   // what was heard until then is not lost: see end
             } finally {
                 if (mic != null) mic.release();
                 if (held) Mic.release(context);
             }
             final boolean mute = peak == 0;
-            later(new Runnable() { @Override public void run() { end(mute); } });
+            final String why = wrong;
+            later(new Runnable() { @Override public void run() { end(mute, why); } });
         }
 
         // ---- recognition thread ----
@@ -148,14 +153,14 @@ final class Engine {
                 if (active != null) active.close();
                 speech = new Speech(models, lang, words);
                 active = this;
-            } catch (Exception e) { broken = true; fail(context.getString(R.string.model_failed, e.getMessage()), e);
-            } catch (LinkageError e) { broken = true; fail(context.getString(R.string.engine_failed, e.getMessage()), e); }
+            } catch (Exception e) { broken = true; fail(context.getString(R.string.model_failed, e.getMessage()), "", e);
+            } catch (LinkageError e) { broken = true; fail(context.getString(R.string.engine_failed, e.getMessage()), "", e); }
         }
 
         private void push(short[] pcm, int n) {
             if (cancelled || broken || speech == null) return;
             try { if (speech.push(pcm, n)) heard(); }
-            catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), e); }
+            catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), speech.all(), e); }
         }
 
         private void heard() {
@@ -170,18 +175,19 @@ final class Engine {
             if (active == this) active = null;
         }
 
-        private void end(final boolean mute) {
+        /** `why`: the microphone stopped before the user did. */
+        private void end(final boolean mute, final String why) {
             String all = "";
             if (speech != null) {
                 try { if (!cancelled && !broken) { speech.finish(); all = speech.all(); } }
-                catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), e); }
+                catch (Exception e) { broken = true; fail(context.getString(R.string.speech_failed, e.getMessage()), speech.all(), e); }
                 close();
             }
             main.removeCallbacks(unload);
             main.postDelayed(unload, KEEP_LOADED);
             if (broken) return;
             final String s = all;
-            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; listener.done(s, mute); } } });
+            main.post(new Runnable() { @Override public void run() { if (!cancelled) { cancelled = true; if (why == null) listener.done(s, mute); else listener.failed(why, s); } } });
         }
     }
 

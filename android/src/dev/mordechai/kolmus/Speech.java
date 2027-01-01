@@ -104,6 +104,7 @@ final class Speech {
     private String next;
     private boolean sure;
     private boolean another(float least, float sure, boolean count) throws Exception {
+        if (n == 0) { this.sure = false; heard = 0; return false; }   // all of it was in the sentence before
         byte[] code = new byte[32];
         float[] r = Native.detect(models.detector(), kept, n, choice, least, code);
         this.sure = false;
