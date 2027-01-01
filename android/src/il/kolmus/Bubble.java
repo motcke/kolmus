@@ -25,7 +25,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /**
  * The bubble above the keyboard. Tap: speak freely, tap again (the same spot) to insert, or X to drop. Hold: speak
@@ -45,7 +44,8 @@ final class Bubble implements Engine.Listener {
     private final Target target;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final WindowManager wm;
-    private final WindowManager.LayoutParams at;
+    private final WindowManager.LayoutParams at, noteAt;
+    private final TextView note;
     private final LinearLayout root;
     private final TextView words;
     private final Bar bar;
@@ -74,9 +74,7 @@ final class Bubble implements Engine.Listener {
         words.setGravity(Gravity.BOTTOM | Gravity.START);
         words.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         words.setPadding(px(14), px(9), px(14), px(9));
-        GradientDrawable back = new GradientDrawable();
-        back.setColor(0xF01D1A13); back.setCornerRadius(px(16));
-        words.setBackground(back);
+        words.setBackground(dark());
         words.setVisibility(View.GONE);
 
         bar = new Bar(s);
@@ -88,15 +86,34 @@ final class Bubble implements Engine.Listener {
         root.addView(words, wl);
         root.addView(bar, new LinearLayout.LayoutParams(-2, -2));
 
-        at = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        at = window(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+
+        note = new TextView(s);
+        note.setTextColor(WHITE);
+        note.setTextSize(16);
+        note.setPadding(px(16), px(11), px(16), px(11));
+        note.setBackground(dark());
+        note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        noteAt = window(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+    }
+
+    private GradientDrawable dark() {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xF01D1A13); d.setCornerRadius(px(16));
+        return d;
+    }
+
+    private WindowManager.LayoutParams window(int flag) {
+        WindowManager.LayoutParams at = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | flag
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         at.gravity = Gravity.TOP | Gravity.LEFT;
-        at.setTitle(s.getString(R.string.app));
+        at.setTitle(service.getString(R.string.app));
         // Whole-screen coordinates, like the keyboard's bounds: newer than the jar this is compiled against, so by name
         try { WindowManager.LayoutParams.class.getMethod("setFitInsetsTypes", int.class).invoke(at, 0); } catch (Exception x) { Log.w("Kolmus", x); }
         try { WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(at, 3); } catch (Exception x) { Log.w("Kolmus", x); }
+        return at;
     }
 
     private int px(float v) { return Math.round(v * dp); }
@@ -119,6 +136,7 @@ final class Bubble implements Engine.Listener {
         if (take != null) take.cancel();
         take = null;
         main.removeCallbacksAndMessages(null);
+        unsay.run();
         state = IDLE;
         hide();
     }
@@ -165,8 +183,27 @@ final class Bubble implements Engine.Listener {
         if (s == IDLE && !wanted) hide(); else if (attached) place();
     }
 
-    private void say(String text) { Toast.makeText(service, text, Toast.LENGTH_LONG).show(); }
+    /** For a few seconds, above the bubble. Not a Toast: from Android 13 one is not shown over other apps, unless the app may send notifications. */
+    void say(String text) {
+        unsay.run();
+        note.setText(text);
+        note.setTextDirection(Screen.rtl(service) ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        Point screen = screen();
+        note.measure(View.MeasureSpec.makeMeasureSpec(Math.min(px(420), screen.x - px(2 * EDGE)), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        noteAt.width = note.getMeasuredWidth();
+        noteAt.height = note.getMeasuredHeight();
+        noteAt.x = (screen.x - noteAt.width) / 2;
+        noteAt.y = Math.max(px(32), (attached ? at.y - px(GAP) : screen.y - px(90)) - noteAt.height);
+        try { wm.addView(note, noteAt); } catch (RuntimeException e) { Log.w("Kolmus", "overlay", e); return; }
+        main.postDelayed(unsay, 2000 + 50 * text.length());
+    }
     private void say(int text) { say(service.getString(text)); }
+    private final Runnable unsay = new Runnable() {
+        @Override public void run() {
+            main.removeCallbacks(this);
+            if (note.getParent() != null) try { wm.removeViewImmediate(note); } catch (RuntimeException e) { Log.w("Kolmus", e); }
+        }
+    };
 
     /** Languages or looks changed in the app. */
     void settings() { bar.changed(); if (attached && state == IDLE) place(); }

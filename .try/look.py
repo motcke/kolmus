@@ -49,6 +49,6 @@ for name, mic in (('system', ''), ('phone', 'phone'), ('gone', 'bluetooth:Galaxy
     for turn in (1, 2):   # the note about a missing microphone comes only the first time
         tap(b); shot(f'5-dictating-{name}-{turn}')
         a = s('dumpsys audio'); i = a.find('RecordActivityMonitor'); print(a[i:i+1200]); time.sleep(2)
-        tap([900, b[1], 1060, b[3]]); time.sleep(1); shot(f'6-after-{name}-{turn}'); time.sleep(4)
+        tap([900, b[1], 1060, b[3]]); time.sleep(1.5); shot(f'6-after-{name}-{turn}'); time.sleep(6); shot(f'7-later-{name}-{turn}')
     print(s('logcat -d -s Kolmus AndroidRuntime:E'))
 open('out/audio.txt', 'w').write(s('dumpsys media.audio_policy')); open('out/log.txt', 'w').write(s('logcat -d'))

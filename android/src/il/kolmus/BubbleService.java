@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityWindowInfo;
-import android.widget.Toast;
 
 /** Shows the bubble while a keyboard is open, over any app. */
 public class BubbleService extends AccessibilityService {
@@ -112,7 +111,7 @@ public class BubbleService extends AccessibilityService {
     private void found(Prefs prefs, long now, String newest) {
         boolean tell = running == this && !newest.equals(prefs.newest()) && Update.newer(newest, MainActivity.version(this));
         prefs.looked(now, newest);
-        if (tell) Toast.makeText(this, getString(R.string.new_version_notice, newest), Toast.LENGTH_LONG).show();
+        if (tell) bubble.say(getString(R.string.new_version_notice, newest));
     }
 
     /** The y of the keyboard's upper edge on the screen, or -1 when none is open. */
