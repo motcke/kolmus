@@ -37,7 +37,7 @@ case $D in
     wait_for '[ -s "$XDG_RUNTIME_DIR/env" ]'; sleep 1
     eval "$(grep -E '^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=' "$XDG_RUNTIME_DIR/env" | sed 's/^/export /')" ;;
   kde)
-    export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1
+    export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 KWIN_COMPOSE=Q XWAYLAND_NO_GLAMOR=1 GSK_RENDERER=cairo
     kwin_wayland --virtual --width 1280 --height 800 --xwayland --socket kolmus-kde > "$LOG" 2>&1 & P=$!
     wait_for '[ -S "$XDG_RUNTIME_DIR/kolmus-kde" ]'; export WAYLAND_DISPLAY=kolmus-kde; sleep 4
     DISPLAY=$(ps -o args= -p "$(pgrep -n -u "$(id -u)" Xwayland)" | grep -oE ':[0-9]+' | head -1); export DISPLAY

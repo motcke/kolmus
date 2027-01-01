@@ -134,7 +134,7 @@ pub fn ask_about_updates() {
 }
 
 fn label(s: &str, kinds: &[&str]) -> Label {
-    let l = Label::builder().label(s).wrap(true).xalign(0.0).natural_wrap_mode(gtk4::NaturalWrapMode::None).build();
+    let l = Label::builder().label(s).wrap(true).xalign(0.0).build();
     l.set_halign(Align::Fill);
     kinds.iter().for_each(|k| l.add_css_class(k));
     l
@@ -192,6 +192,8 @@ fn band() -> Row {
     b.append(&Label::builder().label(t("app")).css_classes(["name"]).build());
     let how = label(&fill("settings.how", &[("keys", chord::CHOICES[with(|a| a.prefs.shortcut)].1)]), &[]);
     how.set_hexpand(true);
+    how.set_width_chars(60); // without a width of its own, GTK takes it for three lines
+    how.set_max_width_chars(60);
     b.append(&how);
     let items = Row::new(Orientation::Vertical, 2);
     let pop = Popover::builder().child(&items).build();

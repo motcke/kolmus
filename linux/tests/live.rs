@@ -25,6 +25,7 @@ mod live {
     use std::path::PathBuf;
     use std::process::{Child, Command, Stdio};
     use std::rc::Rc;
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
     use std::time::{Duration, Instant};
     use x11rb::connection::Connection;
     use x11rb::protocol::xinput::{ConnectionExt as _, DeviceId};
@@ -265,11 +266,14 @@ mod live {
         }
     }
 
+    /// Where the text comes only at the end, there is more to wait for.
+    static WAIT: AtomicU64 = AtomicU64::new(2500);
+
     /// The text once it has stopped changing.
     fn settle(read: &impl Fn() -> String) -> String {
         let start = Instant::now();
         let (mut t, mut since) = (read(), Instant::now());
-        while since.elapsed() < Duration::from_millis(2500) && start.elapsed() < Duration::from_secs(20) {
+        while since.elapsed() < Duration::from_millis(WAIT.load(Relaxed)) && start.elapsed() < Duration::from_secs(20) {
             wait(20);
             let now = read();
             if now != t {
@@ -335,6 +339,9 @@ mod live {
             format!("{}{}{}", buffer.text(&buffer.start_iter(), &at, false), shown.borrow(), buffer.text(&at, &end, false))
         };
         let live = kind != Kind::Kde;
+        if !live {
+            WAIT.store(6000, Relaxed);
+        }
         let clear = |h: &mut Hand| {
             buffer.set_text("");
             h.tap(END); // the cursor may have moved
@@ -436,12 +443,12 @@ mod live {
         // a terminal
         let out = std::env::temp_dir().join("kolmus-terminal.txt");
         let _ = std::fs::remove_file(&out);
-        let cat = format!("cat > {}", out.display());
+        let cat = format!("stty -icanon; cat > {}", out.display());
         for (name, args) in match kind {
             Kind::X11 => vec![("xterm", vec!["-u8", "-e", "sh", "-c", &cat])],
             Kind::Other => vec![("foot", vec!["sh", "-c", &cat])],
             Kind::Kde => vec![("konsole", vec!["-e", "sh", "-c", &cat])],
-            Kind::Gnome => vec![],
+            Kind::Gnome => vec![("kgx", vec!["--", "sh", "-c", &cat])],
         } {
             let Ok(mut c) = Command::new(name).args(args).stderr(Stdio::null()).spawn() else { continue };
             wait(3500);
@@ -451,16 +458,9 @@ mod live {
             h.up();
             wait(3000);
             shot(kind, name);
-            // closing it ends the line too
-            if let Way::X11(..) = h.way {
-                h.tap(28);
-                wait(500);
-            }
             let t = std::fs::read_to_string(&out).unwrap_or_default();
             println!("    {name}: {t}");
-            if kind == Kind::X11 {
-                check(name, t.contains(kan));
-            }
+            check(name, t.contains(kan));
             let _ = c.kill();
             let _ = c.wait();
             wait(700);
