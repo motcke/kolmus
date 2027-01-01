@@ -1,0 +1,1 @@
+- In the version for Google Play: about 70 more languages, which the store downloads. The app still has no internet permission.
