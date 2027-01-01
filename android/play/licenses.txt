@@ -1,0 +1,8 @@
+Google's Play Asset Delivery library, and Google Play services (tasks, basement): only in the version for Google Play
+====================================================================================================
+
+Google Play services are under the Android Software Development Kit License: developer.android.com/studio/terms.html.
+They include code of Dagger, Error Prone, Google Auto, Guava, AndroidX, Kotlin, apksig and SafeParcelable, under the Apache License
+2.0, which is above, and of J2ObjC, JSR 305, the Checker Framework annotations, Animal Sniffer and archive-patcher, under their own.
+All of the texts: third_party_licenses.txt in the files that android/play/fetch.sh names.
+

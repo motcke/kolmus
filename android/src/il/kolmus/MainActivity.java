@@ -251,7 +251,7 @@ public class MainActivity extends Screen {
         } else if (circle.get(0).contains(",")) means = getString(R.string.none_chosen);
         else means = getString(R.string.one_chosen, languages(Lang.split(circle.get(0))));
         languages.addView(note(means));
-        if (!Update.possible(this)) return;   // nothing to download with
+        if (!Source.possible(this)) return;   // nothing to download with
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, px(48));
         p.topMargin = px(12);
         languages.addView(button(getString(R.string.more_languages), new View.OnClickListener() {

@@ -1,0 +1,15 @@
+<!-- build.sh puts this into the manifest of the version for Google Play: what Google's asset delivery library needs, from
+     its own manifest (asset-delivery 2.2.2 and core-common 2.0.3). The store turns the services on while it puts a language in its place. -->
+<permissions>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+</permissions>
+<application>
+        <service android:name="com.google.android.play.core.assetpacks.AssetPackExtractionService" android:enabled="false" android:exported="true">
+            <meta-data android:name="com.google.android.play.core.assetpacks.versionCode" android:value="20202" />
+        </service>
+        <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" android:enabled="false"
+            android:exported="false" android:foregroundServiceType="dataSync" />
+        <activity android:name="com.google.android.play.core.common.PlayCoreDialogWrapperActivity" android:exported="false"
+            android:stateNotNeeded="true" android:theme="@style/Theme.PlayCore.Transparent" />
+</application>

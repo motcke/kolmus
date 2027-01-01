@@ -5,8 +5,9 @@
 # then:
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # PLAY=1 builds build/play.zip instead, the version for Google Play: without the internet permission, and so without
-# looking for updates, which the store does, and without languages to download. With BUNDLETOOL (Google's bundletool.jar)
-# also build/Kolmus.aab, signed.
+# looking for updates, which the store does. The store also downloads the languages, with Google's library (play/fetch.sh),
+# from asset packs that are in the App Bundle. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed: 1.3 GB,
+# of which a phone gets only the app, and the languages that its user asks for.
 # FDROID=1 builds build/Kolmus-unsigned.apk, the version for F-Droid: also without the internet permission, without a key,
 # and the same bytes from the same source. It runs on F-Droid's server, with Debian's packages and the SDK: see fdroid/.
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
@@ -40,8 +41,17 @@ cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
 FRAMEWORK=/usr/share/android-framework-res/framework-res.apk
 MANIFEST=AndroidManifest.xml
 if [ -n "${PLAY:-}${FDROID:-}" ]; then MANIFEST=build/apk/AndroidManifest.xml; grep -v 'android.permission.INTERNET' AndroidManifest.xml > $MANIFEST; fi
+SOURCE=src-web; LIB=
 if [ -n "${PLAY:-}" ]; then
+  SOURCE=src-play; play/fetch.sh lib
+  for l in build/play/lib/*.aar; do unzip -q -o "$l" classes.jar -d "build/apk/lib-$(basename "$l" .aar)"; done
+  LIB=$(echo build/apk/lib-*/classes.jar | tr ' ' :)
+  part() { sed -n "/^<$1>/,/^<\/$1>/p" play/library.xml | sed '1d;$d'; }
+  part permissions > build/apk/permissions.xml; part application > build/apk/application.xml
+  sed -i -e '/"android.permission.RECORD_AUDIO"/r build/apk/permissions.xml' -e '/^        <\/service>/r build/apk/application.xml' $MANIFEST
   cp -r res build/apk/res
+  unzip -q -p build/play/lib/core-common.aar res/values/values.xml > build/apk/res/values/playcore.xml
+  { cat ../THIRD-PARTY.txt; printf '\n%s\n' "$(printf '=%.0s' {1..100})"; cat play/licenses.txt; unzip -q -p build/play/lib/asset-delivery.aar LICENSE; } > build/apk/assets/licenses.txt
   sed -i 's/"play">false</"play">true</' build/apk/res/values/play.xml; grep -q '>true<' build/apk/res/values/play.xml
   # what flags.py does for aapt; aapt2 knows the name
   sed -i 's/"flagRetrieveInteractiveWindows"/"flagRetrieveInteractiveWindows|flagInputMethodEditor"/' build/apk/res/xml/service.xml; grep -q '|flagInputMethodEditor"' build/apk/res/xml/service.xml
@@ -53,8 +63,8 @@ else
 fi
 J="javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath $JAR -encoding UTF-8"
 $J -d build/apk/stubs $(find stubs -name '*.java')
-$J -cp build/apk/stubs -d build/apk/classes $(find src build/apk/gen -name '*.java')
-$DX --dex --min-sdk-version=26 --output=build/apk/root/classes.dex build/apk/classes
+$J -cp "build/apk/stubs:$LIB" -d build/apk/classes $(find src $SOURCE build/apk/gen -name '*.java')
+$DX --dex --min-sdk-version=26 --output=build/apk/root/classes.dex build/apk/classes ${LIB//:/ }
 if [ -n "${PLAY:-}" ]; then
   # the layout of an App Bundle's module: developer.android.com/build/building-cmdline
   M=build/apk/module; rm -rf $M; mkdir -p $M/{manifest,dex}
@@ -62,7 +72,8 @@ if [ -n "${PLAY:-}" ]; then
   cp build/apk/root/classes.dex $M/dex/; cp -r build/apk/assets build/apk/root/lib $M/
   rm -f build/play.zip; (cd $M && zip -q -r -D -X ../../play.zip .); ls -la build/play.zip
   [ -n "${BUNDLETOOL:-}" ] || exit 0
-  rm -f build/Kolmus.aab; java -jar "$BUNDLETOOL" build-bundle --modules=build/play.zip --output=build/Kolmus.aab
+  play/fetch.sh; rm -rf build/play/packs; python3 play/packs.py build/play/languages build/play/packs $FRAMEWORK
+  rm -f build/Kolmus.aab; java -jar "$BUNDLETOOL" build-bundle --modules="build/play.zip,$(echo build/play/packs/*.zip | tr ' ' ,)" --output=build/Kolmus.aab
   KEYPASS="$KEYPASS" jarsigner -keystore "$KEYSTORE" -storepass:env KEYPASS build/Kolmus.aab "$(keytool -list -keystore "$KEYSTORE" -storepass:env KEYPASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"
   ls -la build/Kolmus.aab; exit 0
 fi

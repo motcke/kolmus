@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/** The languages that are not in the app: downloading one (Download.java), and taking it off again. */
+/** The languages that are not in the app: downloading one (Download.java, from where Source says), and taking it off again. */
 public class LanguagesActivity extends Screen {
     private static final Handler main = new Handler(Looper.getMainLooper());
     // the one download, which goes on when this screen is closed. Main thread only
@@ -41,7 +41,7 @@ public class LanguagesActivity extends Screen {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (!Update.possible(this)) { finish(); return; }
+        if (!Source.possible(this)) { finish(); return; }
         prefs = new Prefs(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
@@ -57,7 +57,7 @@ public class LanguagesActivity extends Screen {
         LinearLayout page = column();
         page.setPadding(px(22), px(14), px(22), px(40));
         all.addView(page);
-        TextView how = text(getString(R.string.languages_how), 16, ink);
+        TextView how = text(getString(Source.HOW), 16, ink);
         how.setPadding(0, 0, 0, px(14));
         page.addView(how);
         list = column();
@@ -89,7 +89,7 @@ public class LanguagesActivity extends Screen {
         final Pack pack = Pack.of(code);
         final String name = language(code);
         boolean ready = pack.ready(getFilesDir()), mine = now != null && now.code.equals(code), going = running && now.pack == pack;
-        long came = pack.part(getFilesDir()).length();
+        long came = Source.came(pack, getFilesDir());
         LinearLayout box = column(), keys = new LinearLayout(this), words = column();
         box.setBackground(round(card, 12));
         box.setPaddingRelative(px(10), px(10), px(14), px(10));
@@ -147,7 +147,8 @@ public class LanguagesActivity extends Screen {
 
     private void progress() {
         if (!running || line == null) return;
-        line.setText(now.cancelled() ? getString(R.string.cancelling) : now.checking ? getString(R.string.checking)
+        Source.ask(this, now);
+        line.setText(now.cancelled() ? getString(R.string.cancelling) : now.checking ? getString(R.string.checking) : now.waiting ? getString(R.string.waiting_wifi)
                 : getString(R.string.came_of, "" + now.got / 1000000, mega(now.pack.size)));
         bar.setProgress((int) (now.got * 1000 / now.pack.size));
     }
@@ -157,7 +158,7 @@ public class LanguagesActivity extends Screen {
         if (running) { Toast.makeText(this, R.string.one_at_a_time, Toast.LENGTH_SHORT).show(); return; }
         Pack p = Pack.of(code);
         new AlertDialog.Builder(this).setTitle(getString(R.string.ask_download_title, language(code)))
-                .setMessage(getString(R.string.ask_download, mega(p.size - Math.min(p.size, p.part(getFilesDir()).length())), mega(p.unpacked)))
+                .setMessage(getString(Source.ASK, mega(p.size - Math.min(p.size, Source.came(p, getFilesDir()))), mega(p.unpacked)))
                 .setPositiveButton(R.string.download_yes, new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { start(code); } })
                 .setNegativeButton(R.string.no, null).show();
     }
@@ -165,7 +166,7 @@ public class LanguagesActivity extends Screen {
     private void start(final String code) {
         if (running) return;
         final Context app = getApplicationContext();
-        final Download d = new Download(Pack.of(code), code, Pack.FROM, getFilesDir());
+        final Download d = Source.download(app, Pack.of(code), code);
         now = d; running = true; why = null;
         new Thread(new Runnable() {
             @Override public void run() {

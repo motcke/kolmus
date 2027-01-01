@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The languages, and what a choice of them means for the engine. A choice is a list of codes in the user's order,
  * "he,en": one language, or several together, which are then told apart sentence by sentence. ALL is what the app comes
- * with, the same as core/src/lang.rs; the languages of Pack.java, which are downloaded, are only here.
+ * with, the same as core/src/lang.rs; the languages of Pack.java are downloaded, and core/src/pack.rs has the same list.
  */
 final class Lang {
     static final String[] ALL = {"he", "en", "ru", "uk"};

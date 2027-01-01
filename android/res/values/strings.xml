@@ -205,6 +205,7 @@
 
     <!-- ===== The screen More languages ===== -->
     <string name="languages_how">The file of a language comes from GitHub once, only when you ask. After that it works without internet, and your voice does not leave the phone. Accuracy differs from one language to another.</string>
+    <string name="languages_how_play">Google Play brings the file of a language once, only when you ask. After that it works without internet, and your voice does not leave the phone. Accuracy differs from one language to another.</string>
     <!-- %1$s in all of these: the name of a language. The short ones are buttons, the others are read aloud for them -->
     <string name="remove">Remove</string>
     <string name="remove_language">Remove %1$s</string>
@@ -226,12 +227,14 @@
     <string name="delete_part">Delete what was downloaded</string>
     <string name="cancelling">Cancelling…</string>
     <string name="checking">Checking the file…</string>
+    <string name="waiting_wifi">Waiting for Wi-Fi…</string>
     <!-- A download. %1$s: a number, %2$s: a size, 38 MB -->
     <string name="came_of">%1$s of %2$s</string>
     <string name="one_at_a_time">You can download one language at a time.</string>
     <string name="ask_download_title">Download %1$s?</string>
     <!-- %1$s and %2$s: sizes, 38 MB -->
     <string name="ask_download">Kolmus will connect to the internet and download %1$s from GitHub. Wi-Fi is recommended.\n\nOn the phone the language will take up %2$s.</string>
+    <string name="ask_download_play">Google Play will download %1$s. Kolmus itself has no access to the internet. Wi-Fi is recommended.\n\nOn the phone the language will take up %2$s.</string>
     <string name="download_failed">The download failed: %1$s</string>
     <string name="language_added">%1$s was added to Kolmus.</string>
     <string name="ask_remove_title">Remove %1$s?</string>
@@ -242,6 +245,8 @@
     <string name="no_room">There is not enough room on the phone. Another %1$s MB have to be freed.</string>
     <!-- %1$s: a number that the server answered, 404 -->
     <string name="not_available">The file is not available right now, or is blocked on this network (%1$s).</string>
+    <string name="store_only">Languages can be downloaded only when Kolmus was installed from Google Play (%1$s).</string>
+    <string name="store_failed">Google Play did not bring the file. Try again in a while (%1$s).</string>
     <string name="wrong_file">Something else came in place of the file. It may be blocked on this network.</string>
     <string name="connection_cut">The connection was cut. What was downloaded is kept, and you can resume.</string>
     <string name="no_internet">There is no internet connection, or it is blocked.</string>
