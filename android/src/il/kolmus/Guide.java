@@ -8,7 +8,7 @@ import java.util.List;
  * words are in the strings.xml of res/values. No Android here, only the numbers of the words, so it runs in a plain JVM test.
  */
 final class Guide {
-    static final int WHY = 0, MIC = 1, ON = 2, BLOCKED = 3, TRY = 4;
+    static final int WHY = 0, MIC = 1, ON = 2, BLOCKED = 3, TRY = 4, CHOOSE = 5;
 
     /** The app's texts, in the language of the phone. */
     interface Words { String get(int id, Object... with); }
@@ -18,6 +18,9 @@ final class Guide {
         Words words;
         int sdk;
         boolean store;       // the app came from Google Play
+        boolean apart;       // no language is inside the app, so the user is first asked which to bring
+        boolean choose;      // and has not chosen yet
+        boolean empty;       // none came yet
         boolean agreed, mic, on;
         boolean refused;     // the microphone, for good: Android does not ask again
         boolean stuck;       // the switch is on, but Android has not started the service
@@ -41,13 +44,13 @@ final class Guide {
     private Guide() {}
 
     // for the developer, who has to read reports from users of any language
-    private static final String[] NAMES = {"agreeing to accessibility", "microphone", "turning it on", "releasing the block", "trying"};
+    private static final String[] NAMES = {"agreeing to accessibility", "microphone", "turning it on", "releasing the block", "trying", "choosing languages"};
     /** What is known of a problem before the user says a word. Nothing that was dictated, and the user sees it all before sending. */
     static String report(int step, Phone p, String version, String model, String languages, int dictated, String crash) {
         Words w = p.words;
         StringBuilder b = new StringBuilder(w.get(R.string.report_happened)).append("\n\n\n").append(w.get(R.string.report_before));
         b.append("\n\n\n--- ").append(w.get(R.string.report_filled)).append(" ---\n");
-        b.append("Where: ").append(step < 0 ? "the main screen" : "the guide, step " + number(step) + " of " + STEPS + " (" + NAMES[step] + ")").append('\n');
+        b.append("Where: ").append(step < 0 ? "the main screen" : "the guide, step " + number(step, p) + " of " + steps(p) + " (" + NAMES[step] + ")").append('\n');
         b.append("Version: ").append(version).append(p.store ? ", from Google Play" : ", not from Google Play").append('\n');
         b.append("Phone: ").append(model).append(", Android API ").append(p.sdk).append('\n');
         b.append("Languages: ").append(languages).append('\n');
@@ -59,24 +62,28 @@ final class Guide {
     private static String yes(boolean v) { return v ? "yes" : "no"; }
 
     static int next(Phone p) {
+        if (p.choose) return CHOOSE;   // first, so that it comes while the user does the rest
         if (!p.agreed) return WHY;
         if (!p.mic) return MIC;
         if (!p.on) return p.tried && p.blocks() && !p.stuck ? BLOCKED : ON;
         return TRY;
     }
 
-    static boolean ready(Phone p) { return p.agreed && p.mic && p.on; }
+    static boolean ready(Phone p) { return !p.choose && p.agreed && p.mic && p.on; }
 
-    private static final int STEPS = 4;
+    private static int steps(Phone p) { return p.apart ? 5 : 4; }
     /** Being blocked is part of turning it on. */
-    private static int number(int step) { return step >= BLOCKED ? step : step + 1; }
+    private static int number(int step, Phone p) { return step == CHOOSE ? 1 : (step >= BLOCKED ? step : step + 1) + (p.apart ? 1 : 0); }
     /** "Step 2 of 4". */
-    static String place(int step, Phone p) { return p.words.get(R.string.step_of, "" + number(step), "" + STEPS); }
+    static String place(int step, Phone p) { return p.words.get(R.string.step_of, "" + number(step, p), "" + steps(p)); }
 
     static Page page(int step, Phone p) {
         Words w = p.words;
         String installed = w.get(R.string.ui_installed_apps);
         switch (step) {
+            case CHOOSE:
+                // GuideActivity writes on the button how much it is, by what is marked
+                return new Page(CHOOSE, w.get(R.string.choose_title)).add(w.get(R.string.choose_how), "@languages").keys(w.get(R.string.download_yes), null);
             case WHY:
                 // Google Play asks for this page: what the accessibility service reads and why, apart from any other
                 // matter, before it is turned on, and with a button to agree and one to refuse.
@@ -106,7 +113,9 @@ final class Guide {
                         w.get(R.string.blocked_menu, w.get(R.string.ui_restricted)), "@guide_menu", w.get(R.string.blocked_confirm), w.get(R.string.blocked_no_dots))
                         .keys(w.get(R.string.open_app_info), w.get(R.string.blocked_retry));
             default:
-                return new Page(TRY, w.get(R.string.try_title)).add(w.get(R.string.try_how), "@field", "@guide_bubble").keys(w.get(R.string.finish), null);
+                Page t = new Page(TRY, w.get(R.string.try_title));
+                if (p.empty) t.add(w.get(R.string.no_language_how));
+                return t.add(w.get(R.string.try_how), "@field", "@guide_bubble").keys(w.get(R.string.finish), null);
         }
     }
 }

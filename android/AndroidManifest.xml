@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- INTERNET is only for Update.java, which asks GitHub for a newer version when the user said yes, and for Download.java,
-     which brings a language from GitHub when the user asks for it. -->
+     which brings a language from GitHub when the user asks for it. build.sh takes it out of the versions for the stores. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.kolmus"
     android:versionCode="12" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />

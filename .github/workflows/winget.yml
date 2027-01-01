@@ -1,0 +1,61 @@
+# Writes the files that winget asks for, for a released version of Kolmus for Windows, and tries them on a real Windows:
+# winget checks them, installs Kolmus from them, starts it, and removes it. Nothing is sent to winget from here; the files
+# are an artifact of the run, and windows/winget/README.md says what to do with them.
+name: winget
+on:
+  push:
+    branches: [master, winget]
+    paths: [windows/winget/**, .github/workflows/winget.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A released version, such as 1.3.1. Empty - the one in windows/Cargo.toml
+        default: ''
+permissions:
+  contents: read
+jobs:
+  files:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Write
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          V=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' windows/Cargo.toml | head -1)}
+          python windows/winget/make.py "$V" winget
+          echo "AT=winget/manifests/m/MordechaiAlter/Kolmus/$V" >> "$GITHUB_ENV"; echo "V=$V" >> "$GITHUB_ENV"
+      - name: Check
+        run: |
+          winget --version
+          $said = winget validate --manifest $env:AT --disable-interactivity | Out-String; $said
+          # this Windows has a winget older than the format of the files: it warns about the format, and about nothing else
+          $other = $said -split "`n" | Where-Object { $_ -match 'Manifest (Warning|Error)' -and $_ -notmatch 'schema header URL does not match' }
+          if ($said -notmatch 'Manifest validation succeeded' -or $other) { Write-Host '::error::winget does not accept the files.'; exit 1 }
+          exit 0
+      - name: Install, start and remove
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $env:AT --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { exit 1 }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $exe = (Get-Command kolmus -ErrorAction Stop).Source; "The command is $exe"
+          # as a command window starts it. Start-Process would wait for an answer to the warning about a file from the internet
+          & $exe --quiet; Start-Sleep 15
+          $p = Get-Process | Where-Object { $_.ProcessName -eq 'kolmus' }
+          if (-not $p) { Write-Host '::error::Kolmus did not stay open.'; exit 1 }
+          "Running, from $($p.Path)"; $p | Stop-Process -Force; Start-Sleep 2
+          winget uninstall --manifest $env:AT --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { exit 1 }
+          if (Get-Command kolmus -ErrorAction SilentlyContinue) { Write-Host '::error::The command is still there.'; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget files
+          path: winget
+          retention-days: 30

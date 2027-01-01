@@ -1,1 +1,1 @@
-- In the version for Google Play: about 70 more languages, which the store downloads. The app still has no internet permission.
+- In the version for Google Play: you choose your languages at the start, and the store downloads only those, out of more than 70. The app still has no internet permission.

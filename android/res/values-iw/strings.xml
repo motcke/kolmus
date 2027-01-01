@@ -130,6 +130,13 @@
     <string name="new_version_notice">יש גרסה חדשה של קולמוס: %1$s. ההורדה מתוך האפליקציה.</string>
     <string name="languages_how">הקובץ של שפה יורד מ-GitHub פעם אחת, רק כשאתה מבקש. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. רמת הדיוק משתנה משפה לשפה.</string>
     <string name="languages_how_play">הקובץ של שפה יורד מ-Google Play פעם אחת, רק כשאתה מבקש. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. רמת הדיוק משתנה משפה לשפה.</string>
+    <string name="choose_title">באילו שפות אתה מדבר?</string>
+    <string name="choose_how">לכל שפה יורד קובץ מ-Google Play, פעם אחת. אחרי זה היא עובדת בלי אינטרנט, והקול לא יוצא מהטלפון. אפשר לשנות את הבחירה גם אחר כך. כדאי ב-Wi-Fi.</string>
+    <string name="choose_go">להוריד %1$s</string>
+    <string name="choose_none">צריך לסמן לפחות שפה אחת</string>
+    <string name="in_line">מחכה בתור</string>
+    <string name="no_language">עוד אין שפה להכתבה</string>
+    <string name="no_language_how">צריך להוריד לפחות שפה אחת. אם היא כבר יורדת, צריך רק לחכות שתסיים.</string>
     <string name="remove">להסיר</string>
     <string name="remove_language">להסיר %1$s</string>
     <string name="cancel">לבטל</string>
@@ -149,7 +156,6 @@
     <string name="checking">בודק את הקובץ…</string>
     <string name="waiting_wifi">מחכה ל-Wi-Fi…</string>
     <string name="came_of">%1$s מתוך %2$s</string>
-    <string name="one_at_a_time">אפשר להוריד שפה אחת בכל פעם.</string>
     <string name="ask_download_title">להוריד %1$s?</string>
     <string name="ask_download">קולמוס יתחבר לאינטרנט ויוריד מ-GitHub %1$s. כדאי ב-Wi-Fi.\n\nבטלפון היא תתפוס %2$s.</string>
     <string name="ask_download_play">החנות Google Play תוריד %1$s. לקולמוס עצמו אין גישה לאינטרנט. כדאי ב-Wi-Fi.\n\nבטלפון היא תתפוס %2$s.</string>

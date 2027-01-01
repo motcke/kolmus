@@ -29,6 +29,11 @@ public class GuideTest {
         eq(Guide.next(p), Guide.ON);                   // from the store it is never "blocked"
         p = phone(35, false); p.agreed = p.mic = p.tried = p.stuck = true;
         eq(Guide.next(p), Guide.ON);
+        // from Google Play the languages are chosen first, and may still be on their way at the end
+        p = phone(35, true); p.apart = p.choose = p.empty = true; eq(Guide.next(p), Guide.CHOOSE); eq(Guide.place(Guide.CHOOSE, p), "שלב 1 מתוך 5"); eq(Guide.place(Guide.WHY, p) + Guide.place(Guide.TRY, p), "שלב 2 מתוך 5שלב 5 מתוך 5");
+        p.agreed = p.mic = p.on = true; eq(Guide.ready(p), false); p.choose = false; eq(Guide.ready(p), true); eq(Guide.next(p), Guide.TRY);
+        int lines = Guide.page(Guide.TRY, p).body.size(); p.empty = false; eq(Guide.page(Guide.TRY, p).body.size(), lines - 1);
+        eq(Guide.report(Guide.CHOOSE, p, "1.6", "x", "", 0, "").contains("step 1 of 5 (choosing languages)"), true);
         p = phone(35, false); p.mic = p.on = true;
         eq(Guide.next(p), Guide.WHY); eq(Guide.ready(p), false);
         // what Google Play looks for before the service is turned on, and nobody from the store hears of a block
@@ -48,7 +53,7 @@ public class GuideTest {
         eq(Guide.report(-1, phone(35, true), "1.5", "x", "he", 12, "java.lang.X").contains("the main screen"), true);
         // every page in every language, with everything filled in
         List<String> languages = Texts.languages(); languages.add("");
-        for (String l : languages) for (int sdk : new int[] {30, 35}) for (int step = 0; step < 5; step++) for (int k = 0; k < 8; k++) {
+        for (String l : languages) for (int sdk : new int[] {30, 35}) for (int step = 0; step < 6; step++) for (int k = 0; k < 8; k++) {
             p = phone(sdk, false); p.words = new Texts(l); p.refused = (k & 1) > 0; p.stuck = (k & 2) > 0; p.released = (k & 4) > 0;
             Guide.Page g = Guide.page(step, p);
             String all = Guide.place(step, p) + g.title + g.go + g.other + g.body;
@@ -60,7 +65,7 @@ public class GuideTest {
         if (bad > 0) System.exit(1);
     }
     static void show(Texts t) {
-        for (int s : new int[] {0, 1, 2, 3, 4}) {
+        for (int s : new int[] {5, 0, 1, 2, 3, 4}) {
             Guide.Phone p = phone(35, false); p.words = t;
             Guide.Page g = Guide.page(s, p);
             System.out.println("=" + Guide.place(s, p) + "\t" + g.title + "\t" + g.go + "\t" + g.other);

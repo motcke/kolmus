@@ -2,7 +2,10 @@ package il.kolmus;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The language files that are not in the app, and are fetched when the user asks for one (Download.java). Each holds one
@@ -109,10 +112,33 @@ final class Pack {
                 "zh-Hans", R.string.lang_zh_hans, "简", "zh-Hant", R.string.lang_zh_hant, "繁"),
     };
 
+    /** The two that the app usually comes with. In the version for Google Play they are downloaded like the others (Inside.java). */
+    static final Pack[] BASE = {
+        new Pack("he", 37799563, 42249722, "dcda824d137c690816796803af6dfccaab82beb3a1d9387e446803b12aa2d365",
+                "he", R.string.lang_he, "עב"),
+        new Pack("en", 33400935, 38257705, "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+                "en", R.string.lang_en, "EN", "ru", R.string.lang_ru, "RU", "uk", R.string.lang_uk, "UA"),
+    };
+    /** What can be downloaded in this version. */
+    static List<Pack> all() {
+        List<Pack> l = new ArrayList<Pack>();
+        if (!Inside.LANGUAGES) Collections.addAll(l, BASE);
+        Collections.addAll(l, ALL);
+        return l;
+    }
+
     /** The one a language is in, or null: it is in the app, or unknown. */
     static Pack of(String code) {
-        for (Pack p : ALL) if (p.codes.contains(code)) return p;
+        for (Pack p : all()) if (p.codes.contains(code)) return p;
         return null;
+    }
+    /** How much there is to fetch for these, in bytes: languages may share a file. */
+    static long size(Iterable<String> codes) {
+        Set<Pack> l = new HashSet<Pack>();
+        for (String c : codes) l.add(of(c));
+        long all = 0;
+        for (Pack p : l) if (p != null) all += p.size;
+        return all;
     }
     int name(String code) { return names.get(codes.indexOf(code)); }
     String brief(String code) { return brief.get(codes.indexOf(code)); }

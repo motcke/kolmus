@@ -130,6 +130,13 @@
     <string name="new_version_notice">Há uma nova versão do Kolmus: %1$s. Baixe pelo próprio app.</string>
     <string name="languages_how">O arquivo de um idioma é baixado do GitHub uma única vez, só quando você pede. Depois disso, o idioma funciona sem internet, e sua voz não sai do celular. A precisão varia de um idioma para outro.</string>
     <string name="languages_how_play">O Google Play baixa o arquivo de um idioma uma única vez, só quando você pede. Depois disso, ele funciona sem internet, e sua voz não sai do celular. A precisão varia de um idioma para outro.</string>
+    <string name="choose_title">Quais idiomas você fala?</string>
+    <string name="choose_how">O Google Play baixa um arquivo para cada idioma, uma única vez. Depois disso, ele funciona sem internet, e sua voz não sai do celular. Você pode mudar a escolha depois. O melhor é usar Wi-Fi.</string>
+    <string name="choose_go">Baixar %1$s</string>
+    <string name="choose_none">Escolha pelo menos um idioma</string>
+    <string name="in_line">Na fila</string>
+    <string name="no_language">Ainda não há um idioma para ditar</string>
+    <string name="no_language_how">É preciso baixar pelo menos um idioma. Se ele já estiver sendo baixado, espere terminar.</string>
     <string name="remove">Remover</string>
     <string name="remove_language">Remover %1$s</string>
     <string name="cancel">Cancelar</string>
@@ -149,7 +156,6 @@
     <string name="checking">Verificando o arquivo…</string>
     <string name="waiting_wifi">Aguardando o Wi-Fi…</string>
     <string name="came_of">%1$s de %2$s</string>
-    <string name="one_at_a_time">Só é possível baixar um idioma por vez.</string>
     <string name="ask_download_title">Baixar %1$s?</string>
     <string name="ask_download">O Kolmus vai se conectar à internet e baixar %1$s do GitHub. O melhor é usar Wi-Fi.\n\nNo celular, o idioma vai ocupar %2$s.</string>
     <string name="ask_download_play">O Google Play vai baixar %1$s. O próprio Kolmus não tem acesso à internet. Recomendamos usar Wi-Fi.\n\nNo celular, o idioma vai ocupar %2$s.</string>

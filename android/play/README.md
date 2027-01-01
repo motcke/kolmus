@@ -1,6 +1,6 @@
 # קולמוס ב-Google Play
 
-מעלים לחנות את `Kolmus-google-play.aab`: אותו קוד כמו ב-GitHub, בלי הרשאת האינטרנט ובלי בדיקת גרסאות. את השפות הנוספות מורידה Google Play עצמה, מתוך חבילות שנמצאות בקובץ הזה. לכן הוא שוקל בערך 1.3 ג'יגה, אבל הטלפון מוריד רק את האפליקציה, ואחר כך רק שפות שביקשו. הטקסטים כאן מוכנים להדבקה. מה שבסוגריים מרובעים `[...]` רק אתה יודע.
+מעלים לחנות את `Kolmus-google-play.aab`: אותו קוד כמו ב-GitHub, בלי הרשאת האינטרנט ובלי בדיקת גרסאות. אין בה אף שפה בפנים, גם לא עברית ואנגלית. בפתיחה הראשונה בוחרים באילו שפות מדברים, ו-Google Play מורידה רק אותן, מתוך חבילות שנמצאות בקובץ הזה. לכן הקובץ שוקל בערך 1.3 ג'יגה, אבל ההורדה הראשונה מהחנות היא כ-7 מגה. כל שפה מוסיפה 30 עד 40 מגה. הטקסטים כאן מוכנים להדבקה. מה שבסוגריים מרובעים `[...]` רק אתה יודע.
 
 חשבון פרטי שנפתח אחרי 13 בנובמבר 2023 חייב קודם בדיקה סגורה: לפחות 12 בודקים שרשומים 14 ימים ברצף.
 
@@ -59,9 +59,9 @@
 
 כשהמקלדת נפתחת, מופיעה מעליה בועה קטנה. לוחצים עליה ומדברים, והמילים מופיעות תוך כדי. לוחצים שוב, והטקסט נכנס לשדה. המקלדת שלך נשארת כמו שהיא.
 
-עברית ואנגלית באותו משפט, וגם רוסית ואוקראינית. עוד כ-70 שפות אפשר להוסיף בתוך האפליקציה. בהגדרות בוחרים באילו שפות מדברים.
+עברית ואנגלית באותו משפט, וגם רוסית, אוקראינית ועוד כ-70 שפות. בפתיחה הראשונה בוחרים באילו שפות מדברים, ורק הן יורדות. אפשר להוסיף ולהסיר בכל זמן.
 
-הקול לא יוצא מהטלפון. התמלול נעשה בטלפון עצמו, ולכן הוא עובד גם בלי אינטרנט. לאפליקציה אין בכלל הרשאת אינטרנט. כשמוסיפים שפה, Google Play היא שמורידה את הקובץ שלה, פעם אחת (30 עד 40 מ"ב). אין חשבון, אין פרסומות ואין תשלום.
+הקול לא יוצא מהטלפון. התמלול נעשה בטלפון עצמו, ולכן הוא עובד גם בלי אינטרנט. לאפליקציה אין בכלל הרשאת אינטרנט. האפליקציה עצמה קטנה. את הקובץ של כל שפה מורידה Google Play, פעם אחת (30 עד 40 מ"ב), ומאז השפה עובדת בלי חיבור. אין חשבון, אין פרסומות ואין תשלום.
 
 זה נוח לכולם, ועוזר במיוחד למי שקשה לו להקליד.
 
@@ -86,7 +86,7 @@
 
 ### באנגלית
 
-מוסיפים שפה: English (United States). אם הממשק כבר תורגם, מוחקים מהתיאור את המשפט `The interface is in Hebrew.`
+מוסיפים שפה: English (United States).
 
 **שם:**
 
@@ -103,13 +103,13 @@ Tap the bubble above your keyboard and talk. The text is made on your phone.
 **תיאור מלא:**
 
 ```text
-Kolmus types what you say: a message, an email, a note or a search. The interface is in Hebrew.
+Kolmus types what you say: a message, an email, a note or a search.
 
 When the keyboard opens, a small bubble appears above it. Tap it and talk, and the words show as you go. Tap again, and the text goes into the field. Your keyboard stays as it is.
 
-Hebrew and English in the same sentence, and also Russian and Ukrainian. About 70 more languages can be added inside the app. Choose the languages you speak in the settings.
+Hebrew and English in the same sentence, and also Russian, Ukrainian and about 70 more languages. The first time you open the app you choose the languages you speak, and only those are downloaded. Add or remove languages at any time.
 
-Your voice never leaves the phone. Speech is recognized on the phone itself, so it also works without the internet. The app does not even have the internet permission. When you add a language, Google Play downloads its file, once (30 to 40 MB). No account, no ads, no payment.
+Your voice never leaves the phone. Speech is recognized on the phone itself, so it also works without the internet. The app does not even have the internet permission. The app itself is small. Google Play downloads the file of each language, once (30 to 40 MB), and from then on it works without a connection. No account, no ads, no payment.
 
 It is handy for everyone, and helps especially those who find typing hard.
 
@@ -148,7 +148,7 @@ Open source, under the Apache 2.0 license: github.com/motcke/kolmus
 1. הכתבה באמצע: הבועה פתוחה, והמילים מופיעות מעליה.
 2. אותו פתק אחרי שהטקסט נכנס.
 3. משפט שיש בו גם עברית וגם אנגלית.
-4. בהגדרות: השפות שמסומנות. אפשר גם את המסך "עוד שפות".
+4. בפתיחה הראשונה: המסך "באילו שפות אתה מדבר?".
 5. בהגדרות: המילון האישי, עם מילים לדוגמה.
 6. מסך ההסכמה להרשאת הנגישות.
 
@@ -205,12 +205,12 @@ Before the user is sent to turn the service on, the app shows a separate disclos
 **תיאור, ומה קורה אם השירות נעצר:**
 
 ```text
-When the user asks to add a dictation language, Google Play downloads its file (30 to 40 MB) as an on-demand asset pack. The foreground service is the one of Google's Play Asset Delivery library (com.google.android.play.core.assetpacks.ExtractionForegroundService). It runs only while a file that the user asked for is being put in its place, with a notification (from Android 13 it is in the list of active apps, as the app does not ask for the notification permission). The app does not start it in any other case, and has no foreground service of its own.
+No dictation language is inside the app. When the app is first opened the user chooses languages, and can add more later. Google Play downloads the file of each one (30 to 40 MB) as an on-demand asset pack. The foreground service is the one of Google's Play Asset Delivery library (com.google.android.play.core.assetpacks.ExtractionForegroundService). It runs only while a file that the user asked for is being put in its place, with a notification (from Android 13 it is in the list of active apps, as the app does not ask for the notification permission). The app does not start it in any other case, and has no foreground service of its own.
 
-If the task is deferred or interrupted, the language is not added, and the user has to ask for it again. Dictation in the other languages goes on working.
+If the task is deferred or interrupted, the language is not added yet, and the download goes on the next time the app is opened. Until the first language has come, the user cannot dictate. Dictation in languages that are already on the phone goes on working.
 ```
 
-**סרטון:** ה-Console מבקש קישור לסרטון שרואים בו את המשתמש מתחיל את ההורדה. אפשר באותו סרטון של הנגישות (הצילומים האחרונים ב[טבלה](#סרטון-ההצהרה)), או בסרטון נפרד. צריך להיות מותקן מהחנות.
+**סרטון:** ה-Console מבקש קישור לסרטון שרואים בו את המשתמש מתחיל את ההורדה. אפשר באותו סרטון של הנגישות (הצילום הראשון והאחרון ב[טבלה](#סרטון-ההצהרה)), או בסרטון נפרד. צריך להיות מותקן מהחנות.
 
 ### סרטון ההצהרה
 
@@ -224,16 +224,16 @@ If the task is deferred or interrupted, the language is not added, and the user 
 
 | צילום | מה עושים | כתובית |
 |---|---|---|
-| ראשון | פותחים את קולמוס ממסך הבית. נפתח מסך ההסכמה. גוללים לאט עד הסוף, שכל הטקסט ייראה | `1. Opening the app. The disclosure is shown before anything else.` |
+| ראשון | פותחים את קולמוס ממסך הבית, ב-Wi-Fi. בוחרים שפות ולוחצים "להוריד". ההתקדמות מופיעה מתחת לכותרת. מיד נפתח מסך ההסכמה. גוללים לאט עד הסוף, שכל הטקסט ייראה | `1. The user chooses languages, and Google Play downloads them. Then the disclosure is shown, before any permission is asked for.` |
 | שני | לוחצים "לא עכשיו". מגיעים למסך הראשי, ובו "ההתקנה לא הושלמה" | `2. The user refuses ("Not now"). The app stays open and asks for nothing.` |
 | שלישי | פותחים פתק ולוחצים בו. המקלדת נפתחת, והבועה לא מופיעה | `3. Without consent, the bubble does not appear.` |
 | רביעי | חוזרים לקולמוס, לוחצים "להמשיך בהתקנה", וגוללים שוב את מסך ההסכמה | `4. The user opens the disclosure again.` |
 | חמישי | לוחצים "מסכים, להמשיך", ואז מאשרים את המיקרופון | `5. The user agrees. Then Android asks for the microphone.` |
 | שישי | לוחצים "לפתוח נגישות", נכנסים לאפליקציות מותקנות ואז לקולמוס, מפעילים ומאשרים | `6. The user turns on the accessibility service in Android's settings.` |
-| שביעי | פותחים את הפתק, לוחצים על הבועה, אומרים משפט, ולוחצים שוב. הטקסט נכנס | `7. Core feature: tap the bubble, talk, tap again. The service types the text at the cursor.` |
+| שביעי | פותחים את הפתק, לוחצים על הבועה, אומרים משפט, ולוחצים שוב. הטקסט נכנס. קודם מחכים שהשפה תסיים לרדת | `7. Core feature: tap the bubble, talk, tap again. The service types the text at the cursor.` |
 | שמיני, לא חובה | לוחצים בשדה סיסמה ריק. הבועה לא מופיעה | `8. In a password field the bubble is not shown.` |
-| תשיעי, להצהרת השירות בחזית | בקולמוס, תחת "שפות", לוחצים "עוד שפות", ואז "להוריד" ליד שפה אחת | `9. The user asks to add a language.` |
-| עשירי, להצהרת השירות בחזית | מאשרים "להוריד". רואים את ההתקדמות, מושכים לרגע את חלונית ההתראות, ומחכים שהשפה תופיע ברשימה | `10. Google Play downloads its file. The language is added.` |
+| תשיעי, לא חובה, להצהרת השירות בחזית | בקולמוס, תחת "שפות", לוחצים "עוד שפות", ואז "להוריד" ליד שפה אחת | `9. The user asks to add a language.` |
+| עשירי, לא חובה, להצהרת השירות בחזית | מאשרים "להוריד". רואים את ההתקדמות, מושכים לרגע את חלונית ההתראות, ומחכים שהשפה תופיע ברשימה | `10. Google Play downloads its file. The language is added.` |
 
 ### בטיחות נתונים
 
@@ -243,7 +243,7 @@ If the task is deferred or interrupted, the language is not added, and the user 
 - **הטקסט** נכנס לאפליקציה אחרת רק כשהמשתמש מכתיב לתוכה. העברה שהמשתמש יזם ומצפה לה לא נחשבת שיתוף.
 - **ההכתבות האחרונות**, המילון, ההגדרות ופרטי הקריסה האחרונה נשמרים רק בטלפון.
 - **הכפתור "דווח על בעיה"** פותח את אפליקציית המייל עם טקסט מוכן. המשתמש רואה אותו ומחליט אם לשלוח. Google לא כותבת במפורש איך להחשיב מקרה כזה, ולכן הוא מוסבר במדיניות הפרטיות.
-- **הורדת שפה** נעשית על ידי Google Play. [Google כותבת](https://developer.android.com/guide/playcore/asset-delivery) שהספרייה שלה אוספת פרטים על המכשיר ואת גרסת האפליקציה, כדי להתאים את הקובץ לטלפון. המידע מוצפן, לא עובר לאף אחד אחר ונמחק אחרי זמן קבוע. היא גם כותבת שהתשובה בטופס היא באחריות המפתח. ההערכה שלנו היא שאפשר להשאיר No: דגם וגרסה אינם מזהה של המכשיר, ואין להם סעיף ברשימת סוגי המידע. מי שרוצה ללכת על בטוח, או אם הבודק חולק, מצהיר על איסוף תחת App info and performance, למטרה App functionality, מוצפן ולא משותף. אז גם מורידים מהתיאורים כל משפט שאומר שלא נאסף דבר.
+- **הורדת שפה**, גם של הראשונה, נעשית על ידי Google Play. [Google כותבת](https://developer.android.com/guide/playcore/asset-delivery) שהספרייה שלה אוספת פרטים על המכשיר ואת גרסת האפליקציה, כדי להתאים את הקובץ לטלפון. המידע מוצפן, לא עובר לאף אחד אחר ונמחק אחרי זמן קבוע. היא גם כותבת שהתשובה בטופס היא באחריות המפתח. ההערכה שלנו היא שאפשר להשאיר No: דגם וגרסה אינם מזהה של המכשיר, ואין להם סעיף ברשימת סוגי המידע. מי שרוצה ללכת על בטוח, או אם הבודק חולק, מצהיר על איסוף תחת App info and performance, למטרה App functionality, מוצפן ולא משותף. אז גם מורידים מהתיאורים כל משפט שאומר שלא נאסף דבר.
 
 ### דירוג תוכן
 
@@ -251,35 +251,44 @@ If the task is deferred or interrupted, the language is not added, and the user 
 
 ### הסבר לבודק
 
-אם הממשק כבר תורגם, מוחקים את המשפט השני ואת השמות בעברית.
+הממשק הוא בשפת הטלפון, והשמות כאן הם אלה שבודק עם טלפון באנגלית יראה.
 
 ```text
-No account is needed. The interface is in Hebrew, so the buttons are named here.
+No account is needed. Please install from Google Play and with an internet connection: no language is inside the app, and the store downloads the ones you choose. The app itself has no internet permission.
 
-1. Open the app. A disclosure screen explains the accessibility service. "מסכים, להמשיך" = agree and continue. "לא עכשיו" = not now.
-2. Press "לאשר מיקרופון" and allow the microphone.
-3. Press "לפתוח נגישות", open Installed apps, then קולמוס, and turn it on. The app comes back by itself.
-4. Press the text field. When the keyboard opens, a round bubble with a microphone appears above it.
-5. Tap the bubble, say a sentence, and tap the same spot again. The text is typed. X cancels.
+1. Open the app. Choose the languages you speak (the language of the phone is already marked) and press "Download". The progress is under the title, and you can go on meanwhile.
+2. A disclosure screen explains the accessibility service. Press "I agree, continue" to continue, or "Not now".
+3. Press "Allow the microphone" and allow the microphone.
+4. Press "Open accessibility settings", open Installed apps, then Kolmus, and turn it on. The app comes back by itself.
+5. Press the text field. When the keyboard opens, a round bubble with a microphone appears above it.
+6. When the language has arrived, tap the bubble, say a sentence, and tap the same spot again. The text is typed. X cancels. The first dictation can take a few seconds, while the speech model loads.
 
-For English, tap the small label on the bubble until it says EN. The first dictation can take a few seconds, while the speech model loads.
+To add a language later: on the main screen, under "Languages", press "More languages".
 
-To add a language: on the main screen, under "שפות", press "עוד שפות" (more languages), and "להוריד" (download) next to one. Google Play downloads it. The app itself has no internet permission.
+If you refuse, the app stays open and the bubble does not appear. The card on the main screen ("Continue setup") opens the disclosure again.
 
-If you refuse, the app stays open and the bubble does not appear. The card on the main screen ("להמשיך בהתקנה") opens the disclosure again.
-
-A working microphone and an arm64 phone with Android 11 or later are needed. The app works in airplane mode, except for adding a language.
+A working microphone and an arm64 phone with Android 11 or later are needed. Once a language was downloaded, the app works in airplane mode.
 ```
 
 ### בדיקה של הורדת שפה
 
-רק בהתקנה מהחנות, מבדיקה פנימית או מ-Internal app sharing. בקובץ `Kolmus-google-play.apk`, שמותקן ביד, ההורדה נכשלת עם הודעה שצריך להתקין מ-Google Play. זה תקין.
+רק בהתקנה מהחנות, מבדיקה פנימית או מ-Internal app sharing. בהתקנה ביד אין שפות, ואי אפשר להוריד אותן.
+
+**ההתקנה הראשונה:**
+
+1. בדף החנות ובהתקנה כתוב כ-7 מגה.
+2. בפתיחה, בטלפון בעברית, מסומנות עברית ואנגלית, והכפתור אומר 71 מ"ב. מבטלים את האנגלית ומסמנים שוב, והמספר משתנה.
+3. לוחצים "להוריד" וממשיכים במדריך. ההתקדמות מופיעה מתחת לכותרת: קודם עברית, ואחריה אנגלית.
+4. כשהעברית הגיעה מכתיבים משפט, גם אם האנגלית עוד יורדת.
+5. מי שהיה לו קולמוס מ-GitHub לא נשאל על שפות, וכולן נשארות לו.
+
+**שפה נוספת:**
 
 1. ב-Wi-Fi: מורידים צרפתית. רואים התקדמות, והיא נוספת לרשימה ומסומנת. מכתיבים משפט.
 2. גרמנית, שבאותו קובץ: מופיע "להוסיף" במקום "להוריד".
 3. מתחילים להוריד יפנית ומבטלים. היא לא נוספת.
 4. מכבים את האינטרנט ומורידים ספרדית: מופיעה הודעה שאין חיבור. הצרפתית ממשיכה לעבוד.
-5. סוגרים את האפליקציה באמצע הורדה, פותחים ולוחצים שוב "להוריד".
+5. סוגרים את האפליקציה באמצע הורדה ופותחים: היא ממשיכה לבד.
 6. מסירים את הצרפתית ואת הגרמנית, ובודקים בהגדרות הטלפון שהמקום התפנה.
 
 ### הוכחת בעלות
@@ -320,15 +329,15 @@ keytool -list -v -keystore kolmus-release.p12 | grep -E "Valid|SHA256|RSA"
 ```text
 <iw-IL>
 הגרסה הראשונה ב-Google Play.
-• הכתבה בעברית, באנגלית, ברוסית ובאוקראינית, מתוך בועה שמעל המקלדת.
-• עוד כ-70 שפות להורדה, תחת "עוד שפות".
+• הכתבה בעברית, באנגלית ובעוד כ-70 שפות, מתוך בועה שמעל המקלדת.
+• בוחרים שפות בפתיחה, ורק הן יורדות.
 • מדריך התקנה עם תמונות.
 • כפתור "דווח על בעיה".
 </iw-IL>
 <en-US>
 The first version on Google Play.
-• Dictation in Hebrew, English, Russian and Ukrainian, from a bubble above the keyboard.
-• About 70 more languages to download, under "More languages".
+• Dictation in Hebrew, English and about 70 more languages, from a bubble above the keyboard.
+• You choose the languages at the start, and only those are downloaded.
 • A setup guide with pictures.
 • A button to report a problem.
 </en-US>
@@ -341,8 +350,9 @@ The first version on Google Play.
 
 1. שלח לי את כתובת ה-Gmail שמחוברת אצלך לחנות.
 2. אחרי שאאשר, פתח את הקישור, לחץ להצטרפות, והתקן משם: [קישור ההצטרפות]
-3. השתמש בה כרגיל, ונסה גם שפה נוספת, את המילון ואת ההגדרות.
-4. כתוב לי מה עבד ומה לא: [מייל או טלפון]
+3. בפתיחה הראשונה בחר שפות, עדיף ב-Wi-Fi: הן יורדות מהחנות, 30 עד 40 מגה כל אחת.
+4. השתמש בה כרגיל, ונסה גם שפה נוספת, את המילון ואת ההגדרות.
+5. כתוב לי מה עבד ומה לא: [מייל או טלפון]
 
 חשוב: לא לצאת מהבדיקה לפני [תאריך], גם אם הפסקת להשתמש. צריך אנדרואיד 11 ומעלה.
 ```

@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,13 +14,27 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TimeZone;
 
 /** The setup, a page at a time, with pictures of what the phone will show. What it says is in Guide. */
 public class GuideActivity extends Screen {
@@ -28,13 +44,15 @@ public class GuideActivity extends Screen {
     private Prefs prefs;
     private Guide.Phone phone;
     private LinearLayout body, keys;
-    private TextView place, title;
+    private TextView place, title, coming;
+    private final Set<String> marked = new LinkedHashSet<String>();   // the languages, on the first page
+    private Button go;
     private ScrollView scroll;
     private int shown = -1;
     private boolean askedInfo;     // sent to the app's details, to release it or for the microphone
     private final Handler main = new Handler(Looper.getMainLooper());
     // the service connects a moment after its switch is turned on
-    private final Runnable watch = new Runnable() { @Override public void run() { look(); main.postDelayed(this, 1000); } };
+    private final Runnable watch = new Runnable() { @Override public void run() { look(); coming(); main.postDelayed(this, 1000); } };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -42,6 +60,7 @@ public class GuideActivity extends Screen {
         prefs.set("guided", true);
         phone = phone(this, prefs);
         if (b != null) { phone.refused = b.getBoolean("refused"); phone.tried = b.getBoolean("tried"); phone.released = b.getBoolean("released"); }
+        marked.addAll(b != null ? b.getStringArrayList("marked") : Lang.guess(spoken()));
 
         LinearLayout all = column();
         all.setBackgroundColor(bg);
@@ -52,7 +71,11 @@ public class GuideActivity extends Screen {
         place = text("", 15, INK);
         title = text("", 26, INK);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        top.addView(place); top.addView(title);
+        coming = text("", 15, INK);
+        coming.setPadding(0, px(6), 0, 0);
+        coming.setVisibility(View.GONE);
+        coming.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(GuideActivity.this, LanguagesActivity.class)); } });
+        top.addView(place); top.addView(title); top.addView(coming);
         all.addView(top, new LinearLayout.LayoutParams(-1, -2));
         body = column();
         body.setPadding(px(22), px(10), px(22), px(16));
@@ -87,12 +110,16 @@ public class GuideActivity extends Screen {
         p.on = BubbleService.running != null;
         // the switch is on but Android has not started the service, as after a crash or a force stop
         String enabled = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        p.apart = !Inside.LANGUAGES;
+        p.empty = prefs.order().isEmpty();
+        p.choose = p.apart && p.empty && prefs.wanted().isEmpty();
         p.stuck = !p.on && enabled != null && enabled.contains(c.getPackageName() + "/");
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
         b.putBoolean("refused", phone.refused); b.putBoolean("tried", phone.tried); b.putBoolean("released", phone.released);
+        b.putStringArrayList("marked", new ArrayList<String>(marked));
     }
 
     @Override protected void onResume() {
@@ -102,6 +129,7 @@ public class GuideActivity extends Screen {
         // back from the app's details: released, so now it will turn on
         if (askedInfo) { phone.tried = false; phone.released = true; askedInfo = false; }
         waiting = false;
+        Downloads.resume(this);
         watch.run();
     }
     @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); }
@@ -114,7 +142,7 @@ public class GuideActivity extends Screen {
 
     private void look() {
         read(this, prefs, phone);
-        int step = Guide.next(phone), now = step * 8 + (phone.refused ? 1 : 0) + (phone.stuck ? 2 : 0) + (phone.released ? 4 : 0);
+        int step = Guide.next(phone), now = step * 8 + (phone.refused ? 1 : 0) + (phone.stuck ? 2 : 0) + (phone.released ? 4 : 0) + (step == Guide.TRY && phone.empty ? 64 : 0);
         if (now == shown) return;
         shown = now;
         show(Guide.page(step, phone));
@@ -125,6 +153,7 @@ public class GuideActivity extends Screen {
         title.setText(p.title);
         body.removeAllViews();
         for (String s : p.body) {
+            if (s.equals("@languages")) { body.addView(choose(), gap(12)); continue; }
             if (s.equals("@field")) { body.addView(tryIt(), gap(12)); continue; }
             if (!s.startsWith("@")) { body.addView(text(stars(s), 17, ink), gap(8)); continue; }
             ImageView i = new ImageView(this);
@@ -137,7 +166,9 @@ public class GuideActivity extends Screen {
         }
         body.addView(link(R.string.guide_report, new View.OnClickListener() { @Override public void onClick(View v) { report(p.step); } }), gap(12));
         keys.removeAllViews();
-        keys.addView(button(p.go, new View.OnClickListener() { @Override public void onClick(View v) { go(p.step); } }), new LinearLayout.LayoutParams(-1, px(52)));
+        go = button(p.go, new View.OnClickListener() { @Override public void onClick(View v) { go(p.step); } });
+        keys.addView(go, new LinearLayout.LayoutParams(-1, px(52)));
+        if (p.step == Guide.CHOOSE) much();
         if (p.other != null) {
             TextView t = text(p.other, 16, ink);
             t.setGravity(Gravity.CENTER);
@@ -166,6 +197,60 @@ public class GuideActivity extends Screen {
         return p;
     }
 
+    /** The languages that the phone is in, as far as they can be downloaded. */
+    private static List<String> spoken() {
+        List<String> l = new ArrayList<String>();
+        try {
+            // Android 7 and later; by name, because the jar this app is compiled against is older
+            Object all = Configuration.class.getMethod("getLocales").invoke(Resources.getSystem().getConfiguration());
+            int n = (Integer) all.getClass().getMethod("size").invoke(all);
+            for (int i = 0; i < n; i++) {
+                Locale x = (Locale) all.getClass().getMethod("get", int.class).invoke(all, i);
+                String code = Lang.of(x.getLanguage(), x.getScript(), x.getCountry());
+                if (code != null && !l.contains(code)) l.add(code);
+            }
+        } catch (Exception e) { Log.w("Kolmus", e); }
+        return l;
+    }
+
+    /** All the languages, and first those that are likely. */
+    private LinearLayout choose() {
+        LinearLayout all = column();
+        List<String> first = Lang.offer(spoken(), Arrays.asList("Asia/Jerusalem", "Asia/Tel_Aviv", "Israel").contains(TimeZone.getDefault().getID()));
+        List<String> rest = new ArrayList<String>();
+        for (Pack p : Pack.all()) for (String c : p.codes) if (!first.contains(c)) rest.add(c);
+        final Collator abc = Collator.getInstance();
+        Collections.sort(rest, new Comparator<String>() { @Override public int compare(String a, String b) { return abc.compare(language(a), language(b)); } });
+        for (String c : first) all.addView(mark(c), gap(6));
+        TextView more = text(getString(R.string.more_languages), 19, ink);
+        more.setTypeface(Typeface.DEFAULT_BOLD);
+        all.addView(more, gap(20));
+        for (String c : rest) all.addView(mark(c), gap(6));
+        return all;
+    }
+    private CheckBox mark(final String code) {
+        CheckBox c = new CheckBox(this);
+        c.setText(language(code)); c.setTextSize(18); c.setTextColor(ink); c.setMinHeight(px(54));
+        c.setBackground(round(card, 12)); c.setPaddingRelative(px(8), 0, px(8), 0);
+        c.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        c.setChecked(marked.contains(code));
+        c.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean v) { if (v) marked.add(code); else marked.remove(code); much(); }
+        });
+        return c;
+    }
+    private void much() { go.setText(marked.isEmpty() ? getString(R.string.choose_none) : getString(R.string.choose_go, mega(Pack.size(marked)))); }
+
+    /** Under the title, what is being downloaded meanwhile. */
+    private void coming() {
+        Download d = Downloads.now;
+        boolean failed = !Downloads.running && Downloads.why != null;
+        coming.setVisibility(d != null && (Downloads.running || failed) ? View.VISIBLE : View.GONE);
+        if (d == null) return;
+        if (Downloads.running) Source.ask(this, d);
+        coming.setText(language(d.code) + ": " + (failed ? Downloads.why : progress(d)));
+    }
+
     private EditText tryIt() {
         EditText e = field(getString(R.string.try_here), "", 3);
         e.addTextChangedListener(new TextWatcher() {
@@ -177,6 +262,16 @@ public class GuideActivity extends Screen {
     }
 
     private void go(int step) {
+        if (step == Guide.CHOOSE) {
+            if (marked.isEmpty()) return;
+            // as they stand on the screen: the phone's own first
+            List<String> l = new ArrayList<String>();
+            for (String c : Lang.guess(spoken())) if (marked.contains(c)) l.add(c);
+            for (String c : marked) if (!l.contains(c)) l.add(c);
+            Downloads.want(this, l);
+            look(); coming();
+            return;
+        }
         if (step == Guide.WHY) {
             prefs.set("agreed", true);
             if (BubbleService.running != null) BubbleService.running.settings();

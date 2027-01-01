@@ -130,6 +130,13 @@
     <string name="new_version_notice">Есть новая версия Kolmus: %1$s. Скачать её можно из приложения.</string>
     <string name="languages_how">Файл языка скачивается с GitHub один раз и только по вашей просьбе. После этого язык работает без интернета, и голос не покидает телефон. Точность у разных языков разная.</string>
     <string name="languages_how_play">Google Play скачивает файл языка один раз и только по вашей просьбе. После этого язык работает без интернета, и ваш голос не покидает телефон. Точность зависит от языка.</string>
+    <string name="choose_title">На каких языках вы говорите?</string>
+    <string name="choose_how">Google Play один раз скачивает файл для каждого языка. После этого язык работает без интернета, и голос не покидает телефон. Выбор можно изменить потом. Лучше через Wi-Fi.</string>
+    <string name="choose_go">Скачать %1$s</string>
+    <string name="choose_none">Выберите хотя бы один язык</string>
+    <string name="in_line">В очереди</string>
+    <string name="no_language">Пока нет языка для диктовки</string>
+    <string name="no_language_how">Нужно скачать хотя бы один язык. Если он уже скачивается, дождитесь окончания.</string>
     <string name="remove">Убрать</string>
     <string name="remove_language">Убрать: %1$s</string>
     <string name="cancel">Отменить</string>
@@ -149,7 +156,6 @@
     <string name="checking">Проверка файла…</string>
     <string name="waiting_wifi">Ожидание Wi-Fi…</string>
     <string name="came_of">%1$s из %2$s</string>
-    <string name="one_at_a_time">Языки можно скачивать только по одному.</string>
     <string name="ask_download_title">Скачать: %1$s?</string>
     <string name="ask_download">Kolmus подключится к интернету и скачает %1$s с GitHub. Лучше через Wi-Fi.\n\nНа телефоне язык займёт %2$s.</string>
     <string name="ask_download_play">Google Play скачает %1$s. У самого Kolmus нет доступа к интернету. Лучше использовать Wi-Fi.\n\nНа телефоне язык займёт %2$s.</string>
