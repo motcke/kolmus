@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import java.io.File; import java.nio.charset.StandardCharsets; import java.util.*; import java.util.concurrent.TimeUnit;
 /** The real files from the internet, in the real engine, with a tape in place of the microphone. "all": every pack. */
 public class LanguagesTest {

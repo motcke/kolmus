@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import java.nio.file.*; import java.util.*; import java.util.regex.*; import java.util.stream.*;
 /** That every language says everything, with what the app fills in, and that no text is left inside the code. */
 public class TranslationsTest {

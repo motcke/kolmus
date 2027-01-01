@@ -1,10 +1,10 @@
 """The App Bundle's modules for the languages: one on-demand asset pack for each file of Pack.java (BASE and ALL), which Google Play
-downloads when the user asks for a language (src-play/il/kolmus/PlayDownload.java knows the names). Makes what Gradle would:
+downloads when the user asks for a language (src-play/dev/mordechai/kolmus/PlayDownload.java knows the names). Makes what Gradle would:
 developer.android.com/guide/playcore/asset-delivery/integrate-java. Usage: packs.py languages/ out/ framework-res.apk"""
 import pathlib, subprocess, sys, zipfile
 languages, out, framework = sys.argv[1:]
 MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:dist="http://schemas.android.com/apk/distribution"
-    package="il.kolmus" split="%s">
+    package="dev.mordechai.kolmus" split="%s">
   <dist:module dist:type="asset-pack">
     <dist:fusing dist:include="false" />
     <dist:delivery><dist:on-demand /></dist:delivery>

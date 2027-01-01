@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 /** The text rules, on a plain JVM. */
 public class TextTest {
     static int bad = 0;

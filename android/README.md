@@ -8,27 +8,27 @@
 
 | קובץ | תפקיד |
 |---|---|
-| `src/il/kolmus/BubbleService.java` | שירות הנגישות: מזהה שמקלדת פתוחה |
-| `src/il/kolmus/Bubble.java` | הבועה, המגע והטקסט החי |
-| `src/il/kolmus/Target.java` | הכנסת הטקסט לשדה הפעיל. עד אנדרואיד 12: שינוי תוכן השדה או הדבקה |
-| `src/il/kolmus/Ime.java` | הקלדה כמו מקלדת, מאנדרואיד 13 |
-| `src/il/kolmus/Engine.java` | הקלטה וזיהוי, כל אחד בתהליכון שלו |
-| `src/il/kolmus/Mic.java` | המיקרופונים שמחוברים לטלפון, ופתיחת המיקרופון של אוזניות Bluetooth |
-| `src/il/kolmus/Text.java` | ניקוי הטקסט, המילון ו"שורה חדשה" |
-| `src/il/kolmus/Speech.java` | הכתבה אחת: קול פנימה, טקסט החוצה, ומעבר בין שפות לפי משפט |
-| `src/il/kolmus/Lang.java` | השפות, המעגל, ולאיזה מודל כל שפה שייכת |
-| `src/il/kolmus/Pack.java` | השפות שאפשר להוריד: איזה קובץ, כמה הוא שוקל, וה-SHA-256 שלו |
-| `src/il/kolmus/Download.java` | הורדת קובץ של שפה: המשך אחרי ניתוק, בדיקה ופריסה |
-| `src/il/kolmus/Downloads.java` | התור: שפה אחרי שפה, גם כשהמסך נסגר |
+| `src/dev/mordechai/kolmus/BubbleService.java` | שירות הנגישות: מזהה שמקלדת פתוחה |
+| `src/dev/mordechai/kolmus/Bubble.java` | הבועה, המגע והטקסט החי |
+| `src/dev/mordechai/kolmus/Target.java` | הכנסת הטקסט לשדה הפעיל. עד אנדרואיד 12: שינוי תוכן השדה או הדבקה |
+| `src/dev/mordechai/kolmus/Ime.java` | הקלדה כמו מקלדת, מאנדרואיד 13 |
+| `src/dev/mordechai/kolmus/Engine.java` | הקלטה וזיהוי, כל אחד בתהליכון שלו |
+| `src/dev/mordechai/kolmus/Mic.java` | המיקרופונים שמחוברים לטלפון, ופתיחת המיקרופון של אוזניות Bluetooth |
+| `src/dev/mordechai/kolmus/Text.java` | ניקוי הטקסט, המילון ו"שורה חדשה" |
+| `src/dev/mordechai/kolmus/Speech.java` | הכתבה אחת: קול פנימה, טקסט החוצה, ומעבר בין שפות לפי משפט |
+| `src/dev/mordechai/kolmus/Lang.java` | השפות, המעגל, ולאיזה מודל כל שפה שייכת |
+| `src/dev/mordechai/kolmus/Pack.java` | השפות שאפשר להוריד: איזה קובץ, כמה הוא שוקל, וה-SHA-256 שלו |
+| `src/dev/mordechai/kolmus/Download.java` | הורדת קובץ של שפה: המשך אחרי ניתוק, בדיקה ופריסה |
+| `src/dev/mordechai/kolmus/Downloads.java` | התור: שפה אחרי שפה, גם כשהמסך נסגר |
 | `src-web/`, `src-play/` | מה ששונה בין הגרסאות: האם יש שפות בפנים (`Inside`), ומאיפה הקובץ של שפה מגיע (`Source`): מ-GitHub, או מ-Google Play (`PlayDownload`). `build.sh` מכניס רק אחת מהן |
-| `src/il/kolmus/LanguagesActivity.java` | מסך "עוד שפות" |
-| `src/il/kolmus/Update.java` | בדיקה אם יש גרסה חדשה |
-| `src/il/kolmus/Guide.java` | מדריך ההתקנה: מה כתוב בכל מסך, ומה המסך הבא |
-| `src/il/kolmus/GuideActivity.java` | הצגת המדריך, ומסך ההסכמה להרשאת הנגישות |
+| `src/dev/mordechai/kolmus/LanguagesActivity.java` | מסך "עוד שפות" |
+| `src/dev/mordechai/kolmus/Update.java` | בדיקה אם יש גרסה חדשה |
+| `src/dev/mordechai/kolmus/Guide.java` | מדריך ההתקנה: מה כתוב בכל מסך, ומה המסך הבא |
+| `src/dev/mordechai/kolmus/GuideActivity.java` | הצגת המדריך, ומסך ההסכמה להרשאת הנגישות |
 | `guide/pictures.py` | מצייר את התמונות של המדריך לתוך `res` |
-| `src/il/kolmus/MainActivity.java` | מסך ההגדרות |
-| `src/il/kolmus/Screen.java` | מה שמשותף למסכים, והכפתור "דווח על בעיה", שפותח מייל עם הפרטים ממולאים |
-| `src/il/kolmus/App.java` | שומר בטלפון איפה קרתה הקריסה האחרונה, בשביל הדיווח |
+| `src/dev/mordechai/kolmus/MainActivity.java` | מסך ההגדרות |
+| `src/dev/mordechai/kolmus/Screen.java` | מה שמשותף למסכים, והכפתור "דווח על בעיה", שפותח מייל עם הפרטים ממולאים |
+| `src/dev/mordechai/kolmus/App.java` | שומר בטלפון איפה קרתה הקריסה האחרונה, בשביל הדיווח |
 | `jni/kolmus.c` | הגשר בין Java למנוע |
 | `stubs/`, `flags.py` | השלמות לכלי הבנייה של Ubuntu, שמכירים רק גרסאות אנדרואיד ישנות יותר |
 
@@ -37,6 +37,8 @@
 קובץ ההתקנה האחרון: [Kolmus.apk](https://github.com/motcke/kolmus/releases?q=android&expanded=true).
 
 גרסה חדשה: מעלים את `versionCode` ואת `versionName` ב-`AndroidManifest.xml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/android.yml` בונה, בודק וחותם. כרגע הוא לא מפרסם לבד: כדי לשחרר מפעילים אותו ידנית על `master` עם הסימון `release`, והוא מפרסם Release בשם `android-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה. דחיפה בלי מספר גרסה חדש רק נבנית ונבדקת.
+
+**שם החבילה** הוא `dev.mordechai.kolmus`, כמו כתובת האתר. עד גרסה 1.7 הוא היה `il.kolmus`, ולכן 1.8 מותקנת לידה ולא מעליה. במק ובלינוקס המזהה נשאר `il.kolmus`. אחרי הפרסום בחנויות אסור לשנות אותו.
 
 החתימה דורשת שני secrets בריפו: `KEYSTORE_B64` (קובץ המפתח ב-base64) ו-`KEYSTORE_PASSWORD`. בלעדיהם הגרסה נבנית ונבדקת, אבל לא משתחררת, והריצה מסומנת ככישלון.
 

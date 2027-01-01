@@ -12,14 +12,14 @@
 
 - יש קישור ל"מדיניות הפרטיות" במסך הראשי. Google דורשת אותו גם בתוך האפליקציה.
 - מסך ההסכמה מופיע באנגלית בטלפון שמוגדר באנגלית, כי הבודק של Google כנראה לא קורא עברית.
-- מספר הגרסה (`versionCode`) הוא 13 (גרסה 1.7) לפחות. ב-1.6 הודעות הבועה לא נראות בהתקנה חדשה מאנדרואיד 13, ובגרסאות שלפניה אין הורדת שפות מהחנות.
+- מספר הגרסה (`versionCode`) הוא 14 (גרסה 1.8) לפחות. עד 1.7 שם החבילה היה `il.kolmus`, ואחרי ההעלאה הראשונה אי אפשר לשנות אותו.
 - הקובץ [docs/privacy.md](../../docs/privacy.md) נמצא ב-`master` ומזכיר את Google Play.
 
 ### פעם אחת
 
 1. **חשבון:** ב-[Play Console](https://play.google.com/console) משלימים את האימותים שבדף הבית, כולל אימות טלפון דרך אפליקציית Play Console. השם החוקי, המדינה והמייל יופיעו בחנות לכולם. אם לא הצהרת עדיין על Trader status, זה חובה עד 1 בפברואר 2027. אפליקציה חינמית בלי פרסומות ובלי מטרה עסקית היא בדרך כלל non-trader, אבל ההחלטה שלך.
-2. **אפליקציה חדשה:** לוחצים Create app. ממלאים שם מ[הטקסטים](#דף-החנות), חבילה `il.kolmus`, שפה Hebrew, סוג App, ומחיר Free.
-3. **בעלות על השם:** החבילה `il.kolmus` כבר מותקנת בטלפונים, ולכן Google תבקש הוכחה. בוחרים Add key, ואז את המפתח שמתחיל ב-`F8:BC:C0:1C`. היא נותנת קטע טקסט, שמכניסים ל-APK וחותמים במפתח הרגיל, [בפקודות שכאן](#הוכחת-בעלות). ה-APK הזה משמש רק להוכחה. אם המפתח לא ברשימה, מגישים בקשה עם ההסבר [שכאן](#בקשה-לשם-החבילה).
+2. **אפליקציה חדשה:** לוחצים Create app. ממלאים שם מ[הטקסטים](#דף-החנות), חבילה `dev.mordechai.kolmus`, שפה Hebrew, סוג App, ומחיר Free.
+3. **רישום השם, עדיף לפני ש-1.8 יוצאת ב-GitHub:** לשם ש-Google עוד לא ראתה בטלפונים מספיק להוסיף את האישור הציבורי של המפתח, [שמוציאים כך](#האישור-הציבורי-של-המפתח), בלי להעלות APK. אם השם כבר הותקן בטלפונים ו-Google מבקשת הוכחה, בוחרים את המפתח שמתחיל ב-`F8:BC:C0:1C`. היא נותנת קטע טקסט, שמכניסים ל-APK וחותמים במפתח הרגיל, [בפקודות שכאן](#הוכחת-בעלות). ה-APK הזה משמש רק להוכחה. אם המפתח לא ברשימה, מגישים בקשה עם ההסבר [שכאן](#בקשה-לשם-החבילה).
 4. **מפתח החתימה, לפני שמישהו מתקין:** נכנסים אל Play app signing, בוחרים Change key, ומעלים עותק של המפתח הקיים לפי ההוראות שם. לפני כן בודקים אותו בפקודה [שכאן](#בדיקת-המפתח). בלי השלב הזה Google תיצור מפתח אחר, וגרסת החנות לא תותקן מעל זו שמ-GitHub. אחרי בדיקה פתוחה או פרסום אי אפשר להחליף.
 5. **קובץ:** בסוף הריצה של [android](https://github.com/motcke/kolmus/actions/workflows/android.yml) מורידים מ-Artifacts את `Kolmus for Google Play`, ומוציאים מה-zip את `Kolmus-google-play.aab`. הקובץ גדול, וגם ההעלאה שלו ל-Console לוקחת זמן.
 6. **בדיקה פנימית:** ב-Internal testing מעלים את הקובץ, מוסיפים רק את עצמך ומתקינים מהקישור. כאן גם בודקים לראשונה [הורדה של שפה](#בדיקה-של-הורדת-שפה), כי היא עובדת רק בהתקנה מהחנות. אם ה-Console מבקש כבר כאן את סרטון הנגישות, משתמשים במקום זה ב-[Internal app sharing](https://support.google.com/googleplay/android-developer/answer/9844679). שם החתימה אחרת, ולכן מסירים קודם את הגרסה הקיימת.
@@ -291,9 +291,24 @@ A working microphone and an arm64 phone with Android 11 or later are needed. Onc
 5. סוגרים את האפליקציה באמצע הורדה ופותחים: היא ממשיכה לבד.
 6. מסירים את הצרפתית ואת הגרמנית, ובודקים בהגדרות הטלפון שהמקום התפנה.
 
+### האישור הציבורי של המפתח
+
+הקובץ `kolmus.pem` אינו סודי. הפקודה השנייה מראה את טביעת האצבע שלו, אם ה-Console מבקש אותה במקום קובץ:
+
+```bash
+keytool -exportcert -rfc -keystore kolmus-release.p12 -alias "$(keytool -list -keystore kolmus-release.p12 | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p')" -file kolmus.pem
+keytool -printcert -file kolmus.pem | grep SHA256
+```
+
+היא צריכה להיות:
+
+```text
+F8:BC:C0:1C:67:83:18:34:97:CC:DD:10:00:60:3E:4C:56:75:17:5A:B1:C4:CD:31:30:6B:FC:BB:6A:79:59:5A
+```
+
 ### הוכחת בעלות
 
-באובונטו או ב-WSL, עם `apksigner` ו-`zipalign`. שמים בתיקייה אחת את `Kolmus.apk` מ-GitHub ואת קובץ המפתח, ומחליפים את שתי המילים `SNIPPET` ו-`PASSWORD`. מעלים את `proof.apk`:
+רק אם Google מבקשת. באובונטו או ב-WSL, עם `apksigner` ו-`zipalign`. שמים בתיקייה אחת את `Kolmus.apk` מ-GitHub ואת קובץ המפתח, ומחליפים את שתי המילים `SNIPPET` ו-`PASSWORD`. מעלים את `proof.apk`:
 
 ```bash
 mkdir -p assets
@@ -311,7 +326,7 @@ apksigner verify --min-sdk-version 30 --print-certs proof.apk
 רק אם המפתח לא הופיע ברשימה:
 
 ```text
-I am the developer of Kolmus (il.kolmus), an open source app. I have published it on GitHub, signed with this key: https://github.com/motcke/kolmus/releases. I want to publish the same app on Google Play under the same package name and with the same key, so that people who already have it get updates.
+I am the developer of Kolmus (dev.mordechai.kolmus), an open source app. I have published it on GitHub, signed with this key: https://github.com/motcke/kolmus/releases. I want to publish the same app on Google Play under the same package name and with the same key, so that people who already have it get updates.
 ```
 
 ### בדיקת המפתח

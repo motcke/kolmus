@@ -1,6 +1,6 @@
 //! Brings the file of a language (pack.rs), only when the user asked for it, and the part of the settings where one asks.
 //! What came is kept when the connection breaks, and the next try goes on from there. Nothing is used before its SHA-256
-//! was checked. The same rules as android/src/il/kolmus/Download.java.
+//! was checked. The same rules as android/src/dev/mordechai/kolmus/Download.java.
 
 use crate::lang::{self, MOST};
 use crate::pack::{self, Pack};

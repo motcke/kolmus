@@ -1,5 +1,5 @@
 //! What happens to the words between the engine and the text field. The rules of polish and context are the same as in
-//! android/src/il/kolmus/Text.java; plan is only here, because here the text goes into the field while it still changes.
+//! android/src/dev/mordechai/kolmus/Text.java; plan is only here, because here the text goes into the field while it still changes.
 
 use crate::lang;
 use regex::{Regex, escape};

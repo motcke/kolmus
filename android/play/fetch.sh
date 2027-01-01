@@ -20,7 +20,7 @@ SUMS=$PWD/../.github/languages.sha256; cd build/play/languages
 [ -z "${LANGUAGES:-}" ] || cp -n "$LANGUAGES"/*.tzf.gz .
 sha256sum -c --quiet "$SUMS" > /dev/null 2>&1 || {
   # our copy, the same that the other versions download (Pack.FROM)
-  COMMIT=$(sed -n 's/.*COMMIT = "\([0-9a-f]*\)".*/\1/p' ../../../src/il/kolmus/Pack.java)
+  COMMIT=$(sed -n 's/.*COMMIT = "\([0-9a-f]*\)".*/\1/p' ../../../src/dev/mordechai/kolmus/Pack.java)
   cut -c67- "$SUMS" | xargs -P 4 -I{} curl -sSfL --retry 3 -o {} "https://github.com/motcke/kolmus/releases/download/languages-${COMMIT:0:7}/{}"
   sha256sum -c --quiet "$SUMS"
 }

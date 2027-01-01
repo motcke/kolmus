@@ -1,6 +1,6 @@
 //! The languages, and what a choice of them means for the engine. A choice is a list of codes in the user's order,
 //! "he,en": one language, or several together, which are then told apart sentence by sentence.
-//! ALL is what the app comes with; the languages of pack.rs are downloaded. The same rules as android/src/il/kolmus/Lang.java.
+//! ALL is what the app comes with; the languages of pack.rs are downloaded. The same rules as android/src/dev/mordechai/kolmus/Lang.java.
 
 use crate::{pack, ui::t};
 

@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import com.google.android.gms.tasks.*; import com.google.android.play.core.assetpacks.*; import com.google.android.play.core.assetpacks.model.*;
 import java.io.*; import java.lang.reflect.*; import java.nio.file.*; import java.util.*; import java.util.zip.GZIPOutputStream;
 /** A language from Google Play: what the app does with each answer of the store. */

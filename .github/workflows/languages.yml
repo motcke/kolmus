@@ -1,4 +1,4 @@
-# Run by hand: copies the language files that the apps download (android/src/il/kolmus/Pack.java, core/src/pack.rs) from the engine's
+# Run by hand: copies the language files that the apps download (android/src/dev/mordechai/kolmus/Pack.java, core/src/pack.rs) from the engine's
 # repository into a release of this one, so that the apps do not depend on one place. It is not a version of the app, and
 # never the "latest" release, which the download buttons rely on. To do again when the engine moves to another commit.
 name: languages

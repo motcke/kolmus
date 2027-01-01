@@ -1,0 +1,1 @@
+- Kolmus is now a separate app for Android, under a new internal name. If you have version 1.7 or older, remove it: two bubbles would appear, and its dictionary and settings do not move by themselves.

@@ -1,0 +1,40 @@
+Categories:
+  - Keyboard & IME
+  - Speech Recognizer
+License: Apache-2.0
+SourceCode: https://github.com/motcke/kolmus
+IssueTracker: https://github.com/motcke/kolmus/issues
+Changelog: https://github.com/motcke/kolmus/releases
+
+AutoName: קולמוס
+
+RepoType: git
+Repo: https://github.com/motcke/kolmus.git
+Binaries: https://github.com/motcke/kolmus/releases/download/android-v%v/Kolmus-fdroid.apk
+
+Builds:
+  - versionName: '1.8'
+    versionCode: 14
+    commit: android-v1.8
+    subdir: android
+    sudo:
+      - apt-get update
+      - apt-get install -y --no-install-recommends aapt android-framework-res cargo
+        clang lld rust-src rustc zip zipalign
+    output: build/Kolmus-unsigned.apk
+    prebuild:
+      - sdkmanager 'build-tools;30.0.3' 'platforms;android-23'
+      - ../engine.sh
+      - cargo generate-lockfile --manifest-path ../engine/Cargo.toml
+    scanignore:
+      - engine/models
+    scandelete:
+      - engine/web
+    build: FDROID=1 ./build.sh
+
+AllowedAPKSigningKeys: f8bcc01c6783183497ccdd1000603e4c5675175ab1c4cd31306bfcbb6a79595a
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^android-v[0-9.]+$
+CurrentVersion: '1.8'
+CurrentVersionCode: 14

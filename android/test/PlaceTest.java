@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 /** Where a dragged row goes. */
 public class PlaceTest {
     static int bad = 0;

@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import java.lang.reflect.Field; import java.nio.file.*; import java.util.*; import java.util.regex.*;
 /** The app's texts without a phone: from the files of one language, "" for English or "-iw", "-ru"... English where that has none, as in Android. */
 public class Texts implements Guide.Words {

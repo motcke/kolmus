@@ -1,6 +1,6 @@
 //! One dictation: audio in, text out. When the choice of languages needs detection, each sentence starts in the language
 //! of the one before it, and once it is clear that another is spoken, the sentence is heard again in that one.
-//! The same rules as android/src/il/kolmus/Speech.java.
+//! The same rules as android/src/dev/mordechai/kolmus/Speech.java.
 
 use crate::ui::fill;
 use crate::{lang, pack, text};

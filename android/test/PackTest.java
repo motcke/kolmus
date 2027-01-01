@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import com.sun.net.httpserver.*; import java.io.*; import java.net.*; import java.nio.file.*; import java.security.MessageDigest; import java.util.*; import java.util.zip.GZIPOutputStream;
 /** Downloading a language, from a server on this computer that does what servers and networks do. */
 public class PackTest {

@@ -1,4 +1,4 @@
-"""Draws the pictures of the setup guide (src/il/kolmus/Guide.java) into ../res, for every language that is there. They show
+"""Draws the pictures of the setup guide (src/dev/mordechai/kolmus/Guide.java) into ../res, for every language that is there. They show
 what Android shows, drawn plainly so that they fit any phone, with the words of strings.xml: those of pic_ and ui_. A
 language without pictures gets the English ones. Needs: pip install playwright pillow, and npm install @fontsource/heebo
 @fontsource/roboto @fontsource/noto-sans-arabic. Usage: python3 pictures.py <the folder node_modules/@fontsource> [ru ...]"""

@@ -8,7 +8,7 @@
 extern size_t strlen(const char *s);
 extern void *malloc(size_t n);
 extern void free(void *p);
-#define F(ret, name) JNIEXPORT ret JNICALL Java_il_kolmus_Native_##name
+#define F(ret, name) JNIEXPORT ret JNICALL Java_dev_mordechai_kolmus_Native_##name
 #define MAX 1600
 
 static void fail(JNIEnv *env, const char *why) {

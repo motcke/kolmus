@@ -75,7 +75,7 @@ if [ -n "${PLAY:-}" ]; then
   play/fetch.sh; rm -rf build/play/{packs,base}; mkdir -p build/play/base
   # the two that are inside the other versions (Pack.BASE)
   cp "$TINYASR/models/he.tzf.gz" build/play/base/; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/play/base/en.tzf.gz
-  for f in build/play/base/*; do grep -q "$(sha256sum "$f" | cut -c-64)" src/il/kolmus/Pack.java || { echo "Pack.BASE is not of $f"; exit 1; }; done
+  for f in build/play/base/*; do grep -q "$(sha256sum "$f" | cut -c-64)" src/dev/mordechai/kolmus/Pack.java || { echo "Pack.BASE is not of $f"; exit 1; }; done
   for d in base languages; do python3 play/packs.py build/play/$d build/play/packs $FRAMEWORK; done
   rm -f build/Kolmus.aab; java -jar "$BUNDLETOOL" build-bundle --modules="build/play.zip,$(echo build/play/packs/*.zip | tr ' ' ,)" --output=build/Kolmus.aab
   KEYPASS="$KEYPASS" jarsigner -keystore "$KEYSTORE" -storepass:env KEYPASS build/Kolmus.aab "$(keytool -list -keystore "$KEYSTORE" -storepass:env KEYPASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"

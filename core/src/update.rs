@@ -1,6 +1,6 @@
 //! Whether there is a newer version. It uses the internet only for those who said yes: one request a day to
 //! GitHub, that says nothing about the user or the computer. (The only other use is in download.rs.)
-//! The same rules as android/src/il/kolmus/Update.java.
+//! The same rules as android/src/dev/mordechai/kolmus/Update.java.
 
 use crate::prefs::Prefs;
 use regex::Regex;

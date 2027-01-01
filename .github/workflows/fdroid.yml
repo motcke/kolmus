@@ -74,7 +74,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYPASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          # AllowedAPKSigningKeys in android/fdroid/il.kolmus.yml
+          # AllowedAPKSigningKeys in android/fdroid/dev.mordechai.kolmus.yml
           CERT: f8bcc01c6783183497ccdd1000603e4c5675175ab1c4cd31306bfcbb6a79595a
         run: |
           # apksigner of Ubuntu 24.04: from version 35 F-Droid cannot compare the file, and with a v1 signature neither

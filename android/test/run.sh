@@ -7,20 +7,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."; TINYASR=${TINYASR:-$PWD/../engine}; H=build/host; mkdir -p $H/classes $H/gen
 JSON=$(dpkg -L libandroid-json-java | grep jar$ | head -1)
 # the numbers of the texts, which aapt gives in the real build
-(echo 'package il.kolmus; public final class R { public static final class string {'; grep -ohP '<string name="\K\w+' res/values/*.xml | awk '{ print "public static final int " $0 " = " NR ";" }'; echo '} }') > $H/gen/R.java
-javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') $H/gen/R.java src/il/kolmus/{Native,Text,Lang,Speech,Engine,Update,Guide,Pack,Download,Place,Mic}.java src-web/il/kolmus/Inside.java test/*.java
-java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" il.kolmus.TextTest
-java -Dstdout.encoding=UTF-8 -cp $H/classes il.kolmus.TranslationsTest
-java -Dstdout.encoding=UTF-8 -cp $H/classes il.kolmus.GuideTest
-java -Dstdout.encoding=UTF-8 -cp $H/classes il.kolmus.PlaceTest
-for sdk in 30 35; do java -Dsdk=$sdk -Dstdout.encoding=UTF-8 -cp $H/classes il.kolmus.MicTest; done
-java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" il.kolmus.PackTest
+(echo 'package dev.mordechai.kolmus; public final class R { public static final class string {'; grep -ohP '<string name="\K\w+' res/values/*.xml | awk '{ print "public static final int " $0 " = " NR ";" }'; echo '} }') > $H/gen/R.java
+javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') $H/gen/R.java src/dev/mordechai/kolmus/{Native,Text,Lang,Speech,Engine,Update,Guide,Pack,Download,Place,Mic}.java src-web/dev/mordechai/kolmus/Inside.java test/*.java
+java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" dev.mordechai.kolmus.TextTest
+java -Dstdout.encoding=UTF-8 -cp $H/classes dev.mordechai.kolmus.TranslationsTest
+java -Dstdout.encoding=UTF-8 -cp $H/classes dev.mordechai.kolmus.GuideTest
+java -Dstdout.encoding=UTF-8 -cp $H/classes dev.mordechai.kolmus.PlaceTest
+for sdk in 30 35; do java -Dsdk=$sdk -Dstdout.encoding=UTF-8 -cp $H/classes dev.mordechai.kolmus.MicTest; done
+java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" dev.mordechai.kolmus.PackTest
 # the same download, from Google Play: its library is the real one, and the store behind it is not
 play/fetch.sh lib; mkdir -p $H/play; for l in build/play/lib/*.aar; do unzip -q -o "$l" classes.jar -d "$H/play/$(basename "$l" .aar)"; done
 PLAY=$(echo $H/play/*/classes.jar | tr ' ' :):$(ls /usr/lib/android-sdk/platforms/android-23/android.jar)
 mkdir -p $H/stubs $H/play/classes; javac -nowarn -d $H/stubs $(find stubs/androidx -name '*.java')
-javac -encoding UTF-8 -cp $H/classes:$H/stubs:"$PLAY" -d $H/play/classes src-play/il/kolmus/{PlayDownload,Inside}.java src/il/kolmus/{Pack,Lang}.java test/play/*.java
-java -Dstdout.encoding=UTF-8 -cp $H/play/classes:$H/classes:$H/stubs:"$PLAY" il.kolmus.PlayTest
+javac -encoding UTF-8 -cp $H/classes:$H/stubs:"$PLAY" -d $H/play/classes src-play/dev/mordechai/kolmus/{PlayDownload,Inside}.java src/dev/mordechai/kolmus/{Pack,Lang}.java test/play/*.java
+java -Dstdout.encoding=UTF-8 -cp $H/play/classes:$H/classes:$H/stubs:"$PLAY" dev.mordechai.kolmus.PlayTest
 [ -n "${CLIPS:-}" ] || exit 0
 (cd "$TINYASR" && cargo build -q --release --features c-api --target-dir "$OLDPWD/$H/cargo")
 JNI=$(dirname "$(find -L /usr/lib/jvm -name jni.h | head -1)")
@@ -28,5 +28,5 @@ clang -O2 -fPIC -shared -Ijni/shim -I"$JNI" -I"$JNI/linux" -I"$TINYASR/include" 
   -Wl,--whole-archive $H/cargo/release/libtinyasr.a -Wl,--no-whole-archive -lm -ldl -lpthread
 mkdir -p build/apk/assets; cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin; cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin
 [ "$CLIPS" -ef $H ] || cp "$CLIPS"/*.pcm $H/
-java -Dstdout.encoding=UTF-8 -Djava.library.path=$H -cp $H/classes:"$JSON" il.kolmus.EngineTest
-mkdir -p $H/packs; java -Dstdout.encoding=UTF-8 -Djava.library.path=$H -cp $H/classes:"$JSON" il.kolmus.LanguagesTest ${PACKS:-}
+java -Dstdout.encoding=UTF-8 -Djava.library.path=$H -cp $H/classes:"$JSON" dev.mordechai.kolmus.EngineTest
+mkdir -p $H/packs; java -Dstdout.encoding=UTF-8 -Djava.library.path=$H -cp $H/classes:"$JSON" dev.mordechai.kolmus.LanguagesTest ${PACKS:-}

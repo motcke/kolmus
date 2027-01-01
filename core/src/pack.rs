@@ -1,5 +1,5 @@
 //! The language files that are not in the app, and are fetched when the user asks for one (download.rs). Each holds one
-//! language or a few. The same list as in android/src/il/kolmus/Pack.java.
+//! language or a few. The same list as in android/src/dev/mordechai/kolmus/Pack.java.
 
 use crate::prefs;
 use std::path::PathBuf;

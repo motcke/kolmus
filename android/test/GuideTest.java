@@ -1,4 +1,4 @@
-package il.kolmus;
+package dev.mordechai.kolmus;
 import java.util.*;
 /** The way through the setup guide. With an argument, "en" or "iw" or "ru"...: prints its pages in that language, to look at them without a phone. */
 public class GuideTest {
