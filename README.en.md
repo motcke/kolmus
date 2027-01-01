@@ -62,8 +62,8 @@ Every new version needs this again, and in Accessibility Kolmus has to be remove
 | [Mac](mac/README.md) with macOS 12 or later | Hold Control+Command and talk. The text is typed where the cursor is, and corrects itself as you go |
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="The strip at the bottom of the screen while dictating on Windows"></p>
-<p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
-<p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>
+<p align="center"><img src="docs/windows-settings-en.png" width="620" alt="The settings window on Windows"></p>
+<p align="center"><img src="docs/mac-settings-en.png" width="620" alt="The settings window on a Mac"></p>
 
 On Windows and Mac: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
 
