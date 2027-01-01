@@ -20,7 +20,7 @@ pub fn newer(a: &str, than: &str) -> bool {
     numbers(a) > numbers(than)
 }
 
-/// The newest version in GitHub's list, of the app with this name there: "windows" or "mac".
+/// The newest version in GitHub's list, of the app with this name there: "windows", "mac" or "linux".
 pub fn newest(releases: &str, app: &str) -> Option<String> {
     let tag = Regex::new(&format!(r#""tag_name"\s*:\s*"{app}-v([0-9]+(?:\.[0-9]+)*)""#)).unwrap();
     tag.captures_iter(releases).map(|c| c[1].to_string()).max_by_key(|v| numbers(v))

@@ -106,8 +106,8 @@ mod tests {
     #[test]
     fn keys_of_the_code() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let sources = ["core/src", "windows/src", "mac/src"].iter().flat_map(|d| std::fs::read_dir(root.join(d)).unwrap()).map(|f| f.unwrap().path());
-        let code: String = sources.chain([root.join("mac/build.sh")]).map(|f| std::fs::read_to_string(f).unwrap()).collect();
+        let sources = ["core/src", "windows/src", "mac/src", "linux/src"].iter().flat_map(|d| std::fs::read_dir(root.join(d)).unwrap()).map(|f| f.unwrap().path()).filter(|f| f.is_file());
+        let code: String = sources.chain([root.join("mac/build.sh"), root.join("linux/build.sh")]).map(|f| std::fs::read_to_string(f).unwrap()).collect();
         let used = all(r#"\b(?:t|fill|with_text)\(\s*"([\w.]+)""#, &code);
         assert_eq!(used.iter().filter(|k| !TEXTS[HEBREW].contains_key(&***k)).collect::<Vec<_>>(), [""; 0], "no such text");
         assert_eq!(TEXTS[HEBREW].keys().filter(|k| !code.contains(&format!("\"{k}\""))).collect::<Vec<_>>(), [&""; 0], "never used");

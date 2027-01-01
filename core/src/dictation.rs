@@ -57,8 +57,14 @@ pub trait Desktop {
     fn front() -> Option<isize>;
     /// Asks what is around the cursor. The answer may take a while.
     fn look() -> Receiver<Field>;
+    /// Whether text can go in while the user talks. If not, it goes in at the end, and the strip shows it until then.
+    fn live() -> bool {
+        true
+    }
     /// Deletes so many characters before the cursor, and types.
     fn type_text(delete: usize, text: &str);
+    /// How many of the characters that were typed last may still change.
+    fn unsure(_: usize) {}
     /// Whether a mouse button is down, or went down since the last time this was asked.
     fn clicked() -> bool;
     /// Clicks are only listened to while they matter: from the first word until the cursor may have moved.
@@ -128,8 +134,8 @@ impl<D: Desktop> Dictations<D> {
             None => Show::Nothing,
             Some(d) if d.ending => Show::Busy,
             Some(d) => {
-                let hidden = d.place.as_ref().is_some_and(|p| !p.open);
-                Show::Listen { free: d.free, tell: prefs.tell_of_space(), text: if hidden { d.before.clone() } else { d.note.clone() } }
+                let hidden = !D::live() || d.place.as_ref().is_some_and(|p| !p.open);
+                Show::Listen { free: d.free, tell: prefs.tell_of_space(), text: if hidden && !d.before.is_empty() { d.before.clone() } else { d.note.clone() } }
             }
         }
     }
@@ -229,9 +235,14 @@ impl<D: Desktop> Dictations<D> {
                     return None;
                 }
                 let d = &mut self.list[i];
-                d.arrive::<D>(&now, self.last);
-                let plan = text::plan(&d.typed, &d.before, &now, sure.split(' ').filter(|w| !w.is_empty()).count());
-                d.write::<D>(&plan);
+                if D::live() {
+                    d.arrive::<D>(&now, self.last);
+                    let sure = sure.split(' ').filter(|w| !w.is_empty()).count();
+                    let plan = text::plan(&d.typed, &d.before, &now, sure);
+                    if d.write::<D>(&plan) {
+                        D::unsure(d.typed.split_inclusive(' ').skip(sure).map(|w| w.chars().count()).sum());
+                    }
+                }
                 d.before = now;
             }
             News::Done { all, mute, .. } => {
@@ -247,6 +258,9 @@ impl<D: Desktop> Dictations<D> {
                 } else {
                     d.arrive::<D>(&now, self.last);
                     let done = d.write::<D>(&now);
+                    if done {
+                        D::unsure(0);
+                    }
                     prefs.remember(&now, d.free);
                     if done {
                         self.last = d.place.as_ref().zip(now.chars().last()).map(|(p, c)| (p.window, c));

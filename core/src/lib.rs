@@ -1,4 +1,4 @@
-//! What the Windows and the Mac app share: from the sound to the text in the field. The rules of the languages, of the
+//! What the apps for computers, Windows, Mac and Linux, share: from the sound to the text in the field. The rules of the languages, of the
 //! text and of versions are also in the Android app, in Java.
 
 pub mod curl;

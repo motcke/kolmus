@@ -1,4 +1,4 @@
-//! Downloads through curl, which every Mac has. (Not on Windows: the app in its Store is not to start programs.)
+//! Downloads through curl, which every Mac has, and the packages for Linux ask for. (Not on Windows: the app in its Store is not to start programs.)
 
 use crate::download::Piece;
 use std::io::{BufRead, BufReader, Read};

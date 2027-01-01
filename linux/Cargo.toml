@@ -1,0 +1,37 @@
+[package]
+name = "kolmus"
+version = "1.0.0"
+edition = "2024"
+license = "Apache-2.0"
+default-run = "kolmus"
+
+[features]
+# tests on Linux: a recording in place of the microphone, and a file in place of the keyboard
+tape = ["kolmus-core/tape"]
+
+[dependencies]
+kolmus-core = { path = "../core" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk4 = { version = "0.11", features = ["v4_6"] }
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
+libc = "0.2"
+libpulse-binding = "2"
+libpulse-simple-binding = "2"
+pangocairo = "0.22"
+wayland-client = "0.31"
+wayland-protocols-misc = { version = "0.3", features = ["client"] }
+wayland-protocols-plasma = { version = "0.3", features = ["client"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+wl-clipboard-rs = "0.9"
+x11rb = { version = "0.14", features = ["randr", "resource_manager", "shape", "xinput", "xtest"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[[test]]
+name = "live"
+harness = false

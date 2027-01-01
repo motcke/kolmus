@@ -1,5 +1,5 @@
-//! Settings, the dictionary and the last dictations: three plain text files, in %APPDATA%\Kolmus on Windows and in
-//! ~/Library/Application Support/Kolmus on a Mac.
+//! Settings, the dictionary and the last dictations: three plain text files, in %APPDATA%\Kolmus on Windows, in
+//! ~/Library/Application Support/Kolmus on a Mac, and in ~/.local/share/kolmus on Linux.
 
 use crate::ui::{fill, t};
 use crate::{lang, pack};
@@ -46,7 +46,13 @@ pub struct Prefs {
 pub fn folder() -> PathBuf {
     let base = std::env::var_os("KOLMUS_HOME").or_else(|| {
         let home = |v, rest| std::env::var_os(v).map(|a| PathBuf::from(a).join(rest).into());
-        if cfg!(target_os = "macos") { home("HOME", "Library/Application Support/Kolmus") } else { home("APPDATA", "Kolmus") }
+        if cfg!(target_os = "macos") {
+            home("HOME", "Library/Application Support/Kolmus")
+        } else if cfg!(target_os = "linux") {
+            home("XDG_DATA_HOME", "kolmus").or_else(|| home("HOME", ".local/share/kolmus"))
+        } else {
+            home("APPDATA", "Kolmus")
+        }
     });
     PathBuf::from(base.unwrap_or_else(|| "Kolmus".into()))
 }

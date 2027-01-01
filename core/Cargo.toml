@@ -3,7 +3,7 @@ name = "kolmus-core"
 version = "0.0.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "What the Windows and the Mac app of Kolmus share: from the sound to the text in the field"
+description = "What the apps of Kolmus for Windows, Mac and Linux share: from the sound to the text in the field"
 
 [features]
 # tests: a recording in place of the microphone
