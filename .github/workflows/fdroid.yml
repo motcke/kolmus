@@ -1,0 +1,88 @@
+# Builds the version for F-Droid the way their server does, in their own image, twice in two folders, and checks that both
+# give the same bytes: otherwise F-Droid would refuse the signed file. Runs on every change to the Android app.
+#
+# Run by hand from master with "tag" (android-v1.5) it also signs that version and adds Kolmus-fdroid.apk to its release,
+# which the recipe in android/fdroid points to (Binaries). It never replaces a file that is already there.
+#
+# Needs the two secrets of android.yml, only for signing.
+name: fdroid
+on:
+  push:
+    branches: [master, fdroid]
+    paths: [android/**, '!android/play/**', '!android/src-play/**', patches/**, engine.sh, .github/workflows/fdroid.yml]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A released version to sign and add to its release, such as android-v1.5. Empty - only build and check
+        default: ''
+concurrency: fdroid-${{ github.ref }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Build twice
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          cat > "$RUNNER_TEMP/build.sh" <<'B'
+          set -euo pipefail
+          . /etc/profile; export ANDROID_HOME=/opt/android-sdk
+          apt-get update -q
+          apt-get install -yq --no-install-recommends aapt android-framework-res cargo clang lld rust-src rustc zip zipalign
+          sdkmanager 'build-tools;30.0.3' 'platforms;android-23' > /dev/null
+          for d in /tmp/one /srv/another; do
+            mkdir "$d"; cp -r /src/. "$d"; FDROID=1 "$d/android/build.sh"
+            cp "$d/android/build/Kolmus-unsigned.apk" "/out/$(basename "$d").apk"
+          done
+          B
+          docker run --rm -u root -v "$PWD:/src:ro" -v "$RUNNER_TEMP/out:/out" -v "$RUNNER_TEMP/build.sh:/build.sh:ro" \
+            --entrypoint /bin/bash registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie /build.sh
+          cd "$RUNNER_TEMP/out"; sha256sum ./*.apk
+          cmp one.apk another.apk || { echo "::error::The same source gave two different files, so F-Droid would refuse it."; exit 1; }
+          sudo mv one.apk Kolmus-unsigned.apk
+      - name: Permissions
+        run: |
+          sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends aapt
+          P=$(aapt dump permissions "$RUNNER_TEMP/out/Kolmus-unsigned.apk" | grep -oP "uses-permission: name='\K[^']+" | sort | tr '\n' ' ')
+          [ "$P" = "android.permission.RECORD_AUDIO " ] || { echo "::error::The version for F-Droid asks for: $P"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kolmus for F-Droid, unsigned
+          path: ${{ runner.temp }}/out/Kolmus-unsigned.apk
+          compression-level: 0
+          retention-days: 30
+  sign:
+    needs: build
+    if: inputs.tag != '' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Kolmus for F-Droid, unsigned
+      - name: Sign, and add to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYPASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          # AllowedAPKSigningKeys in android/fdroid/il.kolmus.yml
+          CERT: f8bcc01c6783183497ccdd1000603e4c5675175ab1c4cd31306bfcbb6a79595a
+        run: |
+          # apksigner of Ubuntu 24.04: from version 35 F-Droid cannot compare the file, and with a v1 signature neither
+          sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends aapt apksigner
+          V=$(aapt dump badging Kolmus-unsigned.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          [ "$TAG" = "android-v$V" ] || { echo "::error::$TAG holds version $V."; exit 1; }
+          trap 'rm -f "$RUNNER_TEMP/key.p12"' EXIT
+          printf %s "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.p12"
+          apksigner sign --ks "$RUNNER_TEMP/key.p12" --ks-pass env:KEYPASS --v1-signing-enabled false --out Kolmus-fdroid.apk Kolmus-unsigned.apk
+          apksigner verify --min-sdk-version 30 --print-certs Kolmus-fdroid.apk | grep -q "$CERT" || { echo "::error::Signed with the wrong key."; exit 1; }
+          gh release upload "$TAG" Kolmus-fdroid.apk

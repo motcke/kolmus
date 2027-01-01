@@ -8,8 +8,8 @@
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android.png" width="560" alt="להורדה לאנדרואיד"></a></p>
 <p align="center">
-<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.0/Kolmus.exe"><img src="docs/download-windows.png" width="276" alt="להורדה ל-Windows"></a>
-<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.0/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.1/Kolmus.exe"><img src="docs/download-windows.png" width="276" alt="להורדה ל-Windows"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.1/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
 </p>
 
 <p align="center">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">להורדה ל-Ubuntu, Debian ו-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">להורדה ל-Fedora</a></p>
