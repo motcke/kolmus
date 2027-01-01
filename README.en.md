@@ -74,6 +74,8 @@ The packages for ARM computers are in [Releases](https://github.com/motcke/kolmu
 | [Mac](mac/README.md) with macOS 12 or later | Hold Control+Command and talk. The text is typed where the cursor is, and corrects itself as you go |
 | [Linux](linux/README.md), X11 or Wayland | Hold Ctrl+Super and talk, in the same way. On KDE with Wayland the text goes in at the end |
 
+On a computer, Kolmus starts by itself at every login and runs in the background, without opening a window. You can turn that off in the settings.
+
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="The strip at the bottom of the screen while dictating on Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>

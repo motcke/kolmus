@@ -498,6 +498,10 @@ mod live {
         // the first time: the settings, and a question about the internet
         let mut k = Kolmus::with(None, &[]);
         wait(4000);
+        let login = k.home.join("autostart/il.kolmus.desktop");
+        let line = || std::fs::read_to_string(&login).unwrap_or_default().lines().find_map(|l| l.strip_prefix("Exec=").map(String::from));
+        println!("    at login: {:?}", line());
+        check("it opens at login, by itself", line().is_some_and(|l| l.ends_with("--quiet")));
         shot(kind, "first");
         check("no settings are decided before the answer", !k.saved().contains("updates="));
         if !matches!(h.way, Way::None) {
@@ -507,6 +511,19 @@ mod live {
             check("asks once about new versions, and No is kept", k.saved().contains("updates=no"));
         }
         check("still running", matches!(k.program.try_wait(), Ok(None)));
+        // the next login, as the desktop does it
+        let again = |k: &mut Kolmus, line: &str| {
+            let _ = (k.program.kill(), k.program.wait());
+            k.program = Command::new("sh").args(["-c", &format!("exec {line}")]).env("KOLMUS_HOME", &k.home).spawn().unwrap();
+            wait(3000);
+            matches!(k.program.try_wait(), Ok(None))
+        };
+        let l = line().unwrap_or_default();
+        check("and the line for it works", again(&mut k, &l));
+        let _ = std::fs::write(&login, std::fs::read_to_string(&login).unwrap_or_default() + "Hidden=true\n");
+        check("turned off by the desktop, it stays off", again(&mut k, &l) && std::fs::read_to_string(&login).is_ok_and(|s| s.contains("Hidden=true")));
+        let _ = std::fs::remove_file(&login);
+        check("and in the settings too", again(&mut k, &l) && !login.exists());
         drop(k);
         let mut k = Kolmus::with(Some("interface=he\nlanguages=he,en\nupdates=no\n"), &[]);
         wait(2500);

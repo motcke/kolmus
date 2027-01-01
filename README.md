@@ -74,6 +74,8 @@
 | [מק](mac/README.md) עם macOS 12 ומעלה | מחזיקים Control+Command ומדברים, והטקסט נכתב במקום שהסמן נמצא |
 | [לינוקס](linux/README.md) | מחזיקים Ctrl+Super ומדברים, והטקסט נכתב במקום שהסמן נמצא. ב-KDE הוא נכנס בסוף |
 
+במחשב, קולמוס מופעל לבד בכל כניסה ופועל ברקע, בלי לפתוח חלון. אפשר לכבות את זה בהגדרות.
+
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="הפס שמופיע בתחתית המסך בזמן הכתבה ב-Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="חלון ההגדרות ב-Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="חלון ההגדרות במק"></p>

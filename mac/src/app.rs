@@ -336,7 +336,7 @@ pub fn run() {
     APP.set(Some(state));
     with(|a| a.settings_changed());
     keys::listen();
-    if startup::is_on() {
+    if startup::is_on() || startup::settled() && with(|a| a.prefs.first_login()) {
         startup::set(true); // the app may have moved
     }
     with(App::look_for_updates);

@@ -119,11 +119,11 @@ fn call(c: &DBusConnection, path: &str, interface: &str, method: &str, with: &Va
 
 pub fn hands() -> Option<Box<dyn Hands>> {
     let shared = Shared::default();
-    // GNOME starts it with itself, and Kolmus may be there a moment before it
+    // GNOME starts it with itself. At login Kolmus may be there before it, and then connects at the first dictation
     let quiet = std::env::args().any(|a| a == crate::startup::QUIET);
     let gnome = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("GNOME"));
-    let mut tries = if gnome { if quiet { 40 } else { 8 } } else { 1 };
-    while !shared.connect() {
+    let mut tries = if gnome { 8 } else { 1 };
+    while !shared.connect() && !(gnome && quiet) {
         tries -= 1;
         if tries == 0 {
             return None;

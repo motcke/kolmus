@@ -36,6 +36,10 @@ pub fn settle() {
         for f in ["dictionary.txt", "recent.txt", "settings.txt"] {
             let _ = std::fs::copy(old.join(f), new.join(f));
         }
+        // that Kolmus.exe starts with Windows says nothing of this one
+        if let Ok(s) = std::fs::read_to_string(new.join("settings.txt")) {
+            let _ = std::fs::write(new.join("settings.txt"), s.replace("at_login=set\n", ""));
+        }
     }
     // SAFETY: nothing else runs yet
     unsafe { std::env::set_var("KOLMUS_HOME", new) };

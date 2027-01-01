@@ -281,8 +281,8 @@ fn start(app: &gtk4::Application, quiet: bool) {
     field::listen();
     keys::listen();
     ICON.set(menu::show());
-    if startup::is_on() {
-        startup::set(true); // the program may have moved
+    if with(|a| a.prefs.first_login()) || startup::is_on() {
+        startup::set(true); // the first time, and when the program may have moved
     }
     with(App::look_for_updates);
     glib::timeout_add_seconds_local(3600, || {

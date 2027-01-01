@@ -355,7 +355,9 @@ pub fn run() {
         keys::listen();
         icon(NIM_ADD, with(|a| a.keys_name()));
         with(|a| a.settings_changed());
-        if !package::inside() && startup::is_on() {
+        if with(|a| a.prefs.first_login()) {
+            startup::begin();
+        } else if !package::inside() && startup::is_on() {
             startup::set(true); // the program may have moved
         }
         SetTimer(Some(window), UPDATES, 60 * 60 * 1000, None);

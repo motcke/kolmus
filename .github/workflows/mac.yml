@@ -56,6 +56,13 @@ jobs:
           M=$(ps -o rss= -p $P); kill $P
           cat ~/Library/Application\ Support/Kolmus/error.txt 2> /dev/null && exit 1
           [ $M -gt 100000 ]   # the models are loaded
+          # it opens at login from now on. What the Mac does at login, now
+          L=~/Library/LaunchAgents/il.kolmus.plist; plutil -lint $L; sleep 2
+          launchctl bootstrap gui/$(id -u) $L; sleep 15
+          P=$(pgrep -f 'Kolmus.app/Contents/MacOS'); ps -o args= -p $P | tee /dev/stderr | grep -q -- --quiet
+          # and not once it was turned off
+          kill $P; sleep 2; launchctl bootout gui/$(id -u)/il.kolmus || true; rm $L
+          open mac/build/dmg/Kolmus.app; sleep 8; pgrep -f 'Kolmus.app/Contents/MacOS'; [ ! -e $L ]; pkill -f 'Kolmus.app/Contents/MacOS'
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: screenshots, path: mac/shots, retention-days: 7, if-no-files-found: ignore}

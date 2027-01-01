@@ -24,7 +24,7 @@
       <uap:VisualElements DisplayName="@DisplayName@" Description="הכתבה בעברית ובאנגלית, במחשב עצמו"
         BackgroundColor="transparent" Square150x150Logo="logos\Square150x150Logo.png" Square44x44Logo="logos\Square44x44Logo.png"/>
       <Extensions>
-        <!-- off until the user turns it on in the settings. src/startup.rs knows it by its TaskId -->
+        <!-- turned on by Kolmus itself when it first runs, and off by the user. src/startup.rs knows it by its TaskId -->
         <desktop:Extension Category="windows.startupTask" Executable="Kolmus.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="Kolmus" Enabled="false" DisplayName="@DisplayName@"/>
         </desktop:Extension>

@@ -33,6 +33,15 @@ pub fn is_on() -> bool {
     unsafe { RegGetValueW(HKEY_CURRENT_USER, RUN, NAME, RRF_RT_REG_SZ, None, None, None) }.is_ok()
 }
 
+/// Turns it on by itself, the first time. If Windows refuses, so be it.
+pub fn begin() {
+    if package::inside() {
+        let _ = task(|t| t.RequestEnableAsync()?.join());
+    } else {
+        set(true);
+    }
+}
+
 pub fn set(on: bool) {
     if package::inside() {
         let asked = task(move |t| {

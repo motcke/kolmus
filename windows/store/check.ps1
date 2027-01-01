@@ -50,7 +50,7 @@ if ($LASTEXITCODE) { throw 'not signed' }
 # whoever had Kolmus.exe before keeps the settings
 $old = "$env:APPDATA\Kolmus\settings.txt"
 [void](New-Item -ItemType Directory -Force (Split-Path $old))
-[IO.File]::WriteAllText($old, "languages=he,en`nupdates=yes`nlooked=0`nnewest=99.0`n")
+[IO.File]::WriteAllText($old, "languages=he,en`nupdates=yes`nlooked=0`nnewest=99.0`nat_login=set`n")
 
 Add-AppxPackage $signed
 $app = Get-AppxPackage $id.Name
@@ -85,7 +85,8 @@ try {
     if ($i) { [void][Win]::SendMessageW($box, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) }
     [int][Win]::SendMessageW($box, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero) # what Windows answered, and not only the click
   }
-  Check "starting with Windows is off, then on, then off: $states" ("$states" -eq '0 1 0')
+  Check "starting with Windows is on by itself, then off, then on: $states" ("$states" -eq '1 0 1')
+  [void][Win]::SendMessageW($box, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
   [void][Win]::SendMessageW([Win]::GetDlgItem($w, 209), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
   Check 'the licenses open' (Wait-For { Get-Process | Where-Object MainWindowTitle -like '*licenses*' })
   Shot 'store-licenses'
@@ -105,6 +106,11 @@ try {
   Start-Process $start
   Check 'English is loaded' ((Wait-For { Get-Process kolmus -ErrorAction SilentlyContinue }) -and (Loaded))
   Write-Host "     $mb MB"
+  Start-Process $start
+  [void](Wait-For { [Win]::FindWindowW('KolmusSettings', [IntPtr]::Zero) -ne [IntPtr]::Zero })
+  Start-Sleep 2
+  $box = [Win]::GetDlgItem([Win]::FindWindowW('KolmusSettings', [IntPtr]::Zero), 202)
+  Check 'starting with Windows stays off, once it was turned off' ($box -ne [IntPtr]::Zero -and [int][Win]::SendMessageW($box, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero) -eq 0)
 } finally {
   Get-Process kolmus -ErrorAction SilentlyContinue | Stop-Process -Force
   Get-Content "$(Split-Path $new)\error.txt", "$(Split-Path $new)\startup.txt" -ErrorAction SilentlyContinue | Out-Host

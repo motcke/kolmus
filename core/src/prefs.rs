@@ -30,6 +30,8 @@ pub struct Prefs {
     pub history: bool,
     /// Looking for newer versions. None: not asked yet, and so off.
     pub updates: Option<bool>,
+    /// Opening at login was turned on once by itself. From then on it is as the user leaves it.
+    at_login: bool,
     /// When it last looked (seconds since 1970), and the newest version it found.
     pub looked: u64,
     pub newest: String,
@@ -88,6 +90,7 @@ impl Prefs {
             commands: yes("commands"),
             history: yes("history"),
             updates: get("updates").map(|v| v == "yes"),
+            at_login: get("at_login").is_some(),
             looked: get("looked").and_then(|v| v.parse().ok()).unwrap_or(0),
             newest: get("newest").unwrap_or_default(),
             dictionary: read("dictionary.txt").unwrap_or_default().replace("\r\n", "\n"),
@@ -112,6 +115,9 @@ impl Prefs {
             ("count", self.count.to_string()),
             ("first_ones", self.first_ones.to_string()),
         ];
+        if self.at_login {
+            s.push(("at_login", "set".into()));
+        }
         if !self.interface.is_empty() {
             s.push(("interface", self.interface.clone()));
         }
@@ -122,6 +128,15 @@ impl Prefs {
             s.extend([("updates", yes(on).into()), ("looked", self.looked.to_string()), ("newest", self.newest.clone())]);
         }
         write("settings.txt", &s.iter().map(|(k, v)| format!("{k}={v}\n")).collect::<String>());
+    }
+
+    /// Whether to turn on opening at login now: once, so that whoever turns it off is not asked again.
+    pub fn first_login(&mut self) -> bool {
+        let first = !std::mem::replace(&mut self.at_login, true);
+        if first {
+            self.save();
+        }
+        first
     }
 
     pub fn save_dictionary(&self) {
@@ -234,6 +249,7 @@ mod tests {
         p.shortcut = 2;
         p.commands = false;
         assert!(p.updates.is_none() && { p.save(); load().updates.is_none() }, "not asked is not no");
+        assert!(p.first_login() && !p.first_login() && !load().first_login(), "once");
         p.updates = Some(true);
         assert!(load().interface.is_empty());
         p.interface = "en".into();

@@ -606,8 +606,8 @@ fn live() {
     check("still running", matches!(k.program.try_wait(), Ok(None)));
     drop(k);
 
-    // the first time, it asks about the internet
-    let k = Kolmus::with("interface=he\nlanguages=he,en\n", &[]);
+    // the first time, it asks about the internet, and starts with Windows from now on
+    let mut k = Kolmus::with("interface=he\nlanguages=he,en\n", &[]);
     wait(3000);
     shot("question");
     let q = unsafe { FindWindowW(w!("#32770"), w!("קולמוס")) }.unwrap_or_default();
@@ -616,6 +616,22 @@ fn live() {
     let _ = unsafe { PostMessageW(Some(q), WM_COMMAND, WPARAM(7), LPARAM(0)) }; // No
     wait(1500);
     check("asks once about new versions, and No is kept", !q.is_invalid() && !before.contains("updates=") && saved().contains("updates=no"));
+    let line = || Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "Kolmus"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    println!("    {}", line().trim());
+    check("it starts with Windows, by itself", line().contains("kolmus.exe\" --quiet"));
+    // opened again, for its settings, and turned off there
+    let _ = Command::new(env!("CARGO_BIN_EXE_kolmus")).spawn().unwrap().wait();
+    wait(1500);
+    unsafe {
+        let s = FindWindowW(w!("KolmusSettings"), None).unwrap_or_default();
+        SendMessageW(GetDlgItem(Some(s), 202).unwrap_or_default(), BM_CLICK, None, None);
+    }
+    wait(500);
+    let off = line().is_empty();
+    let _ = (k.program.kill(), k.program.wait());
+    k.program = Command::new(env!("CARGO_BIN_EXE_kolmus")).arg("--quiet").spawn().unwrap();
+    wait(3000);
+    check("until it is turned off, and then it stays off", off && line().is_empty() && matches!(k.program.try_wait(), Ok(None)));
     drop(k);
 
     // the interface in English, from left to right, and then in Hebrew again

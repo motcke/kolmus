@@ -22,6 +22,11 @@ fn file() -> PathBuf {
     PathBuf::from(home).join("Library/LaunchAgents/il.kolmus.plist")
 }
 
+/// Whether the app is where it will stay.
+pub fn settled() -> bool {
+    bundle().is_some() && !misplaced()
+}
+
 pub fn is_on() -> bool {
     file().exists()
 }
