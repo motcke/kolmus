@@ -57,6 +57,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
         <span><b>הורדה למק</b><span>ל-macOS 12 ומעלה</span></span></a></li>
     </ul>
+    <p class="note" id="direct" hidden>אין Google Play, או שהחנות חסומה? <a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk">הורדה ישירה לאנדרואיד</a>.</p>
     <p class="note" id="iphone" hidden>אין גרסה לאייפון ולאייפד, אבל אפשר לנסות כאן בדפדפן. אלה הגרסאות למכשירים אחרים.</p>
     <p class="note">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">ל-Ubuntu, ל-Debian ול-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">ל-Fedora</a>. <a href="#after-linux">ככה מתקינים</a>.</p>
     <p class="note">לחיצה מורידה את הקובץ מיד, בלי הרשמה. בפתיחה הראשונה המכשיר יזהיר, <a href="#after">וכאן כתוב מה עושים</a>.</p>
@@ -64,17 +65,26 @@
 </main>
 </div>
 <script src="try/try.js"></script>
+<script src="beta/links.js"></script>
 <script>
 // the visitor's own system comes first and big, here and in the guide; without this script all three are equal
 (function () {
   var ua = navigator.userAgent, os = /Android/.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1 ? 'iphone' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : ''
   var list = document.querySelector('.get'), mine = list.querySelector('[data-os="' + os + '"]')
   if (mine) { mine.className = 'mine'; list.insertBefore(mine, list.firstChild) }
+  // while Android is in beta, its button leads there, and the file stays as a small link
+  if (BETA.home) {
+    var droid = list.querySelector('[data-os=android]')
+    droid.querySelector('a').href = 'beta/'
+    droid.querySelector('b').textContent = 'להצטרף לבטא באנדרואיד'
+    droid.querySelector('span span').textContent = 'מתקינים מ-Google Play, לפני כולם'
+    document.getElementById('direct').hidden = false
+  }
   if (os === 'iphone') document.getElementById('iphone').hidden = false
   // once the file is on its way, what to do with it
   list.addEventListener('click', function (e) {
     var li = e.target.closest('a') && e.target.closest('li')
-    if (li) setTimeout(function () {
+    if (li && !(BETA.home && li.dataset.os === 'android')) setTimeout(function () {
       var steps = document.getElementById('after-' + li.dataset.os)
       steps.parentNode.open = true
       steps.parentNode.scrollIntoView()

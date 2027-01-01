@@ -104,6 +104,26 @@ button.strip:focus-visible{outline-color:var(--hero-text);outline-offset:8px;bor
 @keyframes word{from{opacity:0}}
 @keyframes talk{from{transform:scaleY(.15)}}
 
+/* joining the beta: three steps on the same white sheet */
+.top a.name{padding:0;text-decoration:none}
+.join{list-style:none;counter-reset:step;background:#fff;color:var(--ink);border-radius:.5rem;padding:.5rem clamp(1.25rem,4vw,1.75rem)}
+.join li{counter-increment:step;position:relative;padding-block:1.35rem;padding-inline-start:3.25rem;margin:0;max-width:none}
+.join li+li{border-top:1px solid #dcd8cd}
+.join li::before{content:counter(step);position:absolute;inset-inline-start:0;top:1.1rem;font:400 2.6rem/1 Suez,Heebo,serif}
+.join h2{font:700 1.375rem/1.3 Heebo,Arial,sans-serif;margin:0}
+.join small{font-size:1rem;font-weight:400;white-space:nowrap}
+.join p{margin-top:.3rem;line-height:1.5}
+.join .soon{color:#6b6454}
+.go{display:block;width:fit-content;margin-top:.9rem;padding:.75rem 1.4rem;border-radius:.9rem;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;line-height:1.3}
+.go:hover{background:#3a3426}
+.go[hidden]{display:none}
+.scan{display:none}
+@media (min-width:60rem) and (pointer:fine){
+  .scan{display:flex;align-items:center;gap:1.25rem;align-self:start}
+  .scan svg{flex:none;width:8.5rem;height:8.5rem;border-radius:.5rem}
+  .scan p{max-width:14rem}
+}
+
 /* how to dictate */
 .ways{display:grid;gap:2.5rem;margin-top:2.5rem}
 @media (min-width:52rem){.ways{grid-template-columns:repeat(3,1fr);gap:3rem}}

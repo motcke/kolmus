@@ -57,6 +57,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
         <span><b>Download for Mac</b><span>macOS 12 and later</span></span></a></li>
     </ul>
+    <p class="note" id="direct" hidden>No Google Play, or is the store blocked? <a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk">Download for Android directly</a>.</p>
     <p class="note" id="iphone" hidden>There is no version for iPhone or iPad, but you can try it here in the browser. These are the versions for other devices.</p>
     <p class="note">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">Fedora</a>. <a href="#after-linux">How to install</a>.</p>
     <p class="note">A click downloads the file right away, with no sign-up. Your device will warn you the first time, and <a href="#after">here is what to do</a>. The app’s own screens are in English or Hebrew, and on Android in seven more languages.</p>
@@ -64,17 +65,26 @@
 </main>
 </div>
 <script src="../try/try.js"></script>
+<script src="../beta/links.js"></script>
 <script>
 // the visitor's own system comes first and big, here and in the guide; without this script all three are equal
 (function () {
   var ua = navigator.userAgent, os = /Android/.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1 ? 'iphone' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : ''
   var list = document.querySelector('.get'), mine = list.querySelector('[data-os="' + os + '"]')
   if (mine) { mine.className = 'mine'; list.insertBefore(mine, list.firstChild) }
+  // while Android is in beta, its button leads there, and the file stays as a small link
+  if (BETA.home) {
+    var droid = list.querySelector('[data-os=android]')
+    droid.querySelector('a').href = 'beta/'
+    droid.querySelector('b').textContent = 'Join the Android beta'
+    droid.querySelector('span span').textContent = 'Install from Google Play, before everyone else'
+    document.getElementById('direct').hidden = false
+  }
   if (os === 'iphone') document.getElementById('iphone').hidden = false
   // once the file is on its way, what to do with it
   list.addEventListener('click', function (e) {
     var li = e.target.closest('a') && e.target.closest('li')
-    if (li) setTimeout(function () {
+    if (li && !(BETA.home && li.dataset.os === 'android')) setTimeout(function () {
       var steps = document.getElementById('after-' + li.dataset.os)
       steps.parentNode.open = true
       steps.parentNode.scrollIntoView()
