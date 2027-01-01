@@ -8,7 +8,7 @@ Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
 <p align="center">
-<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.1/Kolmus.exe"><img src="docs/download-windows-en.png" width="276" alt="Download for Windows"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.2/Kolmus.exe"><img src="docs/download-windows-en.png" width="276" alt="Download for Windows"></a>
 <a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.1/Kolmus.dmg"><img src="docs/download-mac-en.png" width="276" alt="Download for Mac"></a>
 </p>
 
