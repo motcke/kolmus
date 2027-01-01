@@ -16,8 +16,8 @@ impl Drop for Running {
 
 pub fn fetch(address: &str, from: u64, take: &mut dyn FnMut(Piece) -> bool) -> Result<(), String> {
     let mut c = Command::new(if cfg!(target_os = "macos") { "/usr/bin/curl" } else { "curl" });
-    // not the user's own settings of curl, and not what a proxy says on the way. 15 seconds with nothing coming are a broken connection
-    c.args(["-q", "-siL", "--suppress-connect-headers", "--connect-timeout", "15", "--speed-limit", "1", "--speed-time", "15", "-A", "kolmus"]);
+    // what comes is given at once (N). Not the user's own settings of curl, and not what a proxy says on the way. 15 seconds with nothing coming are a broken connection
+    c.args(["-q", "-siLN", "--suppress-connect-headers", "--connect-timeout", "15", "--speed-limit", "1", "--speed-time", "15", "-A", "kolmus"]);
     if from > 0 {
         c.args(["-r", &format!("{from}-")]);
     }

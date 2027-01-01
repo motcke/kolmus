@@ -136,7 +136,13 @@ fn downloads() {
     forget();
     *how.lock().unwrap() = Server::Slow;
     let d = Download::start(pack, "xx", std::slice::from_ref(&from), fetch);
-    std::thread::sleep(Duration::from_millis(1500));
+    for _ in 0..50 {
+        if pack.came() > 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    println!("slow: {:?}, {} came", d.end(), pack.came());
     assert!(d.end().is_none() && pack.came() > 0);
     d.cancel();
     assert!(end(&d) == Ok(false) && pack.came() == 0 && !pack.ready());
