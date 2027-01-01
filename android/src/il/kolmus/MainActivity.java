@@ -114,6 +114,7 @@ public class MainActivity extends Screen {
 
         page.addView(note("\nגרסה " + version(this) + ". קוד פתוח, ברישיון Apache 2.0. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT)."));
         page.addView(link("דווח על בעיה", new View.OnClickListener() { @Override public void onClick(View v) { report(-1); } }));
+        page.addView(link("מדיניות הפרטיות", new View.OnClickListener() { @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY))); } }));
         TextView licenses = text("רישיונות", 16, ink);
         licenses.setPadding(0, px(12), 0, px(12));
         licenses.setPaintFlags(licenses.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);

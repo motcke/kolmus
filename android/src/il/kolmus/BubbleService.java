@@ -39,7 +39,7 @@ public class BubbleService extends AccessibilityService {
         running = this;
         if (prefs.agreed()) engine.warm(prefs.choice());
         soon();
-        try { GuideActivity.back(this); } catch (RuntimeException e) { Log.w("Kolmus", e); }
+        try { if (prefs.agreed()) GuideActivity.back(this); else GuideActivity.ask(this); } catch (RuntimeException e) { Log.w("Kolmus", e); }
     }
 
     @Override public boolean onUnbind(Intent i) { stop(); return super.onUnbind(i); }
@@ -61,6 +61,12 @@ public class BubbleService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { soon(); }
     @Override public void onInterrupt() {}
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); soon(); }
+
+    /** Turns its own switch off, in the phone's settings. By name: Android 7 and later, and the jar is older. */
+    void off() {
+        try { AccessibilityService.class.getMethod("disableSelf").invoke(this); }
+        catch (ReflectiveOperationException e) { Log.w("Kolmus", e); }
+    }
 
     /** Something changed in the app. */
     void settings() { nextLook = 0; if (bubble != null) {

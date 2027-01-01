@@ -12,7 +12,8 @@ final class Prefs {
     private static final int KEEP = 20;
     private final SharedPreferences p;
 
-    Prefs(Context c) { p = c.getSharedPreferences("kolmus", Context.MODE_PRIVATE); }
+    private final boolean play;   // the version for Google Play
+    Prefs(Context c) { p = c.getSharedPreferences("kolmus", Context.MODE_PRIVATE); play = !Update.possible(c); }
 
     /** All languages, in the user's order. */
     List<String> order() {
@@ -59,8 +60,9 @@ final class Prefs {
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
     /** Agreed to what the accessibility service reads (Guide.WHY). Until then the bubble does not work. Who used the app
-     *  before there was a guide has turned the service on knowingly, and has the models unpacked. */
-    boolean agreed() { return p.getBoolean("agreed", p.contains("unpacked")); }
+     *  before there was a guide has turned the service on knowingly, and has the models unpacked; but Google wants
+     *  everyone asked. */
+    boolean agreed() { return p.getBoolean("agreed", !play && p.contains("unpacked")); }
     /** The guide was opened once by itself. */
     boolean guided() { return p.getBoolean("guided", false); }
 

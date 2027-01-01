@@ -32,7 +32,7 @@ public class GuideTest {
         eq(Guide.next(p), Guide.WHY); eq(Guide.ready(p), false);
         // what Google Play looks for before the service is turned on, and nobody from the store hears of a block
         String why = "" + Guide.page(Guide.WHY, phone(35, true)).body;
-        eq(why.contains("AccessibilityService API") && why.contains("לא נשלח"), true);
+        eq(why.contains("AccessibilityService API") && why.contains("לא נשלח") && why.contains("הטקסט המסומן") && why.contains("סגור"), true);
         eq(("" + Guide.page(Guide.ON, phone(35, true)).body).contains("יחסום"), false);
         eq(("" + Guide.page(Guide.ON, phone(35, false)).body).contains("יחסום"), true);
         eq(Guide.place(Guide.WHY) + Guide.place(Guide.ON) + Guide.place(Guide.BLOCKED) + Guide.place(Guide.TRY), "שלב 1 מתוך 4שלב 3 מתוך 4שלב 3 מתוך 4שלב 4 מתוך 4");
