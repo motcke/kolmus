@@ -134,6 +134,7 @@ public class GuideActivity extends Screen {
             at.gravity = Gravity.CENTER_HORIZONTAL; at.topMargin = px(12); at.bottomMargin = px(6);
             body.addView(i, at);
         }
+        body.addView(link("משהו לא עובד? דווח על בעיה", new View.OnClickListener() { @Override public void onClick(View v) { report(p.step); } }), gap(12));
         keys.removeAllViews();
         keys.addView(button(p.go, new View.OnClickListener() { @Override public void onClick(View v) { go(p.step); } }), new LinearLayout.LayoutParams(-1, px(52)));
         if (p.other != null) {

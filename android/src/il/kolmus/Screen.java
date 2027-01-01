@@ -8,12 +8,14 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -59,6 +61,26 @@ abstract class Screen extends Activity {
         try { startActivity(i); } catch (RuntimeException e) { Toast.makeText(this, "העמוד לא נפתח. אפשר להגיע אליו מהגדרות הטלפון.", Toast.LENGTH_LONG).show(); }
     }
     void appInfo() { open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+
+    static final String MAIL = "motcke1@gmail.com";
+    /** Opens the user's own mail app with what is known filled in; the user writes, sees everything, and sends, or does not. */
+    void report(int step) {
+        Prefs prefs = new Prefs(this);
+        String body = Guide.report(step, GuideActivity.phone(this, prefs), MainActivity.version(this), Build.MANUFACTURER + " " + Build.MODEL, prefs.choice(), App.crash(this));
+        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + MAIL + "?subject=" + Uri.encode("בעיה בקולמוס") + "&body=" + Uri.encode(body)));
+        try { startActivity(i); return; } catch (RuntimeException e) { Log.i("Kolmus", "no mail app"); }
+        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body);
+        open(Intent.createChooser(share, "דיווח על בעיה. אפשר לשלוח אל " + MAIL));
+    }
+    /** A quiet line to press. */
+    TextView link(String says, View.OnClickListener go) {
+        TextView t = text(says, 16, soft);
+        t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        t.setMinHeight(px(48));
+        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setOnClickListener(go);
+        return t;
+    }
 
     /** Whether the phone's settings are in Hebrew. */
     static boolean hebrew() {

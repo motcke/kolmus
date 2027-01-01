@@ -19,7 +19,8 @@
 | `src/il/kolmus/GuideActivity.java` | הצגת המדריך, ומסך ההסכמה להרשאת הנגישות |
 | `guide/pictures.py` | מצייר את התמונות של המדריך לתוך `res` |
 | `src/il/kolmus/MainActivity.java` | מסך ההגדרות |
-| `src/il/kolmus/Screen.java` | מה שמשותף למסכים |
+| `src/il/kolmus/Screen.java` | מה שמשותף למסכים, והכפתור "דווח על בעיה", שפותח מייל עם הפרטים ממולאים |
+| `src/il/kolmus/App.java` | שומר בטלפון איפה קרתה הקריסה האחרונה, בשביל הדיווח |
 | `jni/kolmus.c` | הגשר בין Java למנוע |
 | `stubs/`, `flags.py` | השלמות לכלי הבנייה של Ubuntu, שמכירים רק גרסאות אנדרואיד ישנות יותר |
 

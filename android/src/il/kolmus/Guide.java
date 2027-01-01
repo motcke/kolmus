@@ -38,6 +38,20 @@ final class Guide {
 
     private Guide() {}
 
+    private static final String[] NAMES = {"הסכמה לנגישות", "מיקרופון", "הפעלה בנגישות", "שחרור חסימה", "ניסיון"};
+    /** What is known of a problem before the user says a word. Nothing that was dictated, and the user sees it all before sending. */
+    static String report(int step, Phone p, String version, String model, String languages, String crash) {
+        StringBuilder b = new StringBuilder("מה קרה?\n\n\nמה עשית לפני זה?\n\n\n--- פרטים שקולמוס מילא, אפשר למחוק ---\n");
+        b.append("איפה: ").append(step < 0 ? "המסך הראשי" : "מדריך, " + place(step) + " (" + NAMES[step] + ")").append('\n');
+        b.append("גרסה: ").append(version).append(p.store ? ", מגוגל פליי" : ", לא מגוגל פליי").append('\n');
+        b.append("טלפון: ").append(model).append(", אנדרואיד API ").append(p.sdk).append('\n');
+        b.append("שפות: ").append(languages).append('\n');
+        b.append("הסכמה ").append(yes(p.agreed)).append(", מיקרופון ").append(yes(p.mic)).append(", נגישות ").append(p.stuck ? "תקועה" : yes(p.on)).append('\n');
+        if (!crash.isEmpty()) b.append("\nהקריסה האחרונה:\n").append(crash);
+        return b.toString();
+    }
+    private static String yes(boolean v) { return v ? "כן" : "לא"; }
+
     static int next(Phone p) {
         if (!p.agreed) return WHY;
         if (!p.mic) return MIC;
@@ -57,7 +71,7 @@ final class Guide {
                 // Google Play asks for this page: what the accessibility service reads and why, apart from any other
                 // matter, before it is turned on, and with a button to agree and one to refuse.
                 return new Page(WHY, "למה צריך הרשאת נגישות").add("@guide_bubble",
-                        "קולמוס משתמש בשירות הנגישות של אנדרואיד (AccessibilityService API) כדי להציג את הבועה מעל המקלדת שלך ולהקליד בשבילך, בכל אפליקציה.",
+                        "קולמוס משתמש בשירות הנגישות של אנדרואיד (AccessibilityService API) כדי להציג את הבועה מעל המקלדת שלך ולהקליד בשבילך, בכל אפליקציה. זה נוח לכולם, ועוזר במיוחד למי שקשה לו להקליד.",
                         "*מה הוא קורא:*",
                         "• אם יש מקלדת פתוחה, ואיפה היא על המסך.",
                         "• איזה סוג שדה פעיל, כדי לא להופיע בשדה של סיסמה או מספר.",
