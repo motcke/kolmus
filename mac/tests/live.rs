@@ -20,12 +20,13 @@ mod live {
     use objc2::rc::Retained;
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::*;
-    use objc2_application_services::{AXIsProcessTrusted, AXUIElement};
+    use objc2_application_services::{AXIsProcessTrusted, AXUIElement, AXValue, AXValueType};
     use objc2_core_foundation::{CFArray, CFRetained, CFString, CGPoint, CGRect, CGSize};
     use objc2_core_graphics::*;
     use objc2_foundation::*;
     use std::path::PathBuf;
     use std::process::{Child, Command, Stdio};
+    use std::ptr::NonNull;
     use std::time::{Duration, Instant};
 
     const CTRL: (u16, CGEventFlags) = (59, CGEventFlags::MaskControl);
@@ -191,6 +192,42 @@ mod live {
         let e = inside(process).into_iter().find(|e| e.1 == role && e.2.contains(name));
         println!("    pressing {name}: {}", e.is_some());
         e.map(|e| unsafe { e.0.perform_action(&CFString::from_str("AXPress")) }).is_some()
+    }
+    /// The handles of the languages, from the top: the middle of each.
+    fn handles(process: i32) -> Vec<(CFRetained<AXUIElement>, CGPoint)> {
+        let mut all: Vec<_> = inside(process).into_iter().filter(|e| e.1 == "AXIncrementor").map(|e| {
+            let value = |what: &str| super::field::get(&e.0, what).and_then(|v| v.downcast::<AXValue>().ok());
+            let (mut p, mut s) = (CGPoint::new(0.0, 0.0), CGSize::new(0.0, 0.0));
+            unsafe {
+                value("AXPosition").map(|v| v.value(AXValueType::CGPoint, NonNull::from(&mut p).cast()));
+                value("AXSize").map(|v| v.value(AXValueType::CGSize, NonNull::from(&mut s).cast()));
+            }
+            (e.0, CGPoint::new(p.x + s.width / 2.0, p.y + s.height / 2.0))
+        }).collect();
+        all.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
+        all
+    }
+    fn mouse(what: CGEventType, at: CGPoint) {
+        let e = CGEvent::new_mouse_event(None, what, at, CGMouseButton::Left).unwrap();
+        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&e));
+        wait(25);
+    }
+    /// Takes a language by its handle, and goes so many rows up or down. Gives where the mouse is; its button stays down.
+    fn take(process: i32, row: usize, by: f64) -> CGPoint {
+        let all = handles(process);
+        if all.len() < 2 {
+            println!("    no handles: {:?}", inside(process).iter().map(|e| &e.1).collect::<Vec<_>>());
+            return CGPoint::new(0.0, 0.0);
+        }
+        let (from, high) = (all[row].1, all[1].1.y - all[0].1.y);
+        let at = |part: f64| CGPoint::new(from.x, from.y + high * by * part);
+        mouse(CGEventType::MouseMoved, from);
+        mouse(CGEventType::LeftMouseDown, from);
+        for i in 1..=12 {
+            mouse(CGEventType::LeftMouseDragged, at(i as f64 / 12.0));
+        }
+        wait(500);
+        at(1.0)
     }
     fn says(process: i32, what: &str) -> bool {
         let all = inside(process);
@@ -396,6 +433,44 @@ mod live {
         check("and in Hebrew once it is chosen", says(app, "שפת הממשק") && !says(app, "Interface language"));
         let saved = std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
         check("the choice of language is saved", saved.contains("interface=he"));
+
+        // the order of the languages
+        let order = || std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default().lines().find_map(|l| l.strip_prefix("order=").map(String::from)).unwrap_or_default();
+        let at = take(app, 2, -0.8);
+        shot("settings-drag");
+        check("nothing is saved before the button is up", order() == "he,en,ru,uk");
+        mouse(CGEventType::LeftMouseUp, at);
+        wait(900);
+        shot("settings-dragged");
+        println!("    {}", order());
+        check("a language is dragged to another place", order() == "he,ru,en,uk");
+        tap(125, CGEventFlags(0)); // down
+        wait(500);
+        let lower = order();
+        tap(126, CGEventFlags(0)); // up
+        wait(500);
+        println!("    {lower} | {}", order());
+        check("and moved by the keyboard", lower == "he,en,ru,uk" && order() == "he,ru,en,uk");
+        let at = take(app, 0, 9.0);
+        shot("settings-drag-last");
+        tap(ESC, CGEventFlags(0));
+        wait(300);
+        mouse(CGEventType::LeftMouseUp, at);
+        wait(600);
+        check("Esc puts it back", order() == "he,ru,en,uk");
+        let at = take(app, 0, 9.0);
+        mouse(CGEventType::LeftMouseUp, at);
+        wait(900);
+        let last = order();
+        let at = take(app, 3, -9.0);
+        mouse(CGEventType::LeftMouseUp, at);
+        wait(900);
+        println!("    {last} | {}", order());
+        check("from end to end", last == "ru,en,uk,he" && order() == "he,ru,en,uk");
+        let second = handles(app).get(1).map(|h| unsafe { h.0.perform_action(&CFString::from_str("AXDecrement")) });
+        wait(500);
+        println!("    {second:?} {}", order());
+        check("and by VoiceOver", order() == "he,en,ru,uk");
 
         // choosing a microphone
         k.tape("silence");

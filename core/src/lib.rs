@@ -4,6 +4,7 @@
 pub mod curl;
 pub mod dictation;
 pub mod download;
+pub mod drag;
 pub mod engine;
 pub mod lang;
 pub mod mic;
