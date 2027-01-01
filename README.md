@@ -9,7 +9,7 @@
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android.png" width="560" alt="להורדה לאנדרואיד"></a></p>
 <p align="center">
 <a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.0/Kolmus.exe"><img src="docs/download-windows.png" width="276" alt="להורדה ל-Windows"></a>
-<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.1.0/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.0/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
 </p>
 
 <p align="center">לחיצה מורידה את הקובץ מיד.</p>
