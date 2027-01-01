@@ -1,0 +1,46 @@
+# temporary, only on this branch: looks at the app in an emulator
+name: try
+on:
+  push:
+    branches: [android-microphone]
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange android-framework-res \
+            libandroid-23-java libandroid-json-java clang lld zip rustc-1.97 cargo-1.97 rust-1.97-src openjdk-21-jdk-headless
+      - uses: actions/cache@v5
+        with:
+          path: |
+            engine
+            android/build/cargo
+          key: engine-${{ hashFiles('engine.sh', 'patches/**') }}
+      - run: ./android/test/run.sh
+      - name: Build
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/k.p12" -storetype PKCS12 -storepass throwaway -alias test -keyalg RSA -dname CN=test
+          KEYSTORE=$RUNNER_TEMP/k.p12 KEYPASS=throwaway ./android/build.sh
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin ANDROID_AVD_HOME=$RUNNER_TEMP/avd
+          mkdir -p "$ANDROID_AVD_HOME" out
+          yes | sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
+          echo no | avdmanager create avd -n k -k 'system-images;android-34;google_apis;x86_64' -d pixel_6
+          emulator -avd k -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > out/emulator.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          python3 .try/look.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: out
+          retention-days: 3
