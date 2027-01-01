@@ -4,7 +4,8 @@
   var here = document.currentScript.src, WORDS = {
     he: {
       try: 'לנסות עכשיו, בדפדפן', size: 'יורדים לדפדפן כ-40 מגה, פעם אחת. הקול שלך לא נשלח לשום מקום.',
-      loading: 'יורד…', part: 'יורד: {got} מתוך {all} מגה', almost: 'עוד רגע…', wait: 'אחרי ההורדה אפשר יהיה לדבר, והמילים ייכתבו כאן.',
+      loading: 'מתחיל…', part: '{got} מתוך {all} מגה', almost: 'עוד רגע…', wait: 'מוריד את המודל…',
+      local: 'אחרי ההורדה הכול רץ על המכשיר שלך, וההמרה לטקסט היא מקומית בלבד.',
       ready: 'לוחצים ומדברים', hint: 'בעברית, באנגלית או בשתיהן באותו משפט.', offline: 'המודל כבר כאן. אפשר אפילו לנתק את האינטרנט, וזה ימשיך לעבוד.',
       open: 'פותח את המיקרופון…', talk: 'מדברים…', stop: 'לסיום', end: 'מסיים…', again: 'לדבר שוב', app: 'בקולמוס עצמו זה נכתב ישר בתוך ההודעה, המייל או המסמך.',
       silent: 'לא שמעתי דיבור. אפשר לנסות שוב, קצת יותר קרוב למיקרופון.',
@@ -14,7 +15,8 @@
     },
     en: {
       try: 'Try it now, right here', size: 'Downloads about 40 MB to your browser, once. Your voice is not sent anywhere.',
-      loading: 'Downloading…', part: 'Downloading: {got} of {all} MB', almost: 'One moment…', wait: 'Once it is here you can talk, and your words will be written on this page.',
+      loading: 'Starting…', part: '{got} of {all} MB', almost: 'One moment…', wait: 'Downloading the model…',
+      local: 'After the download everything runs on your own device, and speech is turned into text only there.',
       ready: 'Click and talk', hint: 'In English, Hebrew, or both in one sentence.', offline: 'The model is here now. You can even go offline, and it will keep working.',
       open: 'Opening the microphone…', talk: 'Go ahead…', stop: 'Stop', end: 'Finishing…', again: 'Talk again', app: 'The app itself writes straight into your message, email or document.',
       silent: 'I heard no speech. Try again, a little closer to the microphone.',
@@ -50,8 +52,10 @@
 
   function load() {
     if (!able()) return show('old', null, WORDS.old)
-    show('loading', WORDS.loading)
+    show('loading', WORDS.loading, '')
     write(WORDS.wait, true)
+    heard.insertAdjacentHTML('beforeend', '<small></small>')
+    heard.lastChild.textContent = WORDS.local
     // better to know before the download than after it
     navigator.mediaDevices.enumerateDevices().then(function (all) {
       if (!all.some(function (d) { return d.kind === 'audioinput' })) note.textContent = WORDS.none
@@ -83,6 +87,7 @@
       close()
       worker.terminate()
       show('new', WORDS.try, cut ? WORDS.cut : WORDS.failed)
+      if (cut) write(WORDS.hint, true)   // it is not downloading any more
     }
   }
 

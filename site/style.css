@@ -74,6 +74,7 @@ h1{font-size:clamp(2.5rem,min(14.3vw,2rem + 6.2vw),6.25rem);line-height:.98}
 .sheet [dir]{display:block}
 .sheet .long{font-size:clamp(1.15rem,1rem + .6vw,1.4rem)}
 .faint{color:#6b6454}
+.sheet small{display:block;margin-top:.75rem;font-size:1.125rem;line-height:1.5}
 .caret{display:inline-block;width:3px;height:1.15em;background:var(--red);vertical-align:-.2em;margin-inline:.15em -.5em}
 .strip{display:flex;align-items:center;gap:1rem;width:calc(100% - 2.5rem);min-height:4.25rem;border:0;font:700 1.25rem/1.2 Heebo,Arial,sans-serif;text-align:start;color:#fff;background:var(--strip);border-radius:2.2rem;padding:.75rem 1.5rem;margin:-2.1rem 1.25rem 0;position:relative;overflow:hidden;box-shadow:0 0 0 5px var(--hero)}
 button.strip:enabled{cursor:pointer}
