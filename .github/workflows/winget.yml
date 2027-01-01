@@ -51,7 +51,7 @@ jobs:
           $p = Get-Process | Where-Object { $_.ProcessName -eq 'kolmus' }
           if (-not $p) { Write-Host '::error::Kolmus did not stay open.'; exit 1 }
           "Running, from $($p.Path)"; $p | Stop-Process -Force; Start-Sleep 2
-          winget uninstall --manifest $env:AT --disable-interactivity
+          winget uninstall --manifest $env:AT --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE) { exit 1 }
           if (Get-Command kolmus -ErrorAction SilentlyContinue) { Write-Host '::error::The command is still there.'; exit 1 }
       - uses: actions/upload-artifact@v4
