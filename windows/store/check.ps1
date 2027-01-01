@@ -83,7 +83,9 @@ try {
   Check "starting with Windows is off, then on, then off: $states" ("$states" -eq '0 1 0')
 } finally {
   Get-Process kolmus -ErrorAction SilentlyContinue | Stop-Process -Force
-  Get-Content "$(Split-Path $new)\error.txt" -ErrorAction SilentlyContinue | Out-Host
+  Get-Content "$(Split-Path $new)\error.txt", "$(Split-Path $new)\startup.txt" -ErrorAction SilentlyContinue | Out-Host
+  # what Windows itself has of the task
+  Get-ChildItem "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\$($app.PackageFamilyName)" -ErrorAction SilentlyContinue | Out-Host
 }
 Remove-AppxPackage $app.PackageFullName
 Check 'removing it leaves nothing' (Wait-For { -not (Test-Path $new) })

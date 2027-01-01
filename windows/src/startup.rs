@@ -31,8 +31,11 @@ pub fn is_on() -> bool {
 
 pub fn set(on: bool) {
     if package::inside() {
-        let _ = task().and_then(|t| if on { t.RequestEnableAsync()?.join().map(drop) } else { t.Disable() });
+        let asked = task().and_then(|t| if on { t.RequestEnableAsync()?.join() } else { t.Disable().and_then(|()| t.State()) });
         if on && !is_on() {
+            // what Windows answered, for a report: see StartupTaskState
+            let why = format!("{} start with Windows: {asked:?}\n", env!("CARGO_PKG_VERSION"));
+            let _ = std::fs::write(kolmus_core::prefs::folder().join("startup.txt"), why);
             // the user turned it off there, and then only the user can turn it on
             crate::app::launch("ms-settings:startupapps");
         }
