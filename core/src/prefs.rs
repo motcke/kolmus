@@ -1,7 +1,7 @@
 //! Settings, the dictionary and the last dictations: three plain text files, in %APPDATA%\Kolmus on Windows and in
 //! ~/Library/Application Support/Kolmus on a Mac.
 
-use crate::lang;
+use crate::{lang, pack};
 use crate::mic::Device;
 use std::fs;
 use std::path::PathBuf;
@@ -14,6 +14,8 @@ pub struct Prefs {
     /// All languages, in the user's order.
     pub order: Vec<&'static str>,
     pub on: Vec<&'static str>,
+    /// The downloaded languages, each with its file in place.
+    pub added: Vec<&'static str>,
     choice: String,
     /// Which of the shortcuts that the app offers, and their names in the file.
     pub shortcut: usize,
@@ -58,12 +60,16 @@ impl Prefs {
         let settings = read("settings.txt");
         let get = |key: &str| settings.as_deref().unwrap_or("").lines().find_map(|l| l.split_once('=').filter(|(k, _)| *k == key).map(|(_, v)| v.to_string()));
         let yes = |key: &str| get(key).is_none_or(|v| v != "no");
-        let mut order = lang::split(&get("order").unwrap_or_default());
-        order.extend(lang::ALL.iter().filter(|l| !order.contains(l)).copied().collect::<Vec<_>>());
+        let mut added = lang::split(&get("added").unwrap_or_default());
+        added.retain(|l| pack::of(l).is_some_and(|p| p.ready()));
+        let order = lang::order(&get("order").unwrap_or_default(), &added);
+        let mut on = lang::split(&get("languages").unwrap_or("he,en".into()));
+        on.retain(|l| order.contains(l));
         let name = get("shortcut").unwrap_or_default();
         Prefs {
             order,
-            on: lang::split(&get("languages").unwrap_or("he,en".into())),
+            on,
+            added,
             choice: get("choice").unwrap_or_default(),
             shortcut: shortcuts.iter().position(|s| *s == name).unwrap_or(0),
             shortcuts,
@@ -87,6 +93,7 @@ impl Prefs {
         let mut s = vec![
             ("order", self.order.join(",")),
             ("languages", self.on.join(",")),
+            ("added", self.added.join(",")),
             ("choice", self.choice.clone()),
             ("shortcut", self.shortcuts[self.shortcut].into()),
             ("fillers", yes(self.fillers).into()),
@@ -108,6 +115,24 @@ impl Prefs {
         write("dictionary.txt", &self.dictionary);
     }
 
+    /// Its file came. It is on: the user has just asked for it.
+    pub fn add(&mut self, code: &'static str) {
+        for l in [&mut self.added, &mut self.order, &mut self.on] {
+            if !l.contains(&code) {
+                l.push(code);
+            }
+        }
+    }
+    /// Its file goes too, when no other language needs it.
+    pub fn remove(&mut self, code: &str) {
+        for l in [&mut self.added, &mut self.order, &mut self.on] {
+            l.retain(|c| *c != code);
+        }
+        if let Some(p) = pack::of(code).filter(|p| !p.languages.iter().any(|l| self.added.contains(&l.0))) {
+            let _ = fs::remove_file(p.path());
+        }
+    }
+
     pub fn move_language(&mut self, code: &str, by: isize) {
         let Some(at) = self.order.iter().position(|l| *l == code) else { return };
         let Some(to) = at.checked_add_signed(by).filter(|t| *t < self.order.len()) else { return };
@@ -126,6 +151,25 @@ impl Prefs {
     }
     pub fn choose(&mut self, choice: &str) {
         self.choice = choice.into();
+    }
+
+    /// What the choice of languages means, in words. `menu`: where that is. With more languages in the list there is less
+    /// room, and it is at most three lines.
+    pub fn means(&self, menu: &str) -> String {
+        let circle = self.circle();
+        if circle.len() > 1 && circle.len() <= 3 && self.order.len() == lang::ALL.len() {
+            let mut s = format!("בתפריט {menu} אפשר לעבור ביניהן:");
+            for (i, c) in circle.iter().enumerate() {
+                s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
+            }
+            s
+        } else if circle.len() > 1 {
+            format!("בתפריט {menu} אפשר לעבור ביניהן: כולן ביחד, או כל אחת לבד.")
+        } else if circle[0].contains(',') {
+            "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
+        } else {
+            format!("רק {}.", lang::names(&circle[0]))
+        }
     }
 
     /// Whether to tell that Space goes on without holding: in the first dictations, and then after so
@@ -191,6 +235,10 @@ mod tests {
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();
         assert_eq!((q.circle(), q.choice()), (vec!["en,he,ru,uk".to_string()], "en,he,ru,uk".to_string()));
+        q.on = vec!["he", "en"];
+        assert_eq!(q.means("כאן"), "בתפריט כאן אפשר לעבור ביניהן:\n1. ביחד: אנגלית, עברית\n2. רק אנגלית\n3. רק עברית");
+        q.on.push("ru");
+        assert!(!q.means("כאן").contains('\n'));
         q.history = false;
         q.remember("סוד", true);
         assert!(load().recent.is_empty());

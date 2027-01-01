@@ -1,7 +1,8 @@
 //! The settings window, of Windows' own controls. Every change is saved as it is made.
 
-use crate::app::launch;
+use crate::app::{launch, main_window};
 use crate::{chord, mic, package, startup, wide, with};
+use kolmus_core::download::{Shelf, View};
 use kolmus_core::mic::{Check, Choices, Device, choices};
 use kolmus_core::{lang, prefs};
 use std::cell::{Cell, RefCell};
@@ -14,14 +15,11 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
 const WIDE: i32 = 720;
-const HIGH: i32 = 560;
 const BAND: i32 = 84;
 const SUN: COLORREF = COLORREF(0x0033_CFFF);
 const INK: COLORREF = COLORREF(0x0013_1A1D);
 const GRAY: COLORREF = COLORREF(0x0060_5C58);
 const RAIL: COLORREF = COLORREF(0x00E4_E4E4);
-/// How loud the microphone is, from the right, as the window is.
-const METER: [i32; 4] = [120, 455, 216, 10];
 
 // controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
 const LANGUAGE: usize = 100;
@@ -38,6 +36,34 @@ const LICENSES: usize = 209;
 const MICROPHONE: usize = 210;
 const CHECK: usize = 211;
 const HEARD: usize = 212;
+const MORE: usize = 213;
+const MORE_SAYS: usize = 214;
+const MORE_DO: usize = 215;
+
+/// The languages changed, and so did their number of rows. Posted, as the button that did it is replaced.
+const WM_ANEW: u32 = WM_APP;
+/// A timer of the main window: a download goes on when this one is closed.
+pub const DOWNLOAD: usize = 3;
+
+/// Where things are, which depends on how many languages there are.
+struct Places {
+    /// The height of a language.
+    row: i32,
+    /// The top and the height of what the choice means.
+    means: [i32; 2],
+    more: i32,
+    microphone: i32,
+    high: i32,
+}
+
+fn places() -> Places {
+    let n = with(|a| a.prefs.order.len()) as i32;
+    let row = if n > 6 { 28 } else { 32 };
+    let means = [BAND + 40 + n * row + 6, if n > lang::ALL.len() as i32 { 62 } else { 84 }];
+    let more = means[0] + means[1] + 8;
+    let microphone = more + 106;
+    Places { row, means, more, microphone, high: microphone + 178 }
+}
 
 thread_local! {
     static WINDOW: Cell<Option<HWND>> = const { Cell::new(None) };
@@ -48,6 +74,7 @@ thread_local! {
     static MICROPHONES: RefCell<Vec<Device>> = const { RefCell::new(Vec::new()) };
     static CHECKING: RefCell<Option<Check>> = const { RefCell::new(None) };
     static LEVEL: Cell<f32> = const { Cell::new(0.0) };
+    static SHELF: RefCell<Shelf> = RefCell::default();
 }
 
 pub fn window() -> Option<HWND> {
@@ -76,9 +103,7 @@ pub fn open() {
         RegisterClassW(&class);
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
         let dpi = GetDpiForSystem();
-        let mut r = RECT { left: 0, top: 0, right: px(WIDE, dpi), bottom: px(HIGH, dpi) };
-        let _ = AdjustWindowRectExForDpi(&mut r, style, false, WS_EX_LAYOUTRTL, dpi);
-        let (wide, high) = (r.right - r.left, r.bottom - r.top);
+        let (wide, high) = size(style, dpi);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - wide) / 2, (GetSystemMetrics(SM_CYSCREEN) - high) / 2);
         let Ok(w) = CreateWindowExW(WS_EX_LAYOUTRTL, w!("KolmusSettings"), w!("קולמוס"), style, x, y.max(0), wide, high, None, None, Some(module.into()), None) else { return };
         WINDOW.set(Some(w));
@@ -86,6 +111,13 @@ pub fn open() {
         let _ = ShowWindow(w, SW_SHOW);
         let _ = SetForegroundWindow(w);
     }
+}
+
+/// Of the whole window.
+fn size(style: WINDOW_STYLE, dpi: u32) -> (i32, i32) {
+    let mut r = RECT { left: 0, top: 0, right: px(WIDE, dpi), bottom: px(places().high, dpi) };
+    let _ = unsafe { AdjustWindowRectExForDpi(&mut r, style, false, WS_EX_LAYOUTRTL, dpi) };
+    (r.right - r.left, r.bottom - r.top)
 }
 
 fn px(v: i32, dpi: u32) -> i32 {
@@ -120,18 +152,23 @@ fn build(window: HWND) {
     };
     let tab = WS_TABSTOP.0;
     let (right, left, half) = (24, 384, 312); // counted from the right, as the window is
+    let Places { row, means, more, microphone, high } = places();
+    let count = with(|a| a.prefs.order.len());
     let mut y = BAND + 14;
     add(w!("Static"), "שפות", 0, 0, [right, y, half, 22], bold);
     y += 26;
-    for i in 0..lang::ALL.len() {
+    for i in 0..count {
         let id = LANGUAGE + 10 * i;
-        add(w!("Button"), "", BS_AUTOCHECKBOX as u32 | tab, id, [right, y, half - 84, 30], plain);
-        add(w!("Button"), "▲", tab, id + 1, [right + half - 76, y, 36, 28], plain);
-        add(w!("Button"), "▼", tab, id + 2, [right + half - 36, y, 36, 28], plain);
-        y += 32;
+        add(w!("Button"), "", BS_AUTOCHECKBOX as u32 | tab, id, [right, y, half - 84, row - 2], plain);
+        add(w!("Button"), "▲", tab, id + 1, [right + half - 76, y, 36, row - 4], plain);
+        add(w!("Button"), "▼", tab, id + 2, [right + half - 36, y, 36, row - 4], plain);
+        y += row;
     }
-    add(w!("Static"), "", 0, MEANS, [right, y + 6, half, 122], plain);
-    let y = METER[1] - 73;
+    add(w!("Static"), "", 0, MEANS, [right, means[0], half, means[1]], plain);
+    add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, MORE, [right, more, half - 92, 400], plain);
+    add(w!("Button"), "", tab, MORE_DO, [right + half - 84, more, 84, 28], plain);
+    add(w!("Static"), "", 0, MORE_SAYS, [right, more + 34, half, 62], plain);
+    let y = microphone;
     add(w!("Static"), "מיקרופון", 0, 0, [right, y, half, 22], bold);
     add(w!("ComboBox"), "", CBS_DROPDOWNLIST as u32 | WS_VSCROLL.0 | tab, MICROPHONE, [right, y + 26, half, 240], plain);
     add(w!("Button"), "בדיקה", tab, CHECK, [right, y + 64, 84, 28], plain);
@@ -151,11 +188,11 @@ fn build(window: HWND) {
     y += 6;
     add(w!("Static"), "מילון אישי", 0, 0, [left, y, half, 22], bold);
     let style = (ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32 | WS_VSCROLL.0 | tab;
-    add(w!("Edit"), "", style, DICTIONARY, [left, y + 26, half, 80], plain);
-    add(w!("Static"), "מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", 0, NOTE, [left, y + 110, half, 84], plain);
+    add(w!("Edit"), "", style, DICTIONARY, [left, y + 26, half, high - y - 164], plain);
+    add(w!("Static"), "מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", 0, NOTE, [left, high - 130, half, 84], plain);
     let about = format!("גרסה {}. קוד פתוח (Apache 2.0). מנוע: TinyASR של טלגרם ו-Silero VAD.", env!("CARGO_PKG_VERSION"));
-    add(w!("Static"), &about, 0, NOTE, [right, HIGH - 34, WIDE - 150, 22], plain);
-    add(w!("Button"), "רישיונות", tab, LICENSES, [WIDE - 114, HIGH - 38, 90, 28], plain);
+    add(w!("Static"), &about, 0, NOTE, [right, high - 34, WIDE - 150, 22], plain);
+    add(w!("Button"), "רישיונות", tab, LICENSES, [WIDE - 114, high - 38, 90, 28], plain);
     fill(window);
 }
 
@@ -206,9 +243,79 @@ fn fill(window: HWND) {
     }
     send(window, SHORTCUT, CB_SETCURSEL, shortcut, 0);
     fill_microphones(window);
+    let View { names, at, .. } = more();
+    send(window, MORE, CB_RESETCONTENT, 0, 0);
+    for n in names {
+        send(window, MORE, CB_ADDSTRING, 0, wide(&n).as_ptr() as isize);
+    }
+    send(window, MORE, CB_SETCURSEL, at, 0);
+    tell_more(window);
     put(window, DICTIONARY, &dictionary);
-    put(window, MEANS, &means());
+    put(window, MEANS, &with(|a| a.prefs.means("שליד השעון")));
     FILLING.set(false);
+}
+
+/// The languages that can be added.
+fn more() -> View {
+    SHELF.with_borrow(|s| with(|a| s.view(&a.prefs)))
+}
+
+fn tell_more(window: HWND) {
+    let View { says, button, .. } = more();
+    if text(window, MORE_SAYS) != says {
+        put(window, MORE_SAYS, &says);
+    }
+    if let Some(b) = button.filter(|b| text(window, MORE_DO) != *b) {
+        put(window, MORE_DO, b);
+    }
+    let _ = unsafe { ShowWindow(item(window, MORE_DO), if button.is_some() { SW_SHOW } else { SW_HIDE }) };
+}
+
+/// Adds, takes off, downloads or stops, as the button says.
+fn press_more(window: HWND) {
+    if SHELF.with_borrow_mut(|s| with(|a| s.press(&mut a.prefs))) {
+        languages_changed();
+    }
+    if SHELF.with_borrow(Shelf::busy) {
+        unsafe { SetTimer(Some(main_window()), DOWNLOAD, 250, None) };
+    }
+    tell_more(window);
+}
+
+/// The timer of a download.
+pub fn downloading() {
+    let changed = SHELF.with_borrow_mut(|s| with(|a| s.tick(&mut a.prefs)));
+    if !SHELF.with_borrow(Shelf::busy) {
+        let _ = unsafe { KillTimer(Some(main_window()), DOWNLOAD) };
+    }
+    if changed {
+        languages_changed();
+    }
+    match WINDOW.get() {
+        Some(w) => tell_more(w),
+        None if changed => with(|a| {
+            let name = a.prefs.added.last().map_or("", |l| lang::name(l));
+            a.note(&format!("{name} נוספה לקולמוס."));
+        }),
+        None => {}
+    }
+}
+
+fn languages_changed() {
+    with(|a| a.settings_changed());
+    if let Some(w) = WINDOW.get() {
+        let _ = unsafe { PostMessageW(Some(w), WM_ANEW, WPARAM(0), LPARAM(0)) };
+    }
+}
+
+/// Makes room for the languages there are now.
+fn anew(window: HWND) {
+    unsafe {
+        let (wide, high) = size(WINDOW_STYLE(GetWindowLongW(window, GWL_STYLE) as u32), GetDpiForWindow(window));
+        let _ = SetWindowPos(window, None, 0, 0, wide, high, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        build(window);
+        let _ = InvalidateRect(Some(window), None, true);
+    }
 }
 
 fn fill_microphones(window: HWND) {
@@ -256,25 +363,10 @@ fn tick(window: HWND) {
     let _ = unsafe { InvalidateRect(Some(window), Some(&meter(dpi, 1.0)), false) };
 }
 
+/// How loud the microphone is, from the right, as the window is.
 fn meter(dpi: u32, level: f32) -> RECT {
-    let [x, y, w, h] = METER.map(|v| px(v, dpi));
+    let [x, y, w, h] = [120, places().microphone + 73, 216, 10].map(|v| px(v, dpi));
     RECT { left: x, top: y, right: x + (w as f32 * level) as i32, bottom: y + h }
-}
-
-/// What the choice of languages means, in words.
-fn means() -> String {
-    let circle = with(|a| a.prefs.circle());
-    if circle.len() > 1 {
-        let mut s = String::from("בתפריט שליד השעון אפשר לעבור ביניהן:");
-        for (i, c) in circle.iter().enumerate() {
-            s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
-        }
-        s
-    } else if circle[0].contains(',') {
-        "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
-    } else {
-        format!("רק {}.", lang::names(&circle[0]))
-    }
 }
 
 fn command(window: HWND, id: usize, what: u32) {
@@ -316,6 +408,12 @@ fn command(window: HWND, id: usize, what: u32) {
             check(window);
         }
         (CHECK, BN_CLICKED) => check(window),
+        (MORE, CBN_SELCHANGE) => {
+            let i = send(window, id, CB_GETCURSEL, 0, 0).max(0) as usize;
+            SHELF.with_borrow_mut(|s| s.choose(i));
+            tell_more(window);
+        }
+        (MORE_DO, BN_CLICKED) => press_more(window),
         (STARTUP, BN_CLICKED) => {
             startup::set(checked());
             send(window, id, BM_SETCHECK, startup::is_on() as usize, 0); // Windows may refuse
@@ -400,11 +498,12 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
         WM_CTLCOLORSTATIC => unsafe {
             let dc = HDC(w.0 as _);
             let id = GetDlgCtrlID(HWND(l.0 as _)) as usize;
-            SetTextColor(dc, if matches!(id, NOTE | MEANS | HEARD) { GRAY } else { INK });
+            SetTextColor(dc, if matches!(id, NOTE | MEANS | HEARD | MORE_SAYS) { GRAY } else { INK });
             SetBkColor(dc, COLORREF(GetSysColor(COLOR_WINDOW)));
             return LRESULT(GetSysColorBrush(COLOR_WINDOW).0 as isize);
         },
         WM_TIMER => tick(window),
+        WM_ANEW => anew(window),
         WM_DPICHANGED => unsafe {
             let r = &*(l.0 as *const RECT);
             let _ = SetWindowPos(window, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);

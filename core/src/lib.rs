@@ -2,9 +2,11 @@
 //! text and of versions are also in the Android app, in Java.
 
 pub mod dictation;
+pub mod download;
 pub mod engine;
 pub mod lang;
 pub mod mic;
+pub mod pack;
 pub mod prefs;
 pub mod speech;
 pub mod text;

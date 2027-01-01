@@ -109,7 +109,7 @@ impl App {
     }
 
     /// Unless there is something more urgent to show.
-    fn note(&mut self, s: &str) {
+    pub fn note(&mut self, s: &str) {
         if self.dictations.idle() {
             self.show(Some(Show::Note(s.into())));
         }
@@ -170,7 +170,7 @@ fn ask_about_updates(mtm: MainThreadMarker) {
     let alert = NSAlert::new(mtm);
     alert.setMessageText(&NSString::from_str("לבדוק אם יש גרסה חדשה?"));
     alert.setInformativeText(&NSString::from_str(
-        "קולמוס לא ניגש לאינטרנט. האם לאפשר לו גישה, רק כדי לבדוק פעם ביום אם יצאה גרסה חדשה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.",
+        "קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.",
     ));
     alert.addButtonWithTitle(&NSString::from_str("לא"));
     alert.addButtonWithTitle(&NSString::from_str("כן, לבדוק"));

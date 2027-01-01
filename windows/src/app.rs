@@ -135,7 +135,7 @@ impl App {
     }
 
     /// Unless there is something more urgent to show.
-    fn note(&mut self, s: &str) {
+    pub fn note(&mut self, s: &str) {
         if self.dictations.idle() {
             self.show(Some(Show::Note(s.into())));
         }
@@ -158,7 +158,7 @@ fn ask_about_updates() {
     if with(|a| a.prefs.updates.is_some()) || ASKING.swap(true, Relaxed) {
         return;
     }
-    let text = "קולמוס לא ניגש לאינטרנט. האם לאפשר לו גישה, רק כדי לבדוק פעם ביום אם יצאה גרסה חדשה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.";
+    let text = "קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.";
     let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_RTLREADING | MB_RIGHT | MB_SETFOREGROUND;
     let answer = unsafe { MessageBoxW(settings::window(), PCWSTR(wide(text).as_ptr()), w!("קולמוס"), style) };
     with(|a| {
@@ -279,6 +279,7 @@ extern "system" fn events(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             with(|a| a.found(*v));
         }
         WM_TIMER if w.0 == UPDATES => with(App::look_for_updates),
+        WM_TIMER if w.0 == settings::DOWNLOAD => settings::downloading(),
         WM_TIMER => {
             if !with(|a| a.pill.tick()) {
                 let _ = unsafe { KillTimer(Some(window), 1) };

@@ -402,6 +402,32 @@ mod live {
         let saved = std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default();
         check("the choice is saved", saved.contains("microphone=b\nmicrophone_name=USB Headset"));
         press(app, "AXButton", "בדיקה");
+
+        // another language, from the internet
+        press(app, "AXPopUpButton", "עוד שפות");
+        wait(700);
+        shot("languages");
+        tap(125, CGEventFlags(0));
+        tap(36, CGEventFlags(0));
+        wait(700);
+        shot("language");
+        press(app, "AXButton", "להוריד");
+        wait(700);
+        shot("language-coming");
+        let added = || std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default().lines().find_map(|l| l.strip_prefix("added=").map(String::from)).unwrap_or_default();
+        for _ in 0..180 {
+            if !added().is_empty() {
+                break;
+            }
+            wait(500);
+        }
+        wait(1000);
+        shot("language-added");
+        check("a downloaded language is in the list", added() == "or" && says(app, "ברשימה שלמעלה"));
+        press(app, "AXButton", "להסיר");
+        wait(1000);
+        let files = std::fs::read_dir(k.home.join("languages")).map_or(0, |d| d.count());
+        check("and goes with its file", added().is_empty() && files == 0);
         front();
         clear();
         k.tape("jfk"); // for its length

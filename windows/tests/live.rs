@@ -441,6 +441,36 @@ fn live() {
     wait(9000);
     println!("    {}", text(heard));
     check("and heard", text(heard).contains("נשמע קול מ-USB Headset"));
+
+    // another language, from the internet
+    let (more, says, press) = unsafe { (GetDlgItem(Some(s), 213).unwrap(), GetDlgItem(Some(s), 214).unwrap(), GetDlgItem(Some(s), 215).unwrap()) };
+    unsafe {
+        SendMessageW(more, CB_SETCURSEL, Some(WPARAM(1)), None);
+        SendMessageW(s, WM_COMMAND, Some(WPARAM(213 | (CBN_SELCHANGE as usize) << 16)), Some(LPARAM(more.0 as isize)));
+    }
+    wait(500);
+    let name = text(more);
+    println!("    {name}: {} [{}]", text(says), text(press));
+    shot("language");
+    unsafe { SendMessageW(press, BM_CLICK, None, None) };
+    wait(700);
+    shot("language-coming");
+    let added = || std::fs::read_to_string(k.home.join("settings.txt")).unwrap_or_default().lines().find_map(|l| l.strip_prefix("added=").map(String::from)).unwrap_or_default();
+    for _ in 0..180 {
+        if !added().is_empty() {
+            break;
+        }
+        wait(500);
+    }
+    wait(1000);
+    shot("language-added");
+    // the window was filled anew
+    let (row, press) = unsafe { (GetDlgItem(Some(s), 140).unwrap_or_default(), GetDlgItem(Some(s), 215).unwrap()) };
+    check("a downloaded language has a row", added() == "or" && text(row) == name && text(press) == "להסיר");
+    unsafe { SendMessageW(press, BM_CLICK, None, None) };
+    wait(1000);
+    let files = std::fs::read_dir(k.home.join("languages")).map_or(0, |d| d.count());
+    check("and goes with its file", added().is_empty() && files == 0 && unsafe { GetDlgItem(Some(s), 140) }.is_err());
     unsafe { SendMessageW(s, WM_CLOSE, None, None) };
     front(edit);
     clear();

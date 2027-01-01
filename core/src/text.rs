@@ -1,6 +1,7 @@
 //! What happens to the words between the engine and the text field. The rules of polish and context are the same as in
 //! android/src/il/kolmus/Text.java; plan is only here, because here the text goes into the field while it still changes.
 
+use crate::lang;
 use regex::{Regex, escape};
 use std::sync::LazyLock;
 use tinyasr::{Event, Word};
@@ -77,16 +78,22 @@ fn re(s: &str) -> Regex {
 }
 // the engine's mark for "stopped in mid-thought"; nobody dictates it
 static DOTS: LazyLock<Regex> = LazyLock::new(|| re(r"\s*(?:\.{3}|…)"));
+// the engine adds its own to a full stop of another writing
+static STOPS: LazyLock<Regex> = LazyLock::new(|| re(r"([。？！።။։])\."));
 static WORD: LazyLock<Regex> = LazyLock::new(|| re(r"([\p{L}\p{N}]+)([,.…]*\s*)"));
-static FILLER: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,}|[Uu]m+|[Uu]h+|[Hh]mm+)$"));
+static FILLER: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,})$"));
+static ENGLISH_FILLER: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:[Uu]m+|[Uu]h+|[Hh]mm+)$"));
 // only when said on its own, between pauses: "add a new line to the table" stays as it is
 static NEW_LINE: LazyLock<Regex> = LazyLock::new(|| re(r"(^|[.,?!:;])\s*(?:שורה חדשה|[Nn]ew line)\s*(?:[.,!]+\s*|$)"));
 static SPACES: LazyLock<Regex> = LazyLock::new(|| re(r"[ \t]{2,}"));
 
-pub fn polish(s: &str, dictionary: &str, fillers: bool, commands: bool) -> String {
-    let mut s = DOTS.replace_all(s, "").into_owned();
+/// `choice`: the languages it was said in.
+pub fn polish(s: &str, dictionary: &str, fillers: bool, commands: bool, choice: &str) -> String {
+    let mut s = STOPS.replace_all(&DOTS.replace_all(s, ""), "$1").into_owned();
     if fillers {
-        s = WORD.replace_all(&s, |c: &regex::Captures| if FILLER.is_match(&c[1]) { String::new() } else { c[0].to_string() }).into_owned();
+        // "um" is a word in German and Portuguese, and maybe in others that are not in the app
+        let own = lang::split(choice).into_iter().all(lang::own);
+        s = WORD.replace_all(&s, |c: &regex::Captures| if FILLER.is_match(&c[1]) || own && ENGLISH_FILLER.is_match(&c[1]) { String::new() } else { c[0].to_string() }).into_owned();
     }
     if commands {
         s = NEW_LINE.replace_all(&s, |c: &regex::Captures| format!("{}\n", if &c[1] == "," { "" } else { &c[1] })).into_owned();
@@ -123,7 +130,12 @@ pub fn context(dictionary: &str) -> String {
 /// Whether a space is due between the character before the cursor and the text.
 pub fn spaced(before: Option<char>, text: &str) -> bool {
     let (Some(b), Some(t)) = (before, text.chars().next()) else { return false };
-    !(b.is_whitespace() || b.is_control() || "([{\"'«“‘@#/־-".contains(b) || ".,?!;:)\n".contains(t))
+    !(dense(b) && dense(t) || b.is_whitespace() || b.is_control() || "([{\"'«“‘@#/־-".contains(b) || ".,?!;:)\n".contains(t))
+}
+
+/// Of a writing without spaces between words: Chinese, Japanese, Thai, Lao, Burmese, Khmer.
+fn dense(c: char) -> bool {
+    matches!(c, '\u{0E00}'..='\u{0EFF}' | '\u{1000}'..='\u{109F}' | '\u{1780}'..='\u{17FF}' | '\u{3000}'..='\u{30FF}' | '\u{3400}'..='\u{9FFF}' | '\u{FF00}'..='\u{FFEF}')
 }
 
 /// What the field should say now, given what was typed into it, and the text before and now. Going back over many words
@@ -160,19 +172,22 @@ mod tests {
 
     #[test]
     fn polishing() {
-        let p = |s: &str, d: &str| polish(s, d, true, true);
+        let p = |s: &str, d: &str| polish(s, d, true, true, "he,en");
         assert_eq!(p("אממ, אני אהה חושב שכן...", ""), "אני חושב שכן");
         assert_eq!(p("אמא אמרה לי. Umm, hmm yes um.", ""), "אמא אמרה לי. yes");
         assert_eq!(p("שלום, שורה חדשה. מה נשמע?", ""), "שלום\nמה נשמע?");
         assert_eq!(p("Hello. New line. Bye", ""), "Hello.\nBye");
         assert_eq!(p("תוסיף שורה חדשה לטבלה", ""), "תוסיף שורה חדשה לטבלה");
         assert_eq!(p("העליתי לגיטהאב את גיטהאב.", "גיטהאב = GitHub\nכרישים"), "העליתי לגיטהאב את GitHub.");
-        assert_eq!(polish("אממ, כן", "", false, false), "אממ, כן");
+        assert_eq!(polish("אממ, כן", "", false, false, "he"), "אממ, כן");
+        assert_eq!(polish("Um zehn Uhr, אממ, hmm.", "", true, true, "he,de"), "Um zehn Uhr, hmm.");
+        assert_eq!(polish("你好。.", "", true, true, "zh-Hans"), "你好。");
         assert_eq!(context("כרישים\n\nגיטהאב = GitHub\nא ="), "כרישים, GitHub");
     }
 
     #[test]
     fn spaces() {
+        assert!(!spaced(Some('好'), "你") && spaced(Some('a'), "你"));
         assert!(spaced(Some('א'), "ב") && spaced(Some('.'), "ב"));
         assert!(!spaced(Some(' '), "ב") && !spaced(None, "ב") && !spaced(Some('('), "ב") && !spaced(Some('א'), ", ב") && !spaced(Some('\r'), "ב"));
     }

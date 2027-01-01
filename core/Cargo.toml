@@ -12,4 +12,5 @@ tape = []
 [dependencies]
 tinyasr = { path = "../engine" }
 flate2 = "1"
+sha2 = "0.10"
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-gencat", "unicode-case"] }

@@ -69,6 +69,8 @@ pub trait Desktop {
 
 struct Dictation {
     take: Take,
+    /// The languages.
+    choice: String,
     began: Instant,
     /// The keys are up, and the last words are on their way.
     ending: bool,
@@ -136,9 +138,11 @@ impl<D: Desktop> Dictations<D> {
         match say {
             Say::Start => {
                 self.finish();
-                let take = self.engine.start(&prefs.choice(), text::context(&prefs.dictionary), prefs.microphone.clone());
+                let choice = prefs.choice();
+                let take = self.engine.start(&choice, text::context(&prefs.dictionary), prefs.microphone.clone());
                 self.list.push(Dictation {
                     take,
+                    choice,
                     began: Instant::now(),
                     ending: false,
                     free: false,
@@ -204,9 +208,10 @@ impl<D: Desktop> Dictations<D> {
 
     /// Outer None: nothing changed. Inner: something to tell.
     fn one(&mut self, n: News, prefs: &mut Prefs) -> Option<Option<String>> {
-        let polish = |s: &str| text::polish(s, &prefs.dictionary, prefs.fillers, prefs.commands);
         let (News::Opened { id, .. } | News::Heard { id, .. } | News::Done { id, .. } | News::Failed { id, .. }) = &n;
         let i = self.list.iter().position(|d| d.take.id == *id)?;
+        let choice = self.list[i].choice.clone();
+        let polish = |s: &str| text::polish(s, &prefs.dictionary, prefs.fillers, prefs.commands, &choice);
         let mut note = None;
         match n {
             News::Opened { name, instead, .. } => {

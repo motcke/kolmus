@@ -29,7 +29,9 @@
 
 קולמוס עובד בלי אינטרנט. מי שהתקין אותו מ-GitHub יכול לאשר לו לבדוק פעם ביום אם יש גרסה חדשה. הבדיקה כבויה עד שמאשרים אותה, ואפשר לכבות אותה בהגדרות. היא פנייה ל-GitHub שלא אומרת דבר עליך או על המכשיר, אבל כמו בכל פנייה באינטרנט, GitHub רואה את כתובת ה-IP. על זה חלה [מדיניות הפרטיות של GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
-הגרסה שבחנות של Microsoft לא בודקת ולא פונה לאינטרנט. החנות מעדכנת אותה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
+אפשר גם להוסיף שפות בהגדרות. הקובץ של שפה יורד מ-GitHub רק כשלוחצים על הכפתור, ואחר כך היא עובדת בלי אינטרנט. גם כאן GitHub רואה את כתובת ה-IP, ואיזה קובץ ירד.
+
+הגרסה שבחנות של Microsoft לא בודקת אם יש גרסה חדשה, כי החנות מעדכנת אותה. היא פונה לאינטרנט רק כשמורידים שפה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
 
 ## ילדים
 
@@ -70,7 +72,9 @@ The settings, the personal dictionary and the last 20 dictations are kept on the
 
 Kolmus works without the internet. If you installed it from GitHub, you can allow it to look for a newer version once a day. This is off until you allow it, and can be turned off in the settings. It is a request to GitHub that says nothing about you or the device, but as with any request on the internet, GitHub sees the IP address. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
 
-The version in the Microsoft Store does not look for versions and does not use the internet. The Store updates it. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
+You can also add languages in the settings. The file of a language is downloaded from GitHub only when you press the button, and then it works without the internet. Here too GitHub sees the IP address, and which file was downloaded.
+
+The version in the Microsoft Store does not look for newer versions, as the Store updates it. It uses the internet only when you download a language. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
 
 ## Children
 

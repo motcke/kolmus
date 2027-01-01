@@ -2,10 +2,10 @@
 //! of the one before it, and once it is clear that another is spoken, the sentence is heard again in that one.
 //! The same rules as android/src/il/kolmus/Speech.java.
 
-use crate::{lang, text};
+use crate::{lang, pack, text};
 use flate2::read::GzDecoder;
 use std::io::Read;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use tinyasr::{Event, Files, Models, Options, Session, lid};
 
 pub const RATE: usize = 16000;
@@ -53,10 +53,26 @@ fn load(asr: Result<Vec<u8>, String>) -> Result<Models, String> {
 
 /// The loaded model that has this engine code. Once loaded it stays: the next dictation starts at once.
 fn model(engine: &str) -> Result<&'static Models, String> {
+    if let Some(p) = pack::of(engine) {
+        return added(p, engine);
+    }
     static HE: OnceLock<Result<Models, String>> = OnceLock::new();
     static EN: OnceLock<Result<Models, String>> = OnceLock::new();
     let m = if engine.starts_with("he") { HE.get_or_init(|| load(model!("he.tzf.gz"))) } else { EN.get_or_init(|| load(model!("en-ru-uk.tzf.gz"))) };
     m.as_ref().map_err(String::clone)
+}
+
+/// The same for one that was downloaded. What failed is tried again the next time: the file may have come since.
+fn added(p: &'static pack::Pack, engine: &str) -> Result<&'static Models, String> {
+    static LOADED: Mutex<Vec<(&str, &Models)>> = Mutex::new(Vec::new());
+    let mut loaded = LOADED.lock().unwrap();
+    if let Some((_, m)) = loaded.iter().find(|l| l.0 == p.file) {
+        return Ok(m);
+    }
+    let gz = std::fs::read(p.path()).map_err(|_| format!("חסר קובץ של {}", lang::name(engine)))?;
+    let m = Box::leak(Box::new(load(unpack(&gz))?));
+    loaded.push((p.file, m));
+    Ok(m)
 }
 
 fn detector() -> Result<&'static lid::Model, String> {

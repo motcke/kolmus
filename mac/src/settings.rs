@@ -4,6 +4,7 @@
 use crate::app::{every, launch, with};
 use crate::mic::{self, Access};
 use crate::{chord, keys, startup};
+use kolmus_core::download::{Shelf, View};
 use kolmus_core::mic::{Check, Choices, choices};
 use kolmus_core::{lang, prefs};
 use objc2::rc::Retained;
@@ -16,7 +17,6 @@ use std::cell::{Cell, RefCell};
 const WIDE: f64 = 720.0;
 const BAND: f64 = 84.0;
 const STEP: f64 = 92.0;
-const BODY: f64 = 458.0;
 
 // controls: a language's are LANGUAGE + 10 * its place + 0 (on), 1 (up), 2 (down)
 const LANGUAGE: isize = 100;
@@ -31,6 +31,28 @@ const MICROPHONE: isize = 206;
 const CHECK: isize = 207;
 const ALLOW_KEYS: isize = 210;
 const ALLOW_MIC: isize = 211;
+const MORE: isize = 212;
+const MORE_DO: isize = 213;
+
+/// Where things are below the steps, which depends on how many languages there are.
+struct Places {
+    /// The height of a language.
+    row: f64,
+    /// The top and the height of what the choice means.
+    means: [f64; 2],
+    more: f64,
+    microphone: f64,
+    high: f64,
+}
+
+fn places() -> Places {
+    let n = with(|a| a.prefs.order.len());
+    let row = if n > 6 { 28.0 } else { 32.0 };
+    let means = [44.0 + n as f64 * row, if n > lang::ALL.len() { 52.0 } else { 72.0 }];
+    let more = means[0] + means[1] + 6.0;
+    let microphone = more + 88.0;
+    Places { row, means, more, microphone, high: microphone + 158.0 }
+}
 
 thread_local! {
     static WINDOW: RefCell<Option<(Retained<NSWindow>, Retained<Controls>)>> = const { RefCell::new(None) };
@@ -43,6 +65,9 @@ thread_local! {
     static LEVEL: Cell<f64> = const { Cell::new(0.0) };
     /// Shows how loud it is, and what there is to tell.
     static HEARD: RefCell<Option<(Retained<Meter>, Retained<NSTextField>)>> = const { RefCell::new(None) };
+    static SHELF: RefCell<Shelf> = RefCell::default();
+    /// What it says, and its button.
+    static MORE_SAYS: RefCell<Option<(Retained<NSTextField>, Retained<NSButton>)>> = const { RefCell::new(None) };
 }
 
 define_class!(
@@ -135,7 +160,7 @@ pub fn open(mtm: MainThreadMarker) {
     let window = WINDOW.with_borrow_mut(|w| {
         w.get_or_insert_with(|| {
             let style = NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable;
-            let frame = rect([0.0, 0.0, WIDE, BAND + BODY]);
+            let frame = rect([0.0, 0.0, WIDE, BAND + places().high]);
             let window = unsafe { NSWindow::initWithContentRect_styleMask_backing_defer(NSWindow::alloc(mtm), frame, style, NSBackingStoreType::Buffered, false) };
             unsafe { window.setReleasedWhenClosed(false) };
             window.setTitle(&NSString::from_str("קולמוס"));
@@ -206,6 +231,57 @@ fn tell() -> bool {
     !over
 }
 
+/// The languages that can be added.
+fn more() -> View {
+    SHELF.with_borrow(|s| with(|a| s.view(&a.prefs)))
+}
+
+fn tell_more() {
+    let View { says, button, .. } = more();
+    MORE_SAYS.with_borrow(|m| {
+        if let Some((text, b)) = m {
+            text.setStringValue(&NSString::from_str(&says));
+            b.setHidden(button.is_none());
+            if let Some(s) = button {
+                b.setTitle(&NSString::from_str(s));
+            }
+        }
+    });
+}
+
+/// Adds, takes off, downloads or stops, as the button says. A download goes on when the window is closed.
+fn press_more() {
+    let was = SHELF.with_borrow(Shelf::busy);
+    if SHELF.with_borrow_mut(|s| with(|a| s.press(&mut a.prefs))) {
+        languages_changed();
+    }
+    if !was && SHELF.with_borrow(Shelf::busy) {
+        every(0.25, downloading);
+    }
+    tell_more();
+}
+
+/// False when it is over.
+fn downloading() -> bool {
+    if SHELF.with_borrow_mut(|s| with(|a| s.tick(&mut a.prefs))) {
+        languages_changed();
+        if !is_open() {
+            with(|a| {
+                let name = a.prefs.added.last().map_or("", |l| lang::name(l));
+                a.note(&format!("{name} נוספה לקולמוס."));
+            });
+        }
+    }
+    tell_more();
+    SHELF.with_borrow(Shelf::busy)
+}
+
+fn languages_changed() {
+    with(|a| a.settings_changed());
+    // after the click is over: the button that was clicked is replaced
+    dispatch2::DispatchQueue::main().exec_async(refresh);
+}
+
 /// Builds the controls anew, with what is so now.
 pub fn refresh() {
     let Some((window, controls)) = WINDOW.with_borrow(|w| w.clone()) else { return };
@@ -213,7 +289,7 @@ pub fn refresh() {
     let lack = missing();
     MISSING.set(lack);
     let steps = lack.iter().filter(|m| **m).count() as f64;
-    let high = BAND + steps * STEP + BODY;
+    let high = BAND + steps * STEP + places().high;
     let sheet: Retained<Sheet> = unsafe { msg_send![Sheet::alloc(mtm), initWithFrame: rect([0.0, 0.0, WIDE, high])] };
     build(&sheet, &controls, lack, mtm);
     // grows down: the title stays in its place
@@ -309,6 +385,7 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
     };
 
     let (right, left, half) = (24.0, 384.0, 312.0);
+    let Places { row, means, more: at_more, microphone, high } = places();
     let mut y = top + 14.0;
     text("שפות", &bold, &ink, [right, y, half, 18.0]);
     y += 26.0;
@@ -317,10 +394,16 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         check(lang::name(l), id, on.contains(l), [right, y, half - 100.0, 22.0]);
         button("▲", id + 1, [right + half - 96.0, y - 4.0, 48.0, 28.0]).setEnabled(i > 0);
         button("▼", id + 2, [right + half - 48.0, y - 4.0, 48.0, 28.0]).setEnabled(i + 1 < order.len());
-        y += 32.0;
+        y += row;
     }
-    text(&means(), &plain, &gray, [right, y + 4.0, half, 104.0]);
-    let y = top + BODY - 158.0;
+    text(&with(|a| a.prefs.means("שלמעלה")), &plain, &gray, [right, top + means[0], half, means[1]]);
+    let View { names, at, .. } = more();
+    let y = top + at_more;
+    choose(&names, at, MORE, [right, y, half - 96.0, 26.0]);
+    let b = button("להוריד", MORE_DO, [right + half - 90.0, y - 1.0, 90.0, 28.0]);
+    MORE_SAYS.set(Some((text("", &plain, &gray, [right, y + 30.0, half, 50.0]), b)));
+    tell_more();
+    let y = top + microphone;
     text("מיקרופון", &bold, &ink, [right, y, half, 18.0]);
     let mics = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
     choose(&mics.names, mics.at, MICROPHONE, [right, y + 22.0, half, 26.0]);
@@ -353,28 +436,12 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
         t.setDelegate(Some(ProtocolObject::from_ref(controls)));
     }
     scroll.setBorderType(NSBorderType::BezelBorder);
-    place(&scroll, [left, y + 24.0, half, 84.0]);
-    text("מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", &plain, &gray, [left, y + 114.0, half, 70.0]);
+    place(&scroll, [left, y + 24.0, half, top + high - 158.0 - y]);
+    text("מילה או שם בכל שורה, כדי שהמודל יטה לזהות אותם. שורה עם = מחליפה את מה שנשמע במה שייכתב:\nגיטהאב = GitHub", &plain, &gray, [left, top + high - 128.0, half, 70.0]);
     let about = format!("גרסה {}. קוד פתוח (Apache 2.0). מנוע: TinyASR של טלגרם ו-Silero VAD.", env!("CARGO_PKG_VERSION"));
-    let foot = top + BODY - 34.0;
+    let foot = top + high - 34.0;
     text(&about, &plain, &gray, [right, foot + 4.0, WIDE - 160.0, 18.0]);
     button("רישיונות", LICENSES, [WIDE - 120.0, foot - 2.0, 100.0, 28.0]);
-}
-
-/// What the choice of languages means, in words.
-fn means() -> String {
-    let circle = with(|a| a.prefs.circle());
-    if circle.len() > 1 {
-        let mut s = String::from("בתפריט שלמעלה אפשר לעבור ביניהן:");
-        for (i, c) in circle.iter().enumerate() {
-            s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
-        }
-        s
-    } else if circle[0].contains(',') {
-        "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
-    } else {
-        format!("רק {}.", lang::names(&circle[0]))
-    }
 }
 
 fn changed(sender: &NSControl) {
@@ -406,6 +473,12 @@ fn changed(sender: &NSControl) {
             check();
         }
         CHECK => check(),
+        MORE => {
+            let i = sender.downcast_ref::<NSPopUpButton>().map_or(0, |p| p.indexOfSelectedItem()).max(0) as usize;
+            SHELF.with_borrow_mut(|s| s.choose(i));
+            tell_more();
+        }
+        MORE_DO => press_more(),
         STARTUP => startup::set(on),
         UPDATES => with(|a| {
             a.prefs.updates = Some(on);
