@@ -1,6 +1,6 @@
 # קולמוס בחנות של Microsoft
 
-החנות מקבלת קובץ MSIX לא חתום, וחותמת עליו בעצמה. לכן מי שמתקין מהחנות לא רואה את האזהרה הכחולה. זה אותו `Kolmus.exe` שמתפרסם ב-GitHub, בתוך חבילה, וכשהוא רץ הוא מזהה לבד שהגיע מהחנות.
+החנות מקבלת קובץ MSIX לא חתום, וחותמת עליו בעצמה. לכן מי שמתקין מהחנות לא רואה את האזהרה הכחולה. זו אותה תוכנה שמתפרסמת ב-GitHub, וכשהיא רצה היא מזהה לבד שהגיעה מהחנות. רק מודלי הדיבור נמצאים בחבילה כקבצים ליד התוכנה, ולא בתוכה: הבדיקה האוטומטית של Microsoft קוראת את התוכנה כאילו היא טקסט, ובתוך 77 מגה של נתונים דחוסים היא מוצאת במקרה שמות של תוכנות, כמו CMD ו-Reg.
 
 ## מה עושים, לפי הסדר
 
@@ -57,13 +57,13 @@ The program runs as the current user (asInvoker), never asks for elevation, inst
 ### הסבר לבודק
 
 ```text
-No account is needed. The interface is in Hebrew; dictation works in Hebrew, English, Russian and Ukrainian.
+No account is needed. The interface is in Hebrew on a Hebrew Windows, and in English on any other; dictation works in Hebrew, English, Russian and Ukrainian. About 70 more languages can be added in the settings: their files are downloaded from GitHub, only when the button is pressed, and hold data and no code.
 
 1. Start the app. The settings window opens the first time, and an icon (yellow, with black bars) appears near the clock.
 2. Open Notepad and click in it.
 3. Hold Ctrl+Win, say a sentence in English, and let go. The text appears while you talk. If Windows asks about the microphone, allow it and try again.
 4. Pressing Space while holding goes on without holding; any key ends it. Esc cancels and deletes the text.
-5. To exit: click the icon near the clock and choose the last item (יציאה).
+5. To exit: click the icon near the clock and choose the last item (Quit, or יציאה).
 
 A working microphone is needed. The shortcut does not work while a program that runs as administrator is in front; this is a limit of Windows.
 ```
@@ -83,7 +83,7 @@ A working microphone is needed. The shortcut does not work while a program that 
 
 מחזיקים Ctrl+Win ומדברים. הטקסט נכתב במקום שהסמן נמצא, ומתקן את עצמו תוך כדי. עוזבים, וסיימת.
 
-עברית ואנגלית באותו משפט, וגם רוסית ואוקראינית. בהגדרות בוחרים באילו שפות מדברים.
+עברית ואנגלית באותו משפט, וגם רוסית ואוקראינית. בהגדרות בוחרים באילו שפות מדברים, ואפשר להוריד עוד כ-70 שפות.
 
 הקול והטקסט לא יוצאים מהמחשב. הזיהוי נעשה במודל שנמצא בתוך התוכנה, ולכן היא עובדת גם בלי אינטרנט. אין חשבון, אין מכסה ואין תשלום.
 
@@ -123,11 +123,11 @@ Hold Ctrl+Win and talk, and the text is typed where the cursor is. Hebrew, Engli
 **תיאור:**
 
 ```text
-Kolmus types what you say, in any program: a document, an email, a message or a form in the browser. The interface is in Hebrew.
+Kolmus types what you say, in any program: a document, an email, a message or a form in the browser. The interface is in Hebrew and English.
 
 Hold Ctrl+Win and talk. The text is typed where the cursor is, and corrects itself as you go. Let go, and you are done.
 
-Hebrew and English in the same sentence, and also Russian and Ukrainian. Choose the languages you speak in the settings.
+Hebrew and English in the same sentence, and also Russian and Ukrainian. Choose the languages you speak in the settings, and download any of about 70 more.
 
 Sound and text never leave the computer. The speech model is inside the app, so it also works without the internet. No account, no quota, no payment.
 
@@ -160,6 +160,7 @@ Choose a microphone and try it
 
 | | `Kolmus.exe` | מהחנות |
 |---|---|---|
+| מודלי הדיבור | בתוך הקובץ | קבצים לידו, בתיקייה `models` |
 | הפעלה עם Windows | שורה ב-Registry | משימה שרשומה ב-`AppxManifest.xml`. מי שכיבה אותה במנהל המשימות יכול להחזיר אותה רק בהגדרות Windows, וקולמוס פותח לו אותן |
 | הגדרות, מילון והכתבות אחרונות | `%APPDATA%\Kolmus` | `%LOCALAPPDATA%\Packages\<החבילה>\LocalState`. בפעם הראשונה הן מועתקות מהגרסה הרגילה, ובהסרה הן נמחקות |
 | גרסה חדשה | בדיקה מול GitHub, אם אישרו | החנות. אין בדיקה, אין שאלה, ואין שורה בהגדרות |

@@ -3,6 +3,7 @@
 
 use crate::speech::{self, Speech};
 use crate::mic::{self, Device, System};
+use crate::ui::fill;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -133,7 +134,7 @@ fn recognize(todo: Receiver<Job>, out: Out) {
         }
         if let Some((id, why)) = failed {
             open = None;
-            out.tell(News::Failed { id, why: format!("התמלול נכשל: {why}") });
+            out.tell(News::Failed { id, why: fill("dictation.failed", &[("why", &why)]) });
         }
     }
 }

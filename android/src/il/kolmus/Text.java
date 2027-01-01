@@ -13,7 +13,9 @@ final class Text {
     private Text() {}
     // a letter or digit on either side means we are inside a word (\b does not know Hebrew without flags)
     private static final String L = "(?<![\\p{L}\\p{N}])", R = "(?![\\p{L}\\p{N}])";
-    private static final Pattern FILLER = Pattern.compile(L + "(?:א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,}|[Uu]m+|[Uu]h+|[Hh]mm+)" + R + "[,.…]*\\s*");
+    private static final String ERM = "א+מ{2,}|אמ{2,}ם|אה{2,}|אהמ+|ה?מ{3,}";
+    private static final Pattern FILLER = Pattern.compile(L + "(?:" + ERM + "|[Uu]m+|[Uu]h+|[Hh]mm+)" + R + "[,.…]*\\s*");
+    private static final Pattern HEBREW_FILLER = Pattern.compile(L + "(?:" + ERM + ")" + R + "[,.…]*\\s*");
 // only when said on its own, between pauses: "add a new line to the table" stays as it is
     private static final Pattern NEW_LINE = Pattern.compile("(^|[.,?!:;])\\s*(?:שורה חדשה|[Nn]ew line)\\s*(?:[.,!]+\\s*|$)");
 
@@ -77,9 +79,15 @@ final class Text {
         }
     }
 
-    static String polish(String s, String dictionary, boolean fillers, boolean commands) {
+    static String polish(String s, String dictionary, boolean fillers, boolean commands) { return polish(s, dictionary, fillers, commands, "he,en"); }
+    /** choice: the languages it was said in. */
+    static String polish(String s, String dictionary, boolean fillers, boolean commands, String choice) {
         s = s.replaceAll("\\s*(?:\\.{3}|…)", "");   // the engine's mark for "stopped in mid-thought"; nobody dictates it
-        if (fillers) s = FILLER.matcher(s).replaceAll("");
+        s = s.replaceAll("([。？！።။։])\\.", "$1");   // the engine adds its own to a full stop of another writing
+        // "um" is a word in German and Portuguese, and maybe in others that are not in the app
+        boolean own = true;
+        for (String l : Lang.split(choice)) own &= Lang.own(l);
+        if (fillers) s = (own ? FILLER : HEBREW_FILLER).matcher(s).replaceAll("");
         if (commands) {
             Matcher m = NEW_LINE.matcher(s);
             StringBuffer b = new StringBuffer();
@@ -131,7 +139,13 @@ final class Text {
     static String join(CharSequence before, String text) {
         if (before == null || before.length() == 0 || text.isEmpty()) return text;
         char b = before.charAt(before.length() - 1);
+        if (dense(b) && dense(text.charAt(0))) return text;
         if (Character.isWhitespace(b) || "([{\"'«“‘@#/־-".indexOf(b) >= 0 || ".,?!;:)\n".indexOf(text.charAt(0)) >= 0) return text;
         return " " + text;
+    }
+    /** Of a writing without spaces between words: Chinese, Japanese, Thai, Lao, Burmese, Khmer. */
+    private static boolean dense(char c) {
+        return c >= 0x0E00 && c <= 0x0EFF || c >= 0x1000 && c <= 0x109F || c >= 0x1780 && c <= 0x17FF || c >= 0x3000 && c <= 0x30FF
+                || c >= 0x3400 && c <= 0x9FFF || c >= 0xFF00 && c <= 0xFFEF;
     }
 }

@@ -37,8 +37,9 @@ public class BubbleService extends AccessibilityService {
         bubble = new Bubble(this, prefs, engine, target);
         registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         running = this;
-        engine.warm(prefs.choice());
+        if (prefs.agreed()) engine.warm(prefs.choice());
         soon();
+        try { if (prefs.agreed()) GuideActivity.back(this); else GuideActivity.ask(this); } catch (RuntimeException e) { Log.w("Kolmus", e); }
     }
 
     @Override public boolean onUnbind(Intent i) { stop(); return super.onUnbind(i); }
@@ -61,8 +62,19 @@ public class BubbleService extends AccessibilityService {
     @Override public void onInterrupt() {}
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); soon(); }
 
+    /** Turns its own switch off, in the phone's settings. By name: Android 7 and later, and the jar is older. */
+    void off() {
+        try { AccessibilityService.class.getMethod("disableSelf").invoke(this); }
+        catch (ReflectiveOperationException e) { Log.w("Kolmus", e); }
+    }
+
     /** Something changed in the app. */
-    void settings() { nextLook = 0; if (bubble != null) { bubble.settings(); engine.warm(new Prefs(this).choice()); } }
+    void settings() { nextLook = 0; if (bubble != null) {
+        bubble.settings();
+        Prefs p = new Prefs(this);
+        if (p.agreed()) engine.warm(p.choice());
+        soon();
+    } }
 
     /** Window events come in bursts while a keyboard slides in, and the last one can miss its final height. */
     void soon() {
@@ -73,6 +85,7 @@ public class BubbleService extends AccessibilityService {
 
     private void check() {
         if (bubble == null) return;
+        if (!new Prefs(this).agreed()) { bubble.hide(); return; }
         updates();
         int top = keyboardTop();
         if (top >= 0 && target.wantsText()) bubble.show(top); else bubble.hide();
@@ -85,7 +98,7 @@ public class BubbleService extends AccessibilityService {
         if (now < nextLook) return;
         nextLook = now + Update.DAY / 24;
         final Prefs prefs = new Prefs(this);
-        if (!prefs.updates() || now >= prefs.looked() && now - prefs.looked() < Update.DAY) return;
+        if (!Update.possible(this) || !prefs.updates() || now >= prefs.looked() && now - prefs.looked() < Update.DAY) return;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -99,7 +112,7 @@ public class BubbleService extends AccessibilityService {
     private void found(Prefs prefs, long now, String newest) {
         boolean tell = running == this && !newest.equals(prefs.newest()) && Update.newer(newest, MainActivity.version(this));
         prefs.looked(now, newest);
-        if (tell) Toast.makeText(this, "יש גרסה חדשה של קולמוס: " + newest + ". ההורדה מתוך האפליקציה.", Toast.LENGTH_LONG).show();
+        if (tell) Toast.makeText(this, getString(R.string.new_version_notice, newest), Toast.LENGTH_LONG).show();
     }
 
     /** The y of the keyboard's upper edge on the screen, or -1 when none is open. */

@@ -1,6 +1,7 @@
 //! Settings, the dictionary and the last dictations: three plain text files, in %APPDATA%\Kolmus on Windows and in
 //! ~/Library/Application Support/Kolmus on a Mac.
 
+use crate::ui::{fill, t};
 use crate::{lang, pack};
 use crate::mic::Device;
 use std::fs;
@@ -17,6 +18,8 @@ pub struct Prefs {
     /// The downloaded languages, each with its file in place.
     pub added: Vec<&'static str>,
     choice: String,
+    /// The language of the interface, a code of ui::languages(). Empty: the system's.
+    pub interface: String,
     /// Which of the shortcuts that the app offers, and their names in the file.
     pub shortcut: usize,
     shortcuts: &'static [&'static str],
@@ -71,6 +74,7 @@ impl Prefs {
             on,
             added,
             choice: get("choice").unwrap_or_default(),
+            interface: get("interface").unwrap_or_default(),
             shortcut: shortcuts.iter().position(|s| *s == name).unwrap_or(0),
             shortcuts,
             microphone: get("microphone").filter(|m| !m.is_empty()).map(|id| Device { id, name: get("microphone_name").unwrap_or_default() }),
@@ -102,6 +106,9 @@ impl Prefs {
             ("count", self.count.to_string()),
             ("first_ones", self.first_ones.to_string()),
         ];
+        if !self.interface.is_empty() {
+            s.push(("interface", self.interface.clone()));
+        }
         if let Some(m) = &self.microphone {
             s.extend([("microphone", m.id.clone()), ("microphone_name", m.name.clone())]);
         }
@@ -153,22 +160,23 @@ impl Prefs {
         self.choice = choice.into();
     }
 
-    /// What the choice of languages means, in words. `menu`: where that is. With more languages in the list there is less
-    /// room, and it is at most three lines.
-    pub fn means(&self, menu: &str) -> String {
+    /// What the choice of languages means, in words. `list` goes before each choice of the menu, and `many` stands in place
+    /// of both when the list of languages leaves less room: it is at most three lines.
+    pub fn means(&self, list: &str, many: &str) -> String {
         let circle = self.circle();
         if circle.len() > 1 && circle.len() <= 3 && self.order.len() == lang::ALL.len() {
-            let mut s = format!("בתפריט {menu} אפשר לעבור ביניהן:");
+            let mut s = list.to_string();
             for (i, c) in circle.iter().enumerate() {
-                s += &format!("\n{}. {} {}", i + 1, if i == 0 { "ביחד:" } else { "רק" }, lang::names(c));
+                let text = if i == 0 { "settings.together" } else { "settings.only" };
+                s += &format!("\n{}. {}", i + 1, fill(text, &[("languages", &lang::names(c))]));
             }
             s
         } else if circle.len() > 1 {
-            format!("בתפריט {menu} אפשר לעבור ביניהן: כולן ביחד, או כל אחת לבד.")
+            many.into()
         } else if circle[0].contains(',') {
-            "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.".into()
+            t("settings.detect").into()
         } else {
-            format!("רק {}.", lang::names(&circle[0]))
+            fill("settings.one", &[("languages", &lang::names(&circle[0]))])
         }
     }
 
@@ -220,6 +228,8 @@ mod tests {
         p.commands = false;
         assert!(p.updates.is_none() && { p.save(); load().updates.is_none() }, "not asked is not no");
         p.updates = Some(true);
+        assert!(load().interface.is_empty());
+        p.interface = "en".into();
         p.newest = "2.0".into();
         assert!(load().microphone.is_none());
         p.microphone = Some(Device { id: r"{0.0.1.00000000}.{a=b}".into(), name: "Headset (USB = 2)".into() });
@@ -230,15 +240,15 @@ mod tests {
         let mut q = load();
         assert_eq!((q.count, q.first_ones), (0, 1));
         assert_eq!(q.microphone, p.microphone);
-        assert!(q.updates == Some(true) && q.newest == "2.0");
+        assert!(q.updates == Some(true) && q.newest == "2.0" && q.interface == "en");
         assert!(!q.first && !q.commands && q.fillers && q.shortcut == 2 && q.choice() == "he" && q.dictionary == p.dictionary);
         assert_eq!((q.circle(), q.recent.clone()), (vec!["en,he".to_string(), "en".into(), "he".into()], vec!["שורה\nועוד".to_string()]));
         q.on.clear();
         assert_eq!((q.circle(), q.choice()), (vec!["en,he,ru,uk".to_string()], "en,he,ru,uk".to_string()));
         q.on = vec!["he", "en"];
-        assert_eq!(q.means("כאן"), "בתפריט כאן אפשר לעבור ביניהן:\n1. ביחד: אנגלית, עברית\n2. רק אנגלית\n3. רק עברית");
+        assert_eq!(q.means("list:", "many"), "list:\n1. ביחד: אנגלית, עברית\n2. רק אנגלית\n3. רק עברית");
         q.on.push("ru");
-        assert!(!q.means("כאן").contains('\n'));
+        assert_eq!(q.means("list:", "many"), "many");
         q.history = false;
         q.remember("סוד", true);
         assert!(load().recent.is_empty());

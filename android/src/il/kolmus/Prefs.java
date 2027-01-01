@@ -12,13 +12,25 @@ final class Prefs {
     private static final int KEEP = 20;
     private final SharedPreferences p;
 
-    Prefs(Context c) { p = c.getSharedPreferences("kolmus", Context.MODE_PRIVATE); }
+    private final boolean play;   // the version for Google Play
+    Prefs(Context c) { p = c.getSharedPreferences("kolmus", Context.MODE_PRIVATE); play = c.getResources().getBoolean(R.bool.play); }
 
     /** All languages, in the user's order. */
     List<String> order() {
-        List<String> l = Lang.split(p.getString("order", ""));
-        for (String s : Lang.ALL) if (!l.contains(s)) l.add(s);
-        return l;
+        return Lang.order(p.getString("order", ""), added());
+    }
+    /** The downloaded languages, each with its pack in place. */
+    List<String> added() { return Lang.split(p.getString("added", "")); }
+    /** And it is on: the user has just asked for it. */
+    void add(String lang) {
+        List<String> l = added();
+        if (!l.contains(lang)) l.add(lang);
+        p.edit().putString("added", Lang.join(l)).putBoolean("on." + lang, true).commit();
+    }
+    void remove(String lang) {
+        List<String> l = added();
+        l.remove(lang);
+        p.edit().putString("added", Lang.join(l)).remove("on." + lang).commit();
     }
     boolean on(String lang) { return p.getBoolean("on." + lang, lang.equals("he") || lang.equals("en")); }
     void on(String lang, boolean v) { p.edit().putBoolean("on." + lang, v).apply(); }
@@ -58,6 +70,13 @@ final class Prefs {
     int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
+    /** Agreed to what the accessibility service reads (Guide.WHY). Until then the bubble does not work. Who used the app
+     *  before there was a guide has turned the service on knowingly, and has the models unpacked; but Google wants
+     *  everyone asked. */
+    boolean agreed() { return p.getBoolean("agreed", !play && p.contains("unpacked")); }
+    /** The guide was opened once by itself. */
+    boolean guided() { return p.getBoolean("guided", false); }
+
     /** Looking for newer versions: off until the user says yes. */
     boolean updates() { return p.getBoolean("updates", false); }
     boolean askedAboutUpdates() { return p.contains("updates"); }
@@ -74,7 +93,10 @@ final class Prefs {
     JSONArray recent() {
         try { return new JSONArray(p.getString("recent", "[]")); } catch (JSONException e) { return new JSONArray(); }
     }
+    /** How many dictations there were, for a report that the user may send. */
+    int dictated() { return p.getInt("dictated", 0); }
     void remember(String text) {
+        p.edit().putInt("dictated", dictated() + 1).apply();
         if (!history()) return;
         JSONArray old = recent(), now = new JSONArray().put(text);
         for (int i = 0; i < old.length() && i < KEEP - 1; i++) now.put(old.optString(i));

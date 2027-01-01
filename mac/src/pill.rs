@@ -1,6 +1,7 @@
 //! The small dark strip at the bottom of the screen: that it listens, how loud, and what there is to say. It never takes
 //! the focus, and clicks go through it.
 
+use kolmus_core::ui::{rtl, t};
 use kolmus_core::{dictation::Show, mic};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -49,7 +50,7 @@ define_class!(
 
 fn words(text: &str) -> Retained<NSAttributedString> {
     let style = NSMutableParagraphStyle::new();
-    style.setBaseWritingDirection(NSWritingDirection::RightToLeft);
+    style.setBaseWritingDirection(if rtl() { NSWritingDirection::RightToLeft } else { NSWritingDirection::LeftToRight });
     let font = NSFont::systemFontOfSize_weight(13.5, unsafe { NSFontWeightSemibold });
     let white = color(WHITE, 1.0);
     let keys: [&NSString; 3] = unsafe { [NSFontAttributeName, NSForegroundColorAttributeName, NSParagraphStyleAttributeName] };
@@ -78,8 +79,8 @@ impl Look {
     fn text(&self) -> String {
         match &self.show {
             Show::Listen { text, .. } if !text.is_empty() => tail(text, 64),
-            Show::Listen { free: true, .. } => "כל מקש מסיים, Esc מבטל".into(),
-            Show::Listen { tell: true, .. } => "רווח: להמשיך בלי להחזיק".into(),
+            Show::Listen { free: true, .. } => t("strip.free").into(),
+            Show::Listen { tell: true, .. } => t("strip.space").into(),
             Show::Note(t) => t.clone(),
             _ => String::new(),
         }
@@ -93,6 +94,8 @@ impl Look {
 
     fn draw(&self, size: NSSize) {
         let (w, h) = (size.width, size.height);
+        // places are counted from the right, and are turned over when the interface runs from the left
+        let bar = |x0, y0, x1, y1, r, c, a| if rtl() { bar(x0, y0, x1, y1, r, c, a) } else { bar(w - x1, y0, w - x0, y1, r, c, a) };
         bar(0.0, 0.0, w, h, h / 2.0, INK, 0.95);
         let mut right = w - 16.0;
         if let Show::Listen { free, .. } = self.show {
@@ -117,7 +120,7 @@ impl Look {
         if !t.is_empty() {
             let t = words(&t);
             let s = t.size();
-            t.drawAtPoint(NSPoint::new(right - s.width, (h - s.height) / 2.0));
+            t.drawAtPoint(NSPoint::new(if rtl() { right - s.width } else { w - right }, (h - s.height) / 2.0));
         }
     }
 }

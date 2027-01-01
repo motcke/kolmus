@@ -1,6 +1,349 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the app in English, for translators and for phones in a language that is not here. How to translate: docs/translating.md.
+     %1$s and %2$s are filled in by the app, and have to stay. *Stars* make the words between them bold. \n starts a new line. -->
 <resources>
-    <string name="app">קולמוס</string>
-    <string name="service_summary">בועת הכתבה מעל המקלדת</string>
-    <string name="service_description">קולמוס מציג בועה כשהמקלדת פתוחה, ומקליד בשדה הפעיל את מה שאמרת. הוא בודק אם יש מקלדת פתוחה, אם השדה הוא שדה סיסמה, ומה התו שלפני הסמן. התמלול נעשה בטלפון, והקול והטקסט לא יוצאים ממנו.</string>
+    <!-- ===== In the phone's accessibility settings ===== -->
+    <!-- The line under the name of the app in the list of accessibility services -->
+    <string name="service_summary">A dictation bubble above the keyboard</string>
+    <!-- What the accessibility service does, shown by Android before it is turned on. Say exactly this, no more and no less -->
+    <string name="service_description">Kolmus shows a bubble while the keyboard is open, and types what you said into the active field. It checks whether a keyboard is open, whether the field is a password field, and what is written near the cursor (in Android 11 and 12: the text in the field). The transcription is done on the phone, and the voice and the text do not leave it.</string>
+
+    <!-- ===== Shared by the screens ===== -->
+    <!-- A page of Android's settings did not open -->
+    <string name="page_not_opened">The page did not open. You can get to it from the phone’s settings.</string>
+    <string name="open_app_info">Open the app’s details</string>
+    <!-- First in a numbered list of things to do. The button is at the bottom of the screen -->
+    <string name="do_press">1. Tap the button below.</string>
+    <!-- The sign between the items of a list, without the space after it: English, Hebrew -->
+    <string name="comma">,</string>
+    <!-- Refuses a question -->
+    <string name="no">No</string>
+    <string name="close">Close</string>
+    <!-- Megabytes: 38 MB -->
+    <string name="mega">%1$s MB</string>
+
+    <!-- ===== Names that Android itself shows, in its settings and questions. Write them exactly as Android does in this language ===== -->
+    <!-- A section in the accessibility settings of Samsung phones and some others -->
+    <string name="ui_installed_apps">Installed apps</string>
+    <!-- The same section on other phones, as Google’s -->
+    <string name="ui_downloaded_apps">Downloaded apps</string>
+    <!-- The button that confirms turning on an accessibility service -->
+    <string name="ui_allow">Allow</string>
+    <!-- A line in the page of an app in the settings -->
+    <string name="ui_permissions">Permissions</string>
+    <!-- One of the permissions -->
+    <string name="ui_microphone">Microphone</string>
+    <!-- A choice in the page of the microphone permission in the settings -->
+    <string name="ui_only_while_using">Allow only while using the app</string>
+    <!-- A button in the question whether to let the app record -->
+    <string name="ui_while_using">While using the app</string>
+    <!-- An item in the menu of three dots in the page of an app -->
+    <string name="ui_restricted">Allow restricted settings</string>
+    <!-- A switch in the page of an app, from Android 13 -->
+    <string name="ui_manage_unused">Manage app if unused</string>
+    <!-- The same switch in Android 11 and 12 -->
+    <string name="ui_remove_unused">Remove permissions if app isn’t used</string>
+
+    <!-- ===== Only in the pictures of the guide, which guide/pictures.py draws. Also as Android shows them ===== -->
+    <string name="pic_record">Allow Kolmus to record audio?</string>
+    <string name="pic_once">Only this time</string>
+    <string name="pic_dont_allow">Don’t allow</string>
+    <!-- The title of the accessibility settings -->
+    <string name="pic_accessibility">Accessibility</string>
+    <string name="pic_denied">App was denied access</string>
+    <string name="pic_close">Close</string>
+    <!-- The title of the page of an app in the settings -->
+    <string name="pic_app_info">App info</string>
+    <!-- A short message that somebody has typed -->
+    <string name="pic_sentence">See you tomorrow at eight</string>
+
+    <!-- ===== The setup guide ===== -->
+    <!-- Above the title of a page -->
+    <string name="step_of">Step %1$s of %2$s</string>
+    <!-- The disclosure that Google Play requires: why_title to why_refuse. Every language has to say exactly the same, without adding or leaving out anything. The *stars* make bold -->
+    <string name="why_title">Why accessibility permission is needed</string>
+    <!-- Keep the words AccessibilityService API as they are -->
+    <string name="why_intro">Kolmus uses Android’s accessibility service (AccessibilityService API) to show the bubble above your keyboard and to type for you, in any app, also when Kolmus itself is closed. This is convenient for everyone, and helps especially those who find typing hard.</string>
+    <string name="why_reads">*What it reads:*</string>
+    <string name="why_keyboard">• Whether a keyboard is open, and where it is on the screen.</string>
+    <string name="why_field">• What kind of field is active, so as not to appear in a field for a password or a number.</string>
+    <string name="why_character">• The character before the cursor, and the selected text if there is any, to know whether a space is needed.</string>
+    <!-- In Android 11 and 12, in place of the line about the character -->
+    <string name="why_text">• The text in the active field, to add what you said where the cursor is.</string>
+    <string name="why_does">*What it does:* puts what you dictated into the field, or copies it to the clipboard if there is nowhere to put it.</string>
+    <string name="why_not_kept">What is read through accessibility is not stored, and is not sent anywhere.</string>
+    <string name="why_agree">I agree, continue</string>
+    <string name="why_refuse">Not now</string>
+    <!-- A title, and a button -->
+    <string name="mic_allow">Allow the microphone</string>
+    <string name="mic_by_hand">Android will not ask again, so allow it by hand:</string>
+    <!-- %1$s: Permissions, %2$s: Microphone, as Android names them -->
+    <string name="mic_enter">2. Go to *%1$s*, and then *%2$s*.</string>
+    <!-- %1$s: Allow only while using the app -->
+    <string name="mic_choose">3. Choose *%1$s*, and come back here.</string>
+    <!-- %1$s: While using the app -->
+    <string name="mic_ask">Android will ask whether to allow recording. Choose *%1$s*.</string>
+    <string name="mic_when">Recording happens only while you dictate, and all of the transcription is done on the phone.</string>
+    <!-- A title: the switch is on, but Android does not run the service -->
+    <string name="stuck_title">Turn it on again</string>
+    <string name="stuck_why">Accessibility is switched on, but Android is not running it.</string>
+    <string name="stuck_switch">2. Go to *Kolmus*, turn the switch off, wait a second, and turn it on again.</string>
+    <string name="open_accessibility">Open accessibility settings</string>
+    <string name="on_title">Turn on Kolmus</string>
+    <string name="on_released">If you have released the block, it will now turn on.</string>
+    <string name="on_warning">*Note:* you did not install Kolmus from a store, so Android will probably block the first try. This is expected, and you need to try anyway.</string>
+    <!-- %1$s: Installed apps -->
+    <string name="on_open">1. Tap the button below, and go to *%1$s*.</string>
+    <!-- Comes right after on_open. %1$s: Downloaded apps -->
+    <string name="on_or">If there is no such name, look for *%1$s*.</string>
+    <!-- %1$s: Allow -->
+    <string name="on_switch">2. Go to *Kolmus*, turn on the switch, and confirm with *%1$s*.</string>
+    <!-- In place of on_switch, when Android will probably block. Grey: the row of Kolmus in the list of accessibility -->
+    <string name="on_grey">2. Tap *Kolmus* in the list, *even if it is grey*. Without this tap, the three dots will not appear in the next step.</string>
+    <!-- Under a picture of the message that Android shows. %1$s: Allow -->
+    <string name="on_grey_next">3. If a message like this appears, close it and come back here. The next screen will show how to release the block. If a switch opens instead, turn it on and confirm with *%1$s*.</string>
+    <!-- A button: releasing the block did not help -->
+    <string name="still_blocked">Still blocked</string>
+    <!-- A button: Android has blocked the first try -->
+    <string name="was_blocked">I was already blocked</string>
+    <string name="blocked_title">Did Android block it? Release it once</string>
+    <!-- %1$s: the button "Try turning it on again" -->
+    <string name="blocked_message">1. Did you tap *Kolmus* in the accessibility list, even though it is grey, and get a message like this? Close it. If you have not tapped it yet, choose *%1$s* below. Without that tap, the three dots will not appear.</string>
+    <!-- %1$s: Allow restricted settings -->
+    <string name="blocked_menu">2. Tap the button below. In the top corner tap the *three dots*, and choose *%1$s*.</string>
+    <string name="blocked_confirm">3. Confirm with your fingerprint or code, and come back here.</string>
+    <string name="blocked_no_dots">No three dots? They appear only after a try that was blocked. On some phones the option is at the bottom of the page.</string>
+    <string name="blocked_retry">Try turning it on again</string>
+    <string name="try_title">All set, let’s try it</string>
+    <string name="try_how">Tap the field. When the keyboard opens, tap the bubble, say a sentence, and tap the bubble again.</string>
+    <!-- The hint in an empty field -->
+    <string name="try_here">Tap here</string>
+    <string name="try_works">Great, it works!</string>
+    <!-- The button that ends the guide -->
+    <string name="finish">Done</string>
+
+    <!-- ===== Reporting a problem, by mail ===== -->
+    <string name="guide_report">Something not working? Report a problem</string>
+    <string name="report_problem">Report a problem</string>
+    <!-- The subject of the mail -->
+    <string name="report_subject">A problem in Kolmus</string>
+    <!-- In the mail, the user writes the answer under it -->
+    <string name="report_happened">What happened?</string>
+    <string name="report_before">What did you do before that?</string>
+    <!-- In the mail, above lines in English -->
+    <string name="report_filled">Details that Kolmus filled in, you can delete them</string>
+    <!-- The title of the list of apps to send with. %1$s: a mail address -->
+    <string name="report_share">Reporting a problem. You can send it to %1$s</string>
+
+    <!-- ===== The main screen ===== -->
+    <string name="tagline">Speak instead of typing, in any app. No quota, and your voice does not leave the phone.</string>
+    <string name="try_head">Try it here</string>
+    <string name="try_hint">Tap here, and when the keyboard opens, tap the bubble and speak</string>
+    <string name="bubble_tap">Short tap: speak freely, and the words appear as you go. Another tap in the same place puts the text in. The X cancels.</string>
+    <string name="bubble_hold">Long press: speak for as long as your finger is on the bubble.</string>
+    <string name="bubble_drag">Drag: moves the bubble.</string>
+    <string name="bubble_label">The small label on the bubble: changes the language, among those you choose below.</string>
+    <string name="dictionary_head">Personal dictionary</string>
+    <!-- An example for an empty field. First line: a name or a rare word of this language. Second line: how a word may be heard = how to write it -->
+    <string name="dictionary_hint">Siobhan\nget hub = GitHub</string>
+    <string name="dictionary_note">One word or name on each line, so that the model leans towards recognizing it. A line with = replaces what was heard with what to write.</string>
+    <string name="languages_head">Languages</string>
+    <string name="settings_head">Settings</string>
+    <!-- The black background of the bubble while it waits. %1$s: a number. Write %% for the percent sign -->
+    <string name="see_through">Transparency of the black background while waiting: %1$s%%</string>
+    <!-- The same, read aloud for the slider -->
+    <string name="see_through_label">Transparency of the black background while waiting</string>
+    <!-- A switch. It works only for these sounds in English, and for the Hebrew ones, whatever the language of the app -->
+    <string name="fillers">Leave out “um” and “uh”</string>
+    <!-- A switch. The words are said in English (or in Hebrew), whatever the language of the app -->
+    <string name="commands">“New line” starts a new line</string>
+    <string name="history">Keep the latest dictations on the phone</string>
+    <string name="updates">Look on the internet for a new version</string>
+    <string name="updates_note">Once a day, with GitHub. Other than that, Kolmus uses the internet only when you download a language.</string>
+    <string name="recent_head">Latest dictations</string>
+    <string name="about">Version %1$s. Open source, under the Apache 2.0 license. Engine and models: TinyASR by Telegram (Apache 2.0) and Silero VAD (MIT).</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="licenses">Licenses</string>
+    <string name="ask_updates_title">Look for a new version?</string>
+    <string name="ask_updates">Kolmus connects to the internet only if you allow it: when you download another language, and to look once a day whether a new version is out. Allow this check?\n\nIn any case, what you say does not leave the phone. You can change this in the settings.</string>
+    <string name="ask_updates_yes">Yes, look</string>
+    <!-- %1$s: a number, 1.5 -->
+    <string name="new_version">There is a new version: %1$s</string>
+    <string name="new_version_how">The download opens in the browser, and you install it over the existing version. Your settings are kept.</string>
+    <!-- A button -->
+    <string name="download">Download</string>
+    <!-- The same, as the answer to ask_download_title -->
+    <string name="download_yes">Download</string>
+    <string name="unfinished">Setup is not finished</string>
+    <string name="no_accessibility">Without accessibility permission the bubble does not appear.</string>
+    <string name="no_mic">The microphone is not allowed yet.</string>
+    <string name="not_on">Kolmus is not turned on yet in accessibility.</string>
+    <string name="go_on">Continue setup</string>
+    <string name="all_ready">All set. The bubble will appear every time the keyboard opens.</string>
+    <string name="keep_title">Recommended: keep the permissions</string>
+    <string name="keep_why">Android cancels the permissions of an app that is not opened for a long time, even if the bubble is in use.</string>
+    <!-- %1$s: Manage app if unused, or Remove permissions if app isn’t used -->
+    <string name="keep_off">2. Turn off *%1$s*.</string>
+    <!-- Read aloud for the arrows by each language. %1$s: its name -->
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <!-- Above a numbered list -->
+    <string name="circle_title">The label on the bubble goes around in a circle:</string>
+    <!-- In the list. %1$s: names of languages -->
+    <string name="circle_together">together: %1$s</string>
+    <!-- In the list. %1$s: the name of a language -->
+    <string name="circle_only">only %1$s</string>
+    <string name="none_chosen">No language is chosen, so Kolmus tells by itself among all of them. It is better to choose your languages: that way it makes fewer mistakes.</string>
+    <string name="one_chosen">Only %1$s. There is no language label on the bubble.</string>
+    <!-- A button, and a title -->
+    <string name="more_languages">More languages</string>
+    <string name="recent_empty">None yet. If an app refuses to take text, you can copy it from here.</string>
+    <string name="copied">Copied</string>
+    <string name="clear_all">Delete all</string>
+    <!-- In the notice when a newer version came out. %1$s: a number, 1.5 -->
+    <string name="new_version_notice">There is a new version of Kolmus: %1$s. Download it from inside the app.</string>
+
+    <!-- ===== The screen More languages ===== -->
+    <string name="languages_how">The file of a language comes from GitHub once, only when you ask. After that it works without internet, and your voice does not leave the phone. Accuracy differs from one language to another.</string>
+    <!-- %1$s in all of these: the name of a language. The short ones are buttons, the others are read aloud for them -->
+    <string name="remove">Remove</string>
+    <string name="remove_language">Remove %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_download">Cancel the download</string>
+    <string name="file_here">The file is already on the phone</string>
+    <string name="add">Add</string>
+    <string name="add_language">Add %1$s</string>
+    <string name="file_coming">In the file that is being downloaded now</string>
+    <!-- %1$s: a number, %2$s: a size, 38 MB -->
+    <string name="stopped_at">The download stopped at %1$s of %2$s</string>
+    <!-- %1$s: a size, 38 MB. %2$s: names of languages -->
+    <string name="shared_file">%1$s, a file shared with %2$s</string>
+    <!-- Go on with a download that stopped -->
+    <string name="resume">Resume</string>
+    <string name="again">Again</string>
+    <string name="download_language">Download %1$s</string>
+    <string name="delete">Delete</string>
+    <string name="delete_part">Delete what was downloaded</string>
+    <string name="cancelling">Cancelling…</string>
+    <string name="checking">Checking the file…</string>
+    <!-- A download. %1$s: a number, %2$s: a size, 38 MB -->
+    <string name="came_of">%1$s of %2$s</string>
+    <string name="one_at_a_time">You can download one language at a time.</string>
+    <string name="ask_download_title">Download %1$s?</string>
+    <!-- %1$s and %2$s: sizes, 38 MB -->
+    <string name="ask_download">Kolmus will connect to the internet and download %1$s from GitHub. Wi-Fi is recommended.\n\nOn the phone the language will take up %2$s.</string>
+    <string name="download_failed">The download failed: %1$s</string>
+    <string name="language_added">%1$s was added to Kolmus.</string>
+    <string name="ask_remove_title">Remove %1$s?</string>
+    <!-- %1$s: a size, 38 MB -->
+    <string name="remove_last">The file will be deleted, and %1$s will be freed. To get the language back you will have to download it again.</string>
+    <string name="remove_shared">The file stays, because another language uses it.</string>
+    <!-- %1$s: a number -->
+    <string name="no_room">There is not enough room on the phone. Another %1$s MB have to be freed.</string>
+    <!-- %1$s: a number that the server answered, 404 -->
+    <string name="not_available">The file is not available right now, or is blocked on this network (%1$s).</string>
+    <string name="wrong_file">Something else came in place of the file. It may be blocked on this network.</string>
+    <string name="connection_cut">The connection was cut. What was downloaded is kept, and you can resume.</string>
+    <string name="no_internet">There is no internet connection, or it is blocked.</string>
+    <string name="not_read">The file could not be read.</string>
+    <string name="damaged">The file arrived damaged, and was deleted. Try again.</string>
+    <string name="not_written">Writing to the phone failed. There may not be enough room.</string>
+
+    <!-- ===== The bubble ===== -->
+    <!-- Read aloud for the bubble -->
+    <string name="dictation">Dictation</string>
+    <string name="listening">Listening…</string>
+    <!-- On the label of the bubble: all the languages. At most 5 letters -->
+    <string name="all">All</string>
+    <string name="need_mic">Kolmus has to be allowed to use the microphone</string>
+    <string name="mic_mute">The microphone gave complete silence. Check that it is not blocked in the quick settings.</string>
+    <string name="no_speech">I did not hear any speech</string>
+    <string name="no_field">I did not find a text field. The text was copied, and you can paste it.</string>
+    <string name="mic_busy">The microphone cannot be used. Another app may be using it.</string>
+    <!-- %1$s in these: a technical message in English, or file_missing -->
+    <string name="model_failed">Loading the model failed: %1$s</string>
+    <string name="engine_failed">The engine did not load on this phone: %1$s</string>
+    <string name="speech_failed">The transcription failed: %1$s</string>
+    <!-- %1$s: the name of a language -->
+    <string name="file_missing">a file of %1$s is missing</string>
+
+    <!-- ===== Names of languages, as in a list ===== -->
+    <string name="lang_he">Hebrew</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ru">Russian</string>
+    <string name="lang_uk">Ukrainian</string>
+    <string name="lang_am">Amharic</string>
+    <string name="lang_ar">Arabic</string>
+    <string name="lang_be">Belarusian</string>
+    <string name="lang_bg">Bulgarian</string>
+    <string name="lang_sr">Serbian (Cyrillic)</string>
+    <string name="lang_sr_latn">Serbian (Latin)</string>
+    <string name="lang_hr">Croatian</string>
+    <string name="lang_bs">Bosnian</string>
+    <string name="lang_sl">Slovenian</string>
+    <string name="lang_mk">Macedonian</string>
+    <string name="lang_bn">Bengali</string>
+    <string name="lang_el">Greek</string>
+    <string name="lang_es">Spanish</string>
+    <string name="lang_it">Italian</string>
+    <string name="lang_pt">Portuguese</string>
+    <string name="lang_km">Khmer</string>
+    <string name="lang_fa">Persian</string>
+    <string name="lang_fr">French</string>
+    <string name="lang_de">German</string>
+    <string name="lang_gu">Gujarati</string>
+    <string name="lang_pa">Punjabi</string>
+    <string name="lang_si">Sinhala</string>
+    <string name="lang_or">Odia</string>
+    <string name="lang_as">Assamese</string>
+    <string name="lang_hi">Hindi</string>
+    <string name="lang_mr">Marathi</string>
+    <string name="lang_ur">Urdu</string>
+    <string name="lang_hu">Hungarian</string>
+    <string name="lang_fi">Finnish</string>
+    <string name="lang_et">Estonian</string>
+    <string name="lang_id">Indonesian</string>
+    <string name="lang_ms">Malay</string>
+    <string name="lang_ja">Japanese</string>
+    <string name="lang_ka">Georgian</string>
+    <string name="lang_hy">Armenian</string>
+    <string name="lang_kk">Kazakh</string>
+    <string name="lang_ky">Kyrgyz</string>
+    <string name="lang_ko">Korean</string>
+    <string name="lang_ku_kurmanji">Kurdish (Kurmanji)</string>
+    <string name="lang_ku_sorani">Kurdish (Sorani)</string>
+    <string name="lang_lt">Lithuanian</string>
+    <string name="lang_lv">Latvian</string>
+    <string name="lang_mn">Mongolian</string>
+    <string name="lang_my">Burmese</string>
+    <string name="lang_nl">Dutch</string>
+    <string name="lang_sv">Swedish</string>
+    <string name="lang_no_bokmal">Norwegian (Bokmål)</string>
+    <string name="lang_no_nynorsk">Norwegian (Nynorsk)</string>
+    <string name="lang_da">Danish</string>
+    <string name="lang_is">Icelandic</string>
+    <string name="lang_af">Afrikaans</string>
+    <string name="lang_pl">Polish</string>
+    <string name="lang_cs">Czech</string>
+    <string name="lang_sk">Slovak</string>
+    <string name="lang_ro">Romanian</string>
+    <string name="lang_sq">Albanian</string>
+    <string name="lang_ta">Tamil</string>
+    <string name="lang_te">Telugu</string>
+    <string name="lang_kn">Kannada</string>
+    <string name="lang_ml">Malayalam</string>
+    <string name="lang_tg">Tajik</string>
+    <string name="lang_th">Thai</string>
+    <string name="lang_lo">Lao</string>
+    <string name="lang_tk">Turkmen</string>
+    <string name="lang_tr">Turkish</string>
+    <string name="lang_az">Azerbaijani</string>
+    <string name="lang_tt">Tatar</string>
+    <string name="lang_ba">Bashkir</string>
+    <string name="lang_uz_latn">Uzbek (Latin)</string>
+    <string name="lang_uz_cyrl">Uzbek (Cyrillic)</string>
+    <string name="lang_vi">Vietnamese</string>
+    <string name="lang_yue">Cantonese</string>
+    <string name="lang_zh_hans">Chinese (Simplified)</string>
+    <string name="lang_zh_hant">Chinese (Traditional)</string>
 </resources>

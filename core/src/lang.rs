@@ -2,10 +2,9 @@
 //! "he,en": one language, or several together, which are then told apart sentence by sentence.
 //! ALL is what the app comes with; the languages of pack.rs are downloaded. The same rules as android/src/il/kolmus/Lang.java.
 
-use crate::pack;
+use crate::{pack, ui::t};
 
 pub const ALL: [&str; 4] = ["he", "en", "ru", "uk"];
-const NAMES: [&str; 4] = ["עברית", "אנגלית", "רוסית", "אוקראינית"];
 
 /// Most that can be in the list at once: each has a row in the settings, and a model in memory once it was used.
 pub const MOST: usize = 8;
@@ -31,9 +30,15 @@ pub fn split(choice: &str) -> Vec<&'static str> {
     l
 }
 
+/// In the language of the interface.
 pub fn name(code: &str) -> &'static str {
-    let added = || pack::languages().find(|l| l.0 == code).map_or("", |l| l.1);
-    ALL.iter().position(|c| *c == code).map_or_else(added, |i| NAMES[i])
+    match code {
+        "he" => t("language.he"),
+        "en" => t("language.en"),
+        "ru" => t("language.ru"),
+        "uk" => t("language.uk"),
+        _ => pack::languages().find(|l| l.0 == code).map_or("", |l| t(l.1)),
+    }
 }
 
 pub fn names(choice: &str) -> String {

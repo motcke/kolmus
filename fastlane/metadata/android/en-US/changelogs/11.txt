@@ -1,0 +1,3 @@
+- A setup guide with pictures: the microphone, accessibility, and a first dictation.
+- A page that explains what the accessibility service reads. The bubble does not appear until you agree.
+- Built for Android 16.

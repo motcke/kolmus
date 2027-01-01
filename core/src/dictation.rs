@@ -4,6 +4,7 @@ use crate::engine::{Engine, News, Take};
 use crate::mic::System;
 use crate::prefs::Prefs;
 use crate::text;
+use crate::ui::fill;
 use std::marker::PhantomData;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -217,7 +218,7 @@ impl<D: Desktop> Dictations<D> {
             News::Opened { name, instead, .. } => {
                 let d = &mut self.list[i];
                 if instead && !self.told {
-                    d.note = format!("המיקרופון לא מחובר. מקליט מ-{}", short(&name));
+                    d.note = fill("dictation.instead", &[("name", &short(&name))]);
                 }
                 d.microphone = name;
                 self.told = instead;
@@ -239,9 +240,9 @@ impl<D: Desktop> Dictations<D> {
                 if now.is_empty() {
                     d.write::<D>("");
                     if mute {
-                        note = Some(format!("שקט מוחלט מ-{}. אפשר לבחור אחר בהגדרות.", short(&d.microphone)));
+                        note = Some(fill("dictation.silence", &[("name", &short(&d.microphone))]));
                     } else if d.began.elapsed() > Duration::from_millis(1500) {
-                        note = Some(format!("לא שמעתי דיבור. הקלטתי מ-{}", short(&d.microphone)));
+                        note = Some(fill("dictation.nothing", &[("name", &short(&d.microphone))]));
                     }
                 } else {
                     d.arrive::<D>(&now, self.last);
@@ -251,8 +252,8 @@ impl<D: Desktop> Dictations<D> {
                         self.last = d.place.as_ref().zip(now.chars().last()).map(|(p, c)| (p.window, c));
                     } else {
                         D::copy(&now);
-                        let why = if d.typed.is_empty() { "אין כאן שדה טקסט. הטקסט הועתק" } else { "הסמן זז באמצע. הטקסט המלא הועתק" };
-                        note = Some(format!("{why}, ו-{} מדביק אותו.", D::PASTE));
+                        let why = if d.typed.is_empty() { "dictation.nowhere" } else { "dictation.moved" };
+                        note = Some(fill(why, &[("keys", D::PASTE)]));
                     }
                 }
             }

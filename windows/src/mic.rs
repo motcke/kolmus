@@ -2,6 +2,7 @@
 
 use kolmus_core::mic::{Device, FRAME, Source, System};
 use kolmus_core::speech::RATE;
+use kolmus_core::ui::{fill, t};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::*;
@@ -75,10 +76,10 @@ struct WaveIn {
 fn check(code: u32) -> Result<(), String> {
     match code {
         0 => Ok(()),
-        2 | 6 => Err("לא מצאתי מיקרופון. בדוק בהגדרות הקול של Windows.".into()), // no such device, no driver
+        2 | 6 => Err(t("windows.microphone.none").into()), // no such device, no driver
         _ => {
-            let whom = if crate::package::inside() { "לקולמוס" } else { "לאפליקציות שולחן העבודה" };
-            Err(format!("אין גישה למיקרופון (שגיאה {code}). בהגדרות Windows, תחת פרטיות ואבטחה, מיקרופון, צריך לאפשר גישה {whom}."))
+            let why = if crate::package::inside() { "windows.microphone.blocked.store" } else { "windows.microphone.blocked" };
+            Err(fill(why, &[("code", &code.to_string())]))
         }
     }
 }
@@ -87,7 +88,7 @@ fn open(id: Option<&str>) -> Result<Box<dyn Source>, String> {
     // mapped: Windows changes the sound to our format, also for one that was chosen
     let (which, how) = match id {
         None => (WAVE_MAPPER, CALLBACK_EVENT),
-        Some(i) => (number(i).ok_or("המיקרופון שנבחר לא נפתח. כדאי לנתק ולחבר אותו, או לבחור אחר בהגדרות.")?, CALLBACK_EVENT | WAVE_MAPPED),
+        Some(i) => (number(i).ok_or(t("windows.microphone.failed"))?, CALLBACK_EVENT | WAVE_MAPPED),
     };
     let format = WAVEFORMATEX {
         wFormatTag: WAVE_FORMAT_PCM as u16,
@@ -138,7 +139,7 @@ impl Source for WaveIn {
                 WaitForSingleObject(self.ready, 50);
             }
         }
-        Err("המיקרופון הפסיק לענות.".into())
+        Err(t("microphone.stopped").into())
     }
 }
 

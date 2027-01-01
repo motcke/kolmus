@@ -1,0 +1,29 @@
+# Run by hand: copies the language files that the apps download (android/src/il/kolmus/Pack.java, core/src/pack.rs) from the engine's
+# repository into a release of this one, so that the apps do not depend on one place. It is not a version of the app, and
+# never the "latest" release, which the download buttons rely on. To do again when the engine moves to another commit.
+name: languages
+on: workflow_dispatch
+permissions:
+  contents: write
+env:
+  COMMIT: c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download and check
+        run: |
+          mkdir files && cd files
+          FROM=https://raw.githubusercontent.com/dkaraush/tinyasr/$COMMIT
+          cut -c67- ../.github/languages.sha256 | xargs -P 4 -I{} curl -sSf --retry 3 -o {} "$FROM/models/{}"
+          sha256sum -c ../.github/languages.sha256
+          curl -sSf --retry 3 -o LICENSE.txt "$FROM/LICENSE"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # it appears only after all the files are in it
+          gh release create "languages-${COMMIT:0:7}" files/* --latest=false --target "$GITHUB_SHA" \
+            --title "קובצי שפות לקולמוס" --notes-file .github/languages.md

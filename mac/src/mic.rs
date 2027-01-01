@@ -3,6 +3,7 @@
 use block2::RcBlock;
 use kolmus_core::mic::{Device, FRAME, Source, System};
 use kolmus_core::speech::RATE;
+use kolmus_core::ui::{fill, t};
 use objc2::runtime::Bool;
 use objc2_audio_toolbox::*;
 use objc2_av_foundation::{AVAuthorizationStatus, AVCaptureDevice, AVMediaTypeAudio};
@@ -112,13 +113,13 @@ unsafe extern "C-unwind" fn arrived(tell: *mut c_void, queue: AudioQueueRef, buf
 fn open(id: Option<&str>) -> Result<Box<dyn Source>, String> {
     match access() {
         Access::Yes => {}
-        Access::No => return Err("אין לקולמוס גישה למיקרופון. פותחים אותה בהגדרות המערכת, תחת פרטיות ואבטחה, מיקרופון.".into()),
+        Access::No => return Err(t("mac.microphone.blocked").into()),
         Access::Unasked => {
             request();
-            return Err("צריך לאשר לקולמוס גישה למיקרופון, ואז לנסות שוב.".into());
+            return Err(t("mac.microphone.ask").into());
         }
     }
-    let check = |code: i32| if code == 0 { Ok(()) } else { Err(format!("המיקרופון לא נפתח (שגיאה {code}). בדוק איזה מיקרופון נבחר בהגדרות הקול.")) };
+    let check = |code: i32| if code == 0 { Ok(()) } else { Err(fill("mac.microphone.failed", &[("code", &code.to_string())])) };
     let mut format = AudioStreamBasicDescription {
         mSampleRate: RATE as f64,
         mFormatID: kAudioFormatLinearPCM,
@@ -151,7 +152,7 @@ fn open(id: Option<&str>) -> Result<Box<dyn Source>, String> {
 
 impl Source for Queue {
     fn read(&mut self) -> Result<Vec<i16>, String> {
-        self.heard.recv_timeout(Duration::from_secs(3)).map_err(|_| "המיקרופון הפסיק לענות.".into())
+        self.heard.recv_timeout(Duration::from_secs(3)).map_err(|_| t("microphone.stopped").into())
     }
 }
 

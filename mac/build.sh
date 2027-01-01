@@ -12,6 +12,11 @@ V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 rm -rf build; A=build/dmg/Kolmus.app/Contents; mkdir -p $A/MacOS $A/Resources
 lipo -create -output $A/MacOS/kolmus target/{aarch64,x86_64}-apple-darwin/release/kolmus
 sed "s/VERSION/$V/" Info.plist > $A/Info.plist
+for f in ../core/lang/*.properties; do   # what macOS itself shows, in the language that it is in
+  text() { sed -n "s/^$1=//p" "$f" | sed 's/"/\\"/g'; }
+  L=$(basename "$f" .properties); mkdir "$A/Resources/${L/_/-}.lproj"
+  printf '%s = "%s";\n' CFBundleDisplayName "$(text "app")" NSMicrophoneUsageDescription "$(text "mac.microphone.why")" > "$A/Resources/${L/_/-}.lproj/InfoPlist.strings"
+done
 cp kolmus.icns ../THIRD-PARTY.txt ../engine/models/{he.tzf,en-ru-uk.tzf,silero_vad.onnx,tinylid.bin}.gz $A/Resources/
 codesign --force --sign "${SIGN:--}" ${SIGN:+--options runtime --timestamp} build/dmg/Kolmus.app
 codesign --verify --strict --verbose=2 build/dmg/Kolmus.app

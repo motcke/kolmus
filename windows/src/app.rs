@@ -4,12 +4,19 @@ use crate::pill::{self, Pill};
 use crate::{chord, field, keys, mic, package, settings, startup, update};
 use kolmus_core::dictation::{self, Dictations, Field, Say, Show};
 use kolmus_core::prefs::{self, Prefs};
+use kolmus_core::ui::{self, fill, t};
 use kolmus_core::{lang, update as latest};
 use std::cell::RefCell;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
+use std::thread::JoinHandle;
 use std::time::Duration;
+use windows::Foundation::Uri;
+use windows::Storage::StorageFile;
+use windows::System::Launcher;
 use windows::Win32::Foundation::*;
+use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::*;
@@ -17,7 +24,7 @@ use windows::Win32::System::Ole::CF_UNICODETEXT;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
 
 const CLASS: PCWSTR = w!("Kolmus");
 pub const WM_KEY: u32 = WM_APP;
@@ -86,6 +93,7 @@ pub struct App {
 impl App {
     pub fn settings_changed(&mut self) {
         self.prefs.save();
+        ui::set(&self.prefs.interface, &language());
         keys::shortcut(self.prefs.shortcut);
         self.dictations.warm(&self.prefs);
         icon(NIM_MODIFY, self.keys_name());
@@ -106,7 +114,7 @@ impl App {
 
     fn found(&mut self, newest: String) {
         if let Some(v) = latest::found(&mut self.prefs, newest, VERSION) {
-            self.note(&format!("יש גרסה חדשה של קולמוס: {v}. ההורדה בתפריט שליד השעון."));
+            self.note(&fill("windows.update", &[("version", &v)]));
         }
     }
 
@@ -142,14 +150,33 @@ impl App {
     }
 }
 
+/// The language that Windows is in, such as en-US.
+fn language() -> String {
+    let (mut all, mut count, mut size) = ([0u16; 256], 0, 256);
+    let _ = unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, Some(PWSTR(all.as_mut_ptr())), &mut size) };
+    String::from_utf16_lossy(all.split(|c| *c == 0).next().unwrap()) // the first is the one in use
+}
+
 /// Called from other threads: there is news of a dictation.
 fn wake() {
     let _ = unsafe { PostMessageW(Some(main_window()), WM_NEWS, WPARAM(0), LPARAM(0)) };
 }
 
-/// Opens a file or an address in the program that Windows has for it.
-pub fn launch(what: &str) {
-    unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide(what).as_ptr()), None, None, SW_SHOWNORMAL) };
+/// Opens an address in the program that Windows has for it. Windows starts that program, and not this one: the Store
+/// does not like programs that can start others (ShellExecute), and Windows in S mode does not let them.
+pub fn launch(address: &'static str) -> JoinHandle<Result<bool>> {
+    ask(move || Launcher::LaunchUriAsync(&Uri::CreateUri(&HSTRING::from(address))?)?.join())
+}
+
+/// The same with a file.
+pub fn launch_file(file: &Path) -> JoinHandle<Result<bool>> {
+    let file = HSTRING::from(file);
+    ask(move || Launcher::LaunchFileAsync(&StorageFile::GetFileFromPathAsync(&file)?.join()?)?.join())
+}
+
+/// On a thread of its own: see startup::task.
+fn ask(launch: impl FnOnce() -> Result<bool> + Send + 'static) -> JoinHandle<Result<bool>> {
+    std::thread::spawn(launch)
 }
 
 /// Asks once, in so many words, whether it may use the internet.
@@ -158,9 +185,9 @@ fn ask_about_updates() {
     if with(|a| a.prefs.updates.is_some()) || ASKING.swap(true, Relaxed) {
         return;
     }
-    let text = "קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.";
-    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_RTLREADING | MB_RIGHT | MB_SETFOREGROUND;
-    let answer = unsafe { MessageBoxW(settings::window(), PCWSTR(wide(text).as_ptr()), w!("קולמוס"), style) };
+    let way = if ui::rtl() { MB_RTLREADING | MB_RIGHT } else { MESSAGEBOX_STYLE(0) };
+    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND | way;
+    let answer = unsafe { MessageBoxW(settings::window(), PCWSTR(wide(t("update.ask")).as_ptr()), PCWSTR(wide(t("app")).as_ptr()), style) };
     with(|a| {
         a.prefs.updates = Some(answer == IDYES);
         a.prefs.save();
@@ -201,7 +228,8 @@ fn icon(what: NOTIFY_ICON_MESSAGE, keys: &str) {
         uCallbackMessage: WM_ICON,
         ..Default::default()
     };
-    for (to, from) in d.szTip.iter_mut().zip(wide(&format!("קולמוס: מחזיקים {keys} ומדברים"))) {
+    // the last stays 0, however long it is in some language
+    for (to, from) in d.szTip[..127].iter_mut().zip(wide(&fill("windows.tip", &[("keys", keys)]))) {
         *to = from;
     }
     unsafe {
@@ -221,12 +249,12 @@ fn menu(window: HWND) {
     unsafe {
         let (Ok(m), Ok(old)) = (CreatePopupMenu(), CreatePopupMenu()) else { return };
         if let Some(v) = newer {
-            add(m, DOWNLOAD, &format!("להורדת גרסה {v}"), false);
+            add(m, DOWNLOAD, &fill("menu.download", &[("version", &v)]), false);
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
         }
         if circle.len() > 1 {
             for (i, c) in circle.iter().enumerate() {
-                add(m, LANGUAGES + i, &if i == 0 { format!("{} ביחד", lang::names(c)) } else { format!("רק {}", lang::names(c)) }, *c == choice);
+                add(m, LANGUAGES + i, &fill(if i == 0 { "menu.together" } else { "menu.only" }, &[("languages", &lang::names(c))]), *c == choice);
             }
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
         }
@@ -235,21 +263,22 @@ fn menu(window: HWND) {
                 let short: String = t.replace('\n', " ").chars().take(50).collect();
                 add(old, RECENT + i, &if short.chars().count() == 50 { short + "…" } else { short }, false);
             }
-            let _ = AppendMenuW(m, MF_POPUP, old.0 as usize, w!("העתקת הכתבה קודמת"));
+            let _ = AppendMenuW(m, MF_POPUP, old.0 as usize, PCWSTR(wide(t("menu.recent")).as_ptr()));
         }
-        add(m, OPEN_SETTINGS, "הגדרות", false);
-        add(m, EXIT, "יציאה", false);
+        add(m, OPEN_SETTINGS, t("menu.settings"), false);
+        add(m, EXIT, t("menu.exit"), false);
         let mut at = POINT::default();
         let _ = GetCursorPos(&mut at);
         let _ = SetForegroundWindow(window); // or the menu stays open after a click elsewhere
-        let id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_LAYOUTRTL | TPM_BOTTOMALIGN, at.x, at.y, None, window, None).0 as usize;
+        let way = if ui::rtl() { TPM_LAYOUTRTL } else { TPM_LEFTALIGN };
+        let id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | way | TPM_BOTTOMALIGN, at.x, at.y, None, window, None).0 as usize;
         if recent.is_empty() {
             let _ = DestroyMenu(old);
         }
         let _ = DestroyMenu(m);
         match id {
             OPEN_SETTINGS => open_settings(),
-            DOWNLOAD => launch(update::PAGE),
+            DOWNLOAD => drop(launch(update::PAGE)),
             EXIT => drop(DestroyWindow(window)),
             RECENT.. => copy(&recent[id - RECENT]),
             LANGUAGES.. => with(|a| {
@@ -334,7 +363,7 @@ pub fn run() {
         if first {
             open_settings();
         } else if !startup::quiet() {
-            with(|a| a.note(&format!("קולמוס מוכן. מחזיקים {} ומדברים.", a.keys_name())));
+            with(|a| a.note(&fill("ready", &[("keys", a.keys_name())])));
             ask_about_updates();
         }
 
@@ -348,5 +377,17 @@ pub fn run() {
         }
         // what is still being recognized is not worth waiting for
         std::process::exit(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "opens the settings of Windows, and then tests/live.rs cannot put its window in front. Run it after it"]
+    fn windows_opens_addresses() {
+        let opened = super::launch("ms-settings:startupapps").join().unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let _ = std::process::Command::new("taskkill").args(["/f", "/im", "SystemSettings.exe"]).output();
+        assert_eq!(opened, Ok(true));
     }
 }

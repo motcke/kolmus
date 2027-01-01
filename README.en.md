@@ -4,7 +4,7 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian, and about 70 more languages to download. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew.
+Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian, and about 70 more languages to download (from version 1.5 on Android, 1.3 on Windows and 1.2 on Mac). Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
 <p align="center">
@@ -24,7 +24,7 @@ Kolmus does not come from a store, so your device warns or blocks at first. That
 1. Open the downloaded `Kolmus.apk`, and let the browser install apps if the phone asks.
 2. On a Samsung phone, if Auto Blocker stops the installation: turn it off in the settings, under Security and privacy, and turn it on again after installing.
 3. If Google Play Protect warns: tap More details, and then Install anyway. If there is no such choice, turn off scanning in the Play Store (profile picture, Play Protect, the gear), install, and turn it on again right after.
-4. Open Kolmus and do what the screen says. When you turn it on in Accessibility, Android will probably block the first try. Close the message:<br><img src="docs/android-1-en.png" width="300" alt="The message: App was denied access, with the Close button">
+4. Open Kolmus and do what the screen says. In the accessibility list, tap Kolmus even if it is grey: without that tap, the three dots of the next step will not appear. Android will probably block the first try. Close the message:<br><img src="docs/android-1-en.png" width="300" alt="The message: App was denied access, with the Close button">
 5. Open the app info of Kolmus, tap the three dots at the top, and choose Allow restricted settings. Then turn it on in Accessibility again:<br><img src="docs/android-2-en.png" width="300" alt="App info: the three dots, and then Allow restricted settings">
 
 </details>
@@ -69,8 +69,8 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 ## Privacy
 
-- **Sound and text never leave the device.** The model is inside the app.
-- **The internet** is used for two things, both with GitHub: looking for a newer version once a day, which is off until you allow it, and downloading another language, only when you ask for it. Neither sends anything about you.
+- **Sound and text never leave the device.** The model is on the device.
+- **The internet** is used to look for a newer version, once a day, from GitHub. It is off until you allow it. It is also used to download another language from GitHub, only when you ask for it. There is no other use, and nothing about you is sent.
 - **On Windows and Mac** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
 - **On Android** the accessibility permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
 - **The last 20 dictations** are kept on the device as plain text, so that they can be copied again. This can be turned off.
@@ -89,7 +89,7 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 **Android:** on Ubuntu 24.04 or WSL, without the Android SDK. The packages and the command are at the top of [android/build.sh](android/build.sh). You need a signing key of your own.
 
-The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows and Mac), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome.
+The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows and Mac), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
 
 ## License
 

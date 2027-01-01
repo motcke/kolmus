@@ -1,0 +1,33 @@
+name: Report a problem
+description: Something in Kolmus does not work
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: "Where?"
+      options: [Android, Windows, Mac]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened, and what did you do before it?"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version of Kolmus (at the bottom of the settings)"
+  - type: input
+    id: device
+    attributes:
+      label: "Device, and version of the system"
+  - type: input
+    id: languages
+    attributes:
+      label: "Languages that you chose"
+  - type: input
+    id: where
+    attributes:
+      label: "The app you tried to dictate into, or the step of the setup"

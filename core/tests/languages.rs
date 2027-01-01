@@ -1,6 +1,7 @@
 //! Adding a language: the download against a server here, with all that can go wrong, and the whole way through the
 //! settings. With `CLIPS` also the real files from the internet, in the real engine.
 
+use kolmus_core::curl::fetch;
 use kolmus_core::download::{Download, Shelf};
 use kolmus_core::pack::{self, Pack};
 use kolmus_core::prefs::Prefs;
@@ -24,6 +25,8 @@ enum Server {
     /// The right length, and another file.
     Wrong,
     Slow,
+    /// Leads to another address, as GitHub does.
+    Moved,
 }
 
 /// Serves the file, each time as `how` says. Returns its address, and what was asked of it: from which byte.
@@ -35,7 +38,9 @@ fn serve(file: Vec<u8>, how: Arc<Mutex<Server>>) -> (String, Arc<Mutex<Vec<usize
         for s in l.incoming() {
             let mut s = s.unwrap();
             let mut from = 0;
+            let mut there = false;
             for line in BufReader::new(s.try_clone().unwrap()).lines().map_while(Result::ok).take_while(|l| !l.is_empty()) {
+                there |= line.contains("/there/");
                 if let Some(r) = line.to_lowercase().strip_prefix("range: bytes=") {
                     from = r.trim_end_matches('-').parse().unwrap();
                 }
@@ -43,6 +48,7 @@ fn serve(file: Vec<u8>, how: Arc<Mutex<Server>>) -> (String, Arc<Mutex<Vec<usize
             log.lock().unwrap().push(from);
             let how = *how.lock().unwrap();
             let (head, body) = match how {
+                Server::Moved if !there => (format!("302 Found\r\nLocation: /there/test.tzf.gz"), b"over there".to_vec()),
                 Server::Missing => ("404 Not Found".to_string(), b"no".to_vec()),
                 Server::Page => ("200 OK".into(), b"<html>blocked".to_vec()),
                 Server::Wrong => ("200 OK".into(), vec![7; file.len()]),
@@ -68,7 +74,7 @@ fn serve(file: Vec<u8>, how: Arc<Mutex<Server>>) -> (String, Arc<Mutex<Vec<usize
     (at, asked)
 }
 
-fn end(d: &Download) -> Result<bool, String> {
+fn end(d: &Download) -> Result<bool, &'static str> {
     for _ in 0..1200 {
         if let Some(e) = d.end() {
             return e;
@@ -81,48 +87,60 @@ fn end(d: &Download) -> Result<bool, String> {
 fn downloads() {
     let file: Vec<u8> = (0..300_000u32).map(|i| (i * i >> 7) as u8).collect();
     let sha = Sha256::digest(&file).iter().map(|x| format!("{x:02x}")).collect::<String>();
-    let pack: &'static Pack = Box::leak(Box::new(Pack { file: "test", size: file.len() as u64, sha256: sha.leak(), languages: &[("xx", "בדיקה")] }));
+    let pack: &'static Pack = Box::leak(Box::new(Pack { file: "test", size: file.len() as u64, sha256: sha.leak(), languages: &[("xx", "language.xx")] }));
     let how = Arc::new(Mutex::new(Server::Good));
     let (from, asked) = serve(file.clone(), how.clone());
     let get = |h| {
         *how.lock().unwrap() = h;
         asked.lock().unwrap().clear();
-        let e = end(&Download::start(pack, "xx", &from));
+        let e = end(&Download::start(pack, "xx", std::slice::from_ref(&from), fetch));
         println!("{h:?}: {e:?}, asked from {:?}, {} came, ready: {}", asked.lock().unwrap(), pack.came(), pack.ready());
         e
     };
     let forget = || drop(std::fs::remove_file(pack.path()));
-    let problem = |h, why: &str| assert!(get(h).unwrap_err().contains(why) && !pack.ready(), "{why}");
+    let problem = |h, why: &str| assert!(get(h) == Err(why) && !pack.ready(), "{why}");
 
     assert_eq!(get(Server::Good), Ok(true));
     assert!(std::fs::read(pack.path()).unwrap() == file && pack.came() == 0);
     assert!(get(Server::Good) == Ok(true) && asked.lock().unwrap().is_empty(), "it is here, so nothing is asked");
     forget();
     // it breaks, and goes on
-    problem(Server::Cut(100_000), "ואפשר להמשיך");
+    problem(Server::Cut(100_000), "more.cut");
     let came = pack.came() as usize;
     assert!((1..=100_000).contains(&came));
-    problem(Server::Missing, "לא זמין");
+    problem(Server::Missing, "more.unavailable");
     assert_eq!(pack.came() as usize, came, "what came is kept");
     assert!(get(Server::Good) == Ok(true) && *asked.lock().unwrap() == [came] && std::fs::read(pack.path()).unwrap() == file);
     forget();
-    problem(Server::Cut(100_000), "ואפשר להמשיך");
-    assert!(get(Server::Whole) == Ok(true) && std::fs::read(pack.path()).unwrap() == file);
+    problem(Server::Cut(100_000), "more.cut");
+    assert!(get(Server::Whole) == Ok(true) && *asked.lock().unwrap() == [came] && std::fs::read(pack.path()).unwrap() == file);
     forget();
-    problem(Server::Page, "משהו אחר");
-    problem(Server::Wrong, "פגום");
+    problem(Server::Page, "more.wrong");
+    problem(Server::Wrong, "more.damaged");
     assert_eq!(pack.came(), 0);
+    // the first place does not have it, or breaks: the second one goes on
+    *how.lock().unwrap() = Server::Cut(100_000);
+    let (other, second) = serve(file.clone(), Arc::new(Mutex::new(Server::Good)));
+    assert_eq!(end(&Download::start(pack, "xx", &[from.clone(), other.clone()], fetch)), Ok(true));
+    assert!(*second.lock().unwrap() == [100_000] && std::fs::read(pack.path()).unwrap() == file);
+    forget();
+    *how.lock().unwrap() = Server::Page;
+    assert!(end(&Download::start(pack, "xx", &[from.clone(), other], fetch)) == Ok(true) && std::fs::read(pack.path()).unwrap() == file);
+    forget();
+    *how.lock().unwrap() = Server::Moved;
+    assert!(end(&Download::start(pack, "xx", std::slice::from_ref(&from), fetch)) == Ok(true) && std::fs::read(pack.path()).unwrap() == file);
+    forget();
     // a part that is longer than the file
     std::fs::write(pack.part(), vec![1; file.len() + 5]).unwrap();
     assert!(get(Server::Good) == Ok(true) && std::fs::read(pack.path()).unwrap() == file);
     forget();
     *how.lock().unwrap() = Server::Slow;
-    let d = Download::start(pack, "xx", &from);
+    let d = Download::start(pack, "xx", std::slice::from_ref(&from), fetch);
     std::thread::sleep(Duration::from_millis(1500));
     assert!(d.end().is_none() && pack.came() > 0);
     d.cancel();
     assert!(end(&d) == Ok(false) && pack.came() == 0 && !pack.ready());
-    assert!(end(&Download::start(pack, "xx", "http://127.0.0.1:9/")).unwrap_err().contains("אין חיבור"));
+    assert!(end(&Download::start(pack, "xx", &["http://127.0.0.1:9/".into()], fetch)) == Err("more.offline"));
 }
 
 fn load() -> Prefs {
@@ -137,7 +155,7 @@ fn pick(s: &mut Shelf, p: &Prefs, name: &str) {
 
 /// The settings, with files that are only the right length.
 fn shelf() {
-    let (mut s, mut p) = (Shelf::default(), load());
+    let (mut s, mut p) = (Shelf::new(fetch), load());
     let fake = |code| {
         std::fs::create_dir_all(pack::folder()).unwrap();
         let f = std::fs::File::create(pack::of(code).unwrap().path()).unwrap();
@@ -171,11 +189,28 @@ fn shelf() {
     }
     pick(&mut s, &p, "ספרדית");
     assert!(s.view(&p).button.is_none() && s.view(&p).says.contains("אפשר עד 8 שפות") && !s.press(&mut p));
-    for l in s.view(&p).names.iter().skip(1).map(|n| n.trim_end_matches(" ✓").to_string()).collect::<Vec<_>>() {
-        pick(&mut s, &p, &l);
-        assert!(s.view(&p).says.chars().count() < 130, "too long for its place: {}", s.view(&p).says);
+    for (interface, first) in [("en", "Afrikaans"), ("he", "אודיה")] {
+        kolmus_core::ui::set(interface, "");
+        pick(&mut s, &p, kolmus_core::lang::name("es"));
+        let v = s.view(&p);
+        assert!(v.names[1] == first && v.says.contains(&v.names[v.at]), "{v:?}");
+        every_line(&mut s, &p);
     }
+    for c in ["fr", "de", "ja", "ko"] {
+        p.remove(c);
+    }
+    kolmus_core::ui::set("en", "");
+    every_line(&mut s, &p);
+    kolmus_core::ui::set("he", "");
     std::fs::remove_dir_all(pack::folder()).unwrap();
+}
+
+fn every_line(s: &mut Shelf, p: &Prefs) {
+    for l in s.view(p).names.iter().skip(1).map(|n| n.trim_end_matches(" ✓").to_string()).collect::<Vec<_>>() {
+        pick(s, p, &l);
+        assert!(s.view(p).says.chars().count() < 135, "too long for its place: {}", s.view(p).says);
+    }
+
 }
 
 /// The share of letters that are wrong.
@@ -211,14 +246,14 @@ fn real() {
         Ok::<String, String>(s.all().into())
     };
     assert_eq!(said("fr", "fr").unwrap_err(), "חסר קובץ של צרפתית");
-    let (mut s, mut p) = (Shelf::default(), load());
+    let (mut s, mut p) = (Shelf::new(fetch), load());
     for (code, name, _) in SAID {
         pick(&mut s, &p, name);
         let mut changed = s.press(&mut p); // German comes with French
         while s.busy() {
             std::thread::sleep(Duration::from_millis(500));
             println!("{}", s.view(&p).says);
-            changed = s.tick(&mut p);
+            changed = s.tick(&mut p).is_some();
         }
         assert!(changed && p.on.contains(&code), "{}", s.view(&p).says);
     }

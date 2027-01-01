@@ -1,0 +1,23 @@
+# Publishes the folder site/ as the landing page, on GitHub Pages. Only by hand: Actions, site, Run workflow.
+# Once, before the first run: Settings, Pages, Source: GitHub Actions.
+name: site
+on:
+  workflow_dispatch:
+concurrency: site
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp docs/{android,windows,mac}-[12]{,-en}.png docs/{windows,mac}-settings.png site/img/   # the same pictures as the READMEs
+      - uses: actions/upload-pages-artifact@v4
+        with: {path: site}
+      - id: pages
+        uses: actions/deploy-pages@v4

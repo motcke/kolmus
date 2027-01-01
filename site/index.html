@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קולמוס: הקלדה קולית בעברית, גם בלי אינטרנט</title>
+<meta name="description" content="דיבור לטקסט בחינם לאנדרואיד, ל-Windows ולמק. הכתבה בעברית, באנגלית או בשתיהן באותו משפט, והקול לא יוצא מהמכשיר.">
+<link rel="canonical" href="https://kolmus.mordechai.dev/">
+<link rel="alternate" hreflang="he" href="https://kolmus.mordechai.dev/">
+<link rel="alternate" hreflang="en" href="https://kolmus.mordechai.dev/en/">
+<link rel="alternate" hreflang="x-default" href="https://kolmus.mordechai.dev/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="קולמוס">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://kolmus.mordechai.dev/">
+<meta property="og:title" content="קולמוס: מדברים, וזה נכתב">
+<meta property="og:description" content="הקלדה קולית בעברית ובאנגלית לאנדרואיד, ל-Windows ולמק. חינם, בלי אינטרנט, והקול לא יוצא מהמכשיר.">
+<meta property="og:image" content="https://kolmus.mordechai.dev/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="קולמוס: מדברים, וזה נכתב">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffcf33" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1d1a13" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/touch.png">
+<link rel="preload" href="fonts/suez-one-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/heebo-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">לתוכן</a>
+<div class="hero">
+<header class="wrap top">
+  <div class="name"><svg viewBox="24 24 60 60" aria-hidden="true"><rect x="24" y="24" width="60" height="60" rx="14" fill="#1d1a13"/><path d="M34,48V60M44,38V70M54,46V62M64,32V76M74,48V60" stroke="#ffcf33" stroke-width="6" stroke-linecap="round"/></svg>קולמוס</div>
+  <a href="en/" lang="en" hreflang="en">English</a>
+</header>
+<main id="main" class="wrap first">
+  <div>
+    <h1>מדברים, וזה&nbsp;נכתב.</h1>
+    <p class="lead">קולמוס הוא כלי חינמי להקלדה קולית, בעברית, באנגלית או בשתיהן באותו משפט, והוא עובד גם בלי אינטרנט.</p>
+    <ul class="get">
+      <li data-os="android"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
+        <span><b>הורדה לאנדרואיד</b><span>לאנדרואיד 11 ומעלה</span></span></a></li>
+      <li data-os="windows"><a href="https://github.com/motcke/kolmus/releases/download/windows-v1.2.0/Kolmus.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
+        <span><b>הורדה ל-Windows</b><span>ל-Windows 10 ו-11</span></span></a></li>
+      <li data-os="mac"><a href="https://github.com/motcke/kolmus/releases/download/mac-v1.1.0/Kolmus.dmg">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg>
+        <span><b>הורדה למק</b><span>ל-macOS 12 ומעלה</span></span></a></li>
+    </ul>
+    <p class="note" id="iphone" hidden>אין גרסה לאייפון ולאייפד. אלה הגרסאות למכשירים אחרים.</p>
+    <p class="note">לחיצה מורידה את הקובץ מיד, בלי הרשמה. בפתיחה הראשונה המכשיר יזהיר, <a href="#after">וכאן כתוב מה עושים</a>.</p>
+  </div>
+  <div class="demo" role="img" aria-label="המחשה: פס הקלטה, ומעליו המשפט שנאמר נכתב מילה אחרי מילה, בעברית ובאנגלית יחד">
+    <div class="sheet"><span style="--n:0">אני </span><span style="--n:1">בדרך, </span><span style="--n:2">תשלחו </span><span style="--n:3">לי </span><span style="--n:4">בינתיים </span><span style="--n:5">את </span><span style="--n:6">ה-</span><span style="--n:7">meeting </span><span style="--n:8">notes </span><span style="--n:9">מאתמול.</span><b class="caret" style="--n:9"></b></div>
+    <div class="strip"><i></i><svg viewBox="0 0 290 40" preserveAspectRatio="none"><path d="M4 16v8M36 8v24M68 14v12M100 4v32M132 15v10M164 10v20M196 5v30M228 15v10M260 11v18"/><path d="M12 12v16M44 5v30M76 9v22M108 9v22M140 7v26M172 15v10M204 11v18M236 7v26M268 15v10"/><path d="M20 7v26M52 11v18M84 16v8M116 13v14M148 3v34M180 12v16M212 15v10M244 12v16M276 13v14"/><path d="M28 13v14M60 16v8M92 10v20M124 17v6M156 9v22M188 8v24M220 10v20M252 6v28M284 17v6"/></svg></div>
+  </div>
+</main>
+</div>
+<script>
+// the visitor's own system comes first and big, here and in the guide; without this script all three are equal
+(function () {
+  var ua = navigator.userAgent, os = /Android/.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1 ? 'iphone' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : ''
+  var list = document.querySelector('.get'), mine = list.querySelector('[data-os="' + os + '"]')
+  if (mine) { mine.className = 'mine'; list.insertBefore(mine, list.firstChild) }
+  if (os === 'iphone') document.getElementById('iphone').hidden = false
+  // once the file is on its way, what to do with it
+  list.addEventListener('click', function (e) {
+    var li = e.target.closest('a') && e.target.closest('li')
+    if (li) setTimeout(function () {
+      var steps = document.getElementById('after-' + li.dataset.os)
+      steps.parentNode.open = true
+      steps.parentNode.scrollIntoView()
+    }, 800)
+  })
+  addEventListener('DOMContentLoaded', function () { if (mine) document.getElementById('after-' + os).parentNode.open = true })
+})()
+</script>
+
+<!-- A demo video goes here, once there is one (put the files in img/):
+<section class="wrap" aria-labelledby="demo-title">
+  <h2 id="demo-title">ככה זה נראה</h2>
+  <video controls playsinline preload="none" poster="img/demo.png" width="1280" height="720"><source src="img/demo.mp4" type="video/mp4"><track kind="captions" srclang="he" src="img/demo.vtt" default></video>
+</section>
+-->
+
+<section class="wrap" aria-labelledby="how">
+  <h2 id="how">איך מכתיבים</h2>
+  <p>עומדים במקום שרוצים לכתוב בו, כמו הודעה, מייל או מסמך, ומדברים.</p>
+  <div class="ways">
+    <div>
+      <div class="press" aria-hidden="true"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="26" fill="#1d1a13" stroke="#fff" stroke-opacity=".35"/><g fill="none" stroke="#ffcf33" stroke-width="2.6" stroke-linecap="round"><rect x="22.5" y="13" width="9" height="16" rx="4.5" fill="#ffcf33"/><path d="M17.5 25.5a9.5 9.5 0 0 0 19 0M27 35v5M22.5 40.5h9"/></g></svg></div>
+      <h3>באנדרואיד</h3>
+      <p>כשהמקלדת פתוחה, מופיעה מעליה בועה. לוחצים עליה ומדברים, ולוחצים שוב כדי שהטקסט ייכנס. אפשר גם להחזיק אותה, לדבר ולעזוב.</p>
+      <p>המקלדת שלך נשארת כמו שהיא.</p>
+    </div>
+    <div>
+      <div class="press" aria-hidden="true"><kbd>Ctrl</kbd>+<kbd>Win</kbd></div>
+      <h3>ב-Windows</h3>
+      <p>מחזיקים <bdi>Ctrl+Win</bdi> ומדברים. הטקסט נכתב במקום שהסמן נמצא, ומתקן את עצמו תוך כדי. עוזבים, וסיימת.</p>
+      <p class="req">המקש Win הוא זה עם הסמל של Windows.</p>
+    </div>
+    <div>
+      <div class="press" aria-hidden="true"><kbd>Control</kbd>+<kbd>Command</kbd></div>
+      <h3>במק</h3>
+      <p>מחזיקים <bdi>Control+Command</bdi> ומדברים. הטקסט נכתב במקום שהסמן נמצא, ומתקן את עצמו תוך כדי. עוזבים, וסיימת.</p>
+    </div>
+  </div>
+  <div class="more">
+    <div>
+      <h3>במחשב כדאי לדעת</h3>
+      <ul>
+        <li>רווח תוך כדי החזקה: אפשר לעזוב ולהמשיך לדבר. כל מקש מסיים.</li>
+        <li>המקש Esc מבטל, ומוחק את מה שנכתב.</li>
+        <li>אפשר לבחור קיצור אחר, ומאיזה מיקרופון להקליט.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>ומה עוד יש בו</h3>
+      <ul>
+        <li>ארבע שפות: עברית, אנגלית, רוסית ואוקראינית. בוחרים את אלה שמדברים.</li>
+        <li>מילון אישי לשמות ולמילים שחשוב שיזהה.</li>
+        <li>אומרים ״שורה חדשה״, והוא יורד שורה. את ה״אממ״ הוא משמיט.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="shots">
+    <figure><img src="img/windows-settings.png" width="722" height="580" loading="lazy" alt="חלון ההגדרות ב-Windows: שפות, קיצור, מיקרופון ומילון אישי"><figcaption>ההגדרות ב-Windows</figcaption></figure>
+    <figure><img src="img/mac-settings.png" width="720" height="570" loading="lazy" alt="חלון ההגדרות במק: שפות, קיצור, מיקרופון ומילון אישי"><figcaption>ההגדרות במק</figcaption></figure>
+  </div>
+</section>
+
+<section class="vow" aria-labelledby="privacy">
+  <div class="wrap">
+    <h2 id="privacy">הקול לא יוצא מהמכשיר</h2>
+    <p class="try">המודל שהופך דיבור לטקסט נמצא בתוך התוכנה, ולא בשרת. אפשר לבדוק: להעביר את המכשיר למצב טיסה, ולהכתיב.</p>
+    <dl>
+      <div><dt>אין חשבון, ואין מכסה</dt><dd>לא נרשמים, ואפשר להכתיב כמה שרוצים.</dd></div>
+      <div><dt>האינטרנט</dt><dd>משמש רק לבדיקה אם יש גרסה חדשה, פעם ביום מול GitHub. היא כבויה עד שמאשרים אותה, ולא נשלח בה שום מידע עליך.</dd></div>
+      <div><dt>המקלדת, במחשב</dt><dd>קולמוס מאזין לה כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. הוא לא שומר מקשים.</dd></div>
+      <div><dt>הרשאת הנגישות, באנדרואיד</dt><dd>משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.</dd></div>
+      <div><dt>20 ההכתבות האחרונות</dt><dd>נשמרות במכשיר בטקסט רגיל, כדי שאפשר יהיה להעתיק אותן שוב. אפשר לכבות את זה בהגדרות.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="limits">
+  <h2 id="limits">מה עוד לא מושלם</h2>
+  <ul>
+    <li>במעבר מעברית לאנגלית כמעט בלי הפסקה, המילים הראשונות באנגלית הולכות לפעמים לאיבוד.</li>
+    <li>עצירה באמצע משפט יכולה להפוך לנקודה.</li>
+    <li>כשמסמנים הרבה שפות יש יותר טעויות. עדיף לסמן רק את אלה שמדברים.</li>
+    <li>אין גרסה לאייפון, ובאנדרואיד הוא מתאים רק למכשירים עם מעבד arm64.</li>
+    <li>ב-Windows, בחלון שרץ כמנהל המערכת הקיצור לא עובד.</li>
+    <li>במק צריך לאשר את קולמוס מחדש אחרי כל עדכון.</li>
+  </ul>
+</section>
+
+<section class="guide" id="after" aria-labelledby="after-title">
+  <div class="wrap">
+    <h2 id="after-title">אחרי ההורדה</h2>
+    <p>קולמוס לא הגיע מחנות, ולכן המכשיר יזהיר או יחסום בהתחלה. זה קורה לכל תוכנה כזאת, וכאן כתוב איך עוברים את זה.</p>
+    <details>
+      <summary>באנדרואיד</summary>
+      <div class="steps" id="after-android">
+        <ol>
+          <li>פותחים את הקובץ <bdi>Kolmus.apk</bdi> שירד, ומאשרים לדפדפן להתקין אפליקציות אם הטלפון מבקש.</li>
+          <li>בטלפון של סמסונג, אם כתוב ש״חוסם אוטומטי״ מונע את ההתקנה: מכבים אותו בהגדרות, תחת ״אבטחה ופרטיות״, ואחרי ההתקנה מפעילים אותו שוב.</li>
+          <li>אם Google Play Protect מזהיר: לוחצים על ״פרטים נוספים״ ואז ״להתקין בכל זאת״. אם אין אפשרות כזאת, מכבים את הסריקה בחנות Play (תמונת הפרופיל, Play Protect, גלגל השיניים), מתקינים, ומפעילים אותה שוב מיד אחרי.</li>
+          <li>פותחים את קולמוס, ועושים מה שכתוב על המסך. ברשימת הנגישות לוחצים על קולמוס גם אם הוא אפור: בלי הלחיצה הזאת שלוש הנקודות של השלב הבא לא יופיעו. אנדרואיד כנראה יחסום את הניסיון הראשון. סוגרים את ההודעה:
+            <img src="img/android-1.png" width="340" height="222" loading="lazy" alt="ההודעה: הגישה של האפליקציה נדחתה, עם הכפתור סגירה"></li>
+          <li>פותחים את פרטי האפליקציה של קולמוס, לוחצים על שלוש הנקודות למעלה, ובוחרים ״אפשר הגדרות מוגבלות״. אחר כך מפעילים שוב בנגישות:
+            <img src="img/android-2.png" width="340" height="308" loading="lazy" alt="פרטי האפליקציה: שלוש הנקודות, ואז אפשר הגדרות מוגבלות"></li>
+        </ol>
+      </div>
+    </details>
+    <details>
+      <summary>ב-Windows</summary>
+      <div class="steps" id="after-windows">
+        <p>הקובץ <bdi>Kolmus.exe</bdi> הוא התוכנה עצמה, בלי התקנה. שמים אותו בתיקייה קבועה ופותחים אותו. אם הדפדפן אומר שהקובץ לא נפוץ, בוחרים לשמור אותו.</p>
+        <ol>
+          <li>כשמופיע המסך הכחול, לוחצים על ״מידע נוסף״:
+            <img src="img/windows-1.png" width="476" height="306" loading="lazy" alt="המסך: Windows הגן על המחשב, עם הקישור מידע נוסף"></li>
+          <li>לוחצים על ״הפעל בכל זאת״:
+            <img src="img/windows-2.png" width="476" height="306" loading="lazy" alt="אותו מסך, עם הכפתור הפעל בכל זאת"></li>
+          <li>זהו. קולמוס יושב עכשיו ליד השעון.</li>
+        </ol>
+      </div>
+    </details>
+    <details>
+      <summary>במק</summary>
+      <div class="steps" id="after-mac">
+        <ol>
+          <li>פותחים את <bdi>Kolmus.dmg</bdi>, גוררים את Kolmus לתיקייה Applications, ופותחים אותו משם.</li>
+          <li>המק יחסום אותו. לוחצים על ״סיום״, ולא על ״העברה לפח״:
+            <img src="img/mac-1.png" width="316" height="268" loading="lazy" alt="ההודעה: Kolmus לא נפתח, עם הכפתור סיום"></li>
+          <li>פותחים את הגדרות המערכת, ״פרטיות ואבטחה״, גוללים למטה, ולוחצים על ״פתח בכל זאת״:
+            <img src="img/mac-2.png" width="476" height="247" loading="lazy" alt="פרטיות ואבטחה, עם הכפתור פתח בכל זאת"></li>
+          <li>מאשרים בסיסמה של המק. קולמוס ייפתח, ויראה מה עוד לאשר: נגישות ומיקרופון.</li>
+        </ol>
+        <p>בכל גרסה חדשה צריך לעשות את זה שוב, ובנגישות להסיר את Kolmus מהרשימה ולאשר אותו מחדש.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="wrap open" aria-labelledby="open">
+  <h2 id="open">קוד פתוח</h2>
+  <p>כל הקוד של קולמוס <a href="https://github.com/motcke/kolmus">פתוח ב-GitHub</a>, ברישיון Apache 2.0. כל אחד יכול לקרוא אותו, לבדוק אותו ולשנות אותו.</p>
+  <p>משהו לא עובד, או שיש לך רעיון? <a href="https://github.com/motcke/kolmus/issues">אפשר לכתוב בגיטהאב</a>, או במייל <a href="mailto:kolmus@mordechai.dev">kolmus@mordechai.dev</a>.</p>
+  <p>המנוע והמודלים הם <a href="https://github.com/dkaraush/tinyasr">TinyASR</a> של טלגרם, יחד עם <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>. הפרויקט לא קשור לטלגרם.</p>
+</section>
+
+<footer><div class="wrap">
+  <a href="https://github.com/motcke/kolmus/releases">כל הגרסאות</a>
+  <a href="https://github.com/motcke/kolmus/blob/master/THIRD-PARTY.txt">רישיונות</a>
+  <a href="en/" lang="en" hreflang="en">English</a>
+</div></footer>
+</body>
+</html>

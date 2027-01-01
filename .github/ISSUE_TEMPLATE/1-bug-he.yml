@@ -1,0 +1,33 @@
+name: דיווח על בעיה
+description: משהו לא עובד בקולמוס
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: "איפה?"
+      options: [Android, Windows, Mac]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "מה קרה, ומה עשית לפני זה?"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "גרסה של קולמוס (בתחתית ההגדרות)"
+  - type: input
+    id: device
+    attributes:
+      label: "דגם המכשיר, וגרסת מערכת ההפעלה"
+  - type: input
+    id: languages
+    attributes:
+      label: "השפות שסימנת"
+  - type: input
+    id: where
+    attributes:
+      label: "באיזו תוכנה או אפליקציה ניסית להכתיב, או באיזה שלב בהתקנה"

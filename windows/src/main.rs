@@ -8,6 +8,8 @@ mod chord;
 #[cfg(windows)]
 mod field;
 #[cfg(windows)]
+mod http;
+#[cfg(windows)]
 mod keys;
 #[cfg(windows)]
 mod mic;

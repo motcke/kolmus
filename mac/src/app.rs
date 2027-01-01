@@ -7,6 +7,7 @@ use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use kolmus_core::dictation::{self, Dictations, Field, Say, Show};
 use kolmus_core::prefs::{self, Prefs};
+use kolmus_core::ui::{self, fill as with_text, t};
 use kolmus_core::{lang, update};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, ProtocolObject};
@@ -68,6 +69,7 @@ impl dictation::Desktop for Desktop {
 
 pub struct App {
     pub prefs: Prefs,
+    icon: Retained<NSStatusItem>,
     pill: Pill,
     dictations: Dictations<Desktop>,
 }
@@ -77,6 +79,15 @@ impl App {
         self.prefs.save();
         keys::shortcut(self.prefs.shortcut);
         self.dictations.warm(&self.prefs);
+        let system = NSLocale::preferredLanguages().firstObject().map_or(String::new(), |l| l.to_string());
+        ui::set(&self.prefs.interface, &system);
+        let mtm = MainThreadMarker::new().unwrap();
+        if let Some(b) = self.icon.button(mtm) {
+            b.setToolTip(Some(&NSString::from_str(t("app"))));
+        }
+        if let Some(m) = self.icon.menu(mtm) {
+            m.setUserInterfaceLayoutDirection(way());
+        }
     }
 
     /// Once a day, if the user wants it.
@@ -94,7 +105,7 @@ impl App {
 
     fn found(&mut self, newest: String) {
         if let Some(v) = update::found(&mut self.prefs, newest, VERSION) {
-            self.note(&format!("יש גרסה חדשה של קולמוס: {v}. ההורדה בתפריט שלמעלה."));
+            self.note(&with_text("mac.update", &[("version", &v)]));
         }
     }
 
@@ -114,6 +125,11 @@ impl App {
             self.show(Some(Show::Note(s.into())));
         }
     }
+}
+
+/// The direction of the interface.
+pub fn way() -> NSUserInterfaceLayoutDirection {
+    if ui::rtl() { NSUserInterfaceLayoutDirection::RightToLeft } else { NSUserInterfaceLayoutDirection::LeftToRight }
 }
 
 /// Calls it again and again on the main thread, until it says no.
@@ -168,12 +184,10 @@ fn ask_about_updates(mtm: MainThreadMarker) {
         return;
     }
     let alert = NSAlert::new(mtm);
-    alert.setMessageText(&NSString::from_str("לבדוק אם יש גרסה חדשה?"));
-    alert.setInformativeText(&NSString::from_str(
-        "קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהמחשב. אפשר לשנות את זה בהגדרות.",
-    ));
-    alert.addButtonWithTitle(&NSString::from_str("לא"));
-    alert.addButtonWithTitle(&NSString::from_str("כן, לבדוק"));
+    alert.setMessageText(&NSString::from_str(t("update.title")));
+    alert.setInformativeText(&NSString::from_str(t("update.ask")));
+    alert.addButtonWithTitle(&NSString::from_str(t("update.no")));
+    alert.addButtonWithTitle(&NSString::from_str(t("update.yes")));
     NSApplication::sharedApplication(mtm).activate();
     let yes = alert.runModal() == NSAlertSecondButtonReturn;
     with(|a| {
@@ -236,29 +250,29 @@ fn fill(menu: &NSMenu, target: &Delegate) {
         m.addItem(&item);
     };
     if let Some(v) = newer {
-        add(menu, DOWNLOAD, &format!("להורדת גרסה {v}"), false);
+        add(menu, DOWNLOAD, &with_text("menu.download", &[("version", &v)]), false);
         menu.addItem(&NSMenuItem::separatorItem(mtm));
     }
     if circle.len() > 1 {
         for (i, c) in circle.iter().enumerate() {
-            add(menu, LANGUAGES + i as isize, &if i == 0 { format!("{} ביחד", lang::names(c)) } else { format!("רק {}", lang::names(c)) }, *c == choice);
+            add(menu, LANGUAGES + i as isize, &with_text(if i == 0 { "menu.together" } else { "menu.only" }, &[("languages", &lang::names(c))]), *c == choice);
         }
         menu.addItem(&NSMenuItem::separatorItem(mtm));
     }
     if !recent.is_empty() {
         let old = NSMenu::new(mtm);
-        old.setUserInterfaceLayoutDirection(NSUserInterfaceLayoutDirection::RightToLeft);
+        old.setUserInterfaceLayoutDirection(way());
         for (i, t) in recent.iter().enumerate() {
             let short: String = t.replace('\n', " ").chars().take(50).collect();
             add(&old, RECENT + i as isize, &if short.chars().count() == 50 { short + "…" } else { short }, false);
         }
         let item = NSMenuItem::new(mtm);
-        item.setTitle(&NSString::from_str("העתקת הכתבה קודמת"));
+        item.setTitle(&NSString::from_str(t("menu.recent")));
         item.setSubmenu(Some(&old));
         menu.addItem(&item);
     }
-    add(menu, OPEN_SETTINGS, "הגדרות", false);
-    add(menu, EXIT, "יציאה", false);
+    add(menu, OPEN_SETTINGS, t("menu.settings"), false);
+    add(menu, EXIT, t("menu.exit"), false);
 }
 
 fn chosen(tag: isize, mtm: MainThreadMarker) {
@@ -311,15 +325,13 @@ pub fn run() {
     let status = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
     if let Some(b) = status.button(mtm) {
         b.setImage(Some(&bars()));
-        b.setToolTip(Some(&NSString::from_str("קולמוס")));
     }
     let menu = NSMenu::new(mtm);
-    menu.setUserInterfaceLayoutDirection(NSUserInterfaceLayoutDirection::RightToLeft);
     menu.setAutoenablesItems(false);
     menu.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     status.setMenu(Some(&menu));
 
-    let state = App { prefs: Prefs::load(&chord::NAMES), pill: Pill::new(mtm), dictations: Dictations::new(mic::SYSTEM, wake) };
+    let state = App { prefs: Prefs::load(&chord::NAMES), icon: status, pill: Pill::new(mtm), dictations: Dictations::new(mic::SYSTEM, wake) };
     let first = state.prefs.first;
     APP.set(Some(state));
     with(|a| a.settings_changed());
@@ -344,7 +356,7 @@ pub fn run() {
         } else if !quiet {
             with(|a| {
                 let name = chord::CHOICES[a.prefs.shortcut].1;
-                a.note(&format!("קולמוס מוכן. מחזיקים {name} ומדברים."));
+                a.note(&with_text("ready", &[("keys", name)]));
             });
             ask_about_updates(mtm);
         }
