@@ -38,22 +38,17 @@ for lang, ROW in (('he-IL', 'מיקרופון:'), ('en-US', 'Microphone:'), ('ar
     print(s('cat /data/data/il.kolmus/shared_prefs/kolmus.xml'))
 s('cmd locale set-app-locales il.kolmus --locales he-IL'); s('settings put secure show_ime_with_hard_keyboard 1')
 for name, mic in (('system', ''), ('phone', 'phone'), ('gone', 'bluetooth:Galaxy Buds2')):
-    prefs(mic); service(False); service(True); s('logcat -c')
-    s('am start -W -n il.kolmus/.MainActivity'); time.sleep(4)
-    w = s('wm size'); f = None
-    for x, b, c in dump():
-        if c == 'android.widget.EditText': f = b; break
-    print(name, 'field', f); time.sleep(5)   # the dump stops the service for a moment
-    if f: tap(f)
-    time.sleep(4)
-    d = s('dumpsys window windows'); k = [p for p in re.split(r'(?=Window #\d+)', d) if 'il.kolmus' in p and 'ACCESSIBILITY_OVERLAY' in p]
+    service(False); prefs(mic); service(True); s('logcat -c')
+    s('am force-stop com.android.settings.intelligence; am start -W -a android.settings.APP_SEARCH_SETTINGS'); time.sleep(7)
+    d = s('dumpsys window windows'); k = [p for p in re.split(r'(?=  Window #\d+ )', d) if 'package=il.kolmus' in p and 'MainActivity' not in p.split(chr(10))[0]]
     print(name, 'overlay', len(k)); shot(f'4-bubble-{name}')
     m = k and re.search(r'frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]', k[0])
-    if not m: open(f'out/windows-{name}.txt', 'w').write(d); continue
+    if not m: open(f'out/windows-{name}.txt', 'w').write(d); print('no bubble'); continue
     b = [int(v) for v in m.groups()]; print(b)
     b = [b[0], b[3] - 100, b[2], b[3] - 20]
-    tap(b); shot(f'5-dictating-{name}')
-    a = s('dumpsys audio'); i = a.find('RecordActivityMonitor'); print(a[i:i+1500]); time.sleep(3)
-    tap(b); time.sleep(1); shot(f'6-after-{name}')
+    for turn in (1, 2):   # the note about a missing microphone comes only the first time
+        tap(b); shot(f'5-dictating-{name}-{turn}')
+        a = s('dumpsys audio'); i = a.find('RecordActivityMonitor'); print(a[i:i+1200]); time.sleep(2)
+        tap([900, b[1], 1060, b[3]]); time.sleep(1); shot(f'6-after-{name}-{turn}'); time.sleep(4)
     print(s('logcat -d -s Kolmus AndroidRuntime:E'))
 open('out/audio.txt', 'w').write(s('dumpsys media.audio_policy')); open('out/log.txt', 'w').write(s('logcat -d'))
