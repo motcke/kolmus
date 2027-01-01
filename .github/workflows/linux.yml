@@ -93,10 +93,11 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends libgtk-4-dev libpulse-dev ./packages/kolmus-amd64.deb \
-            dbus at-spi2-core libgl1-mesa-dri xwayland x11-utils pulseaudio pulseaudio-utils fonts-noto-core linux-modules-extra-"$(uname -r)" \
+            dbus at-spi2-core libgl1-mesa-dri xwayland x11-utils pulseaudio pulseaudio-utils fonts-noto-core \
             xvfb openbox imagemagick xterm gnome-shell ibus gnome-console sway foot grim wtype kwin-wayland kwin-wayland-backend-virtual konsole
           # a keyboard of the kernel's, for what the small program of the package hears
-          sudo modprobe uinput && sudo chmod 666 /dev/uinput
+          sudo modprobe uinput || { sudo apt-get install -yq "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; } || echo "::warning::no uinput here, so the listener is tested with a file in place of the keyboard"
+          [ ! -e /dev/uinput ] || sudo chmod 666 /dev/uinput
       - run: ./engine.sh
       - name: Test the rules and the engine
         working-directory: core
@@ -115,6 +116,7 @@ jobs:
           T=$(find target/release -name 'live-*' -type f -executable -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2)
           # the recordings are only in this build; the listener to the keyboard is the one that the package installed
           sudo cp target/release/kolmus /usr/bin/kolmus
+          [ -w /dev/uinput ] || sudo cp target/release/kolmus-keys /usr/bin/kolmus-keys   # this one reads a file too
           mkdir -p shots; export CLIPS=$PWD/../clips SHOTS=$PWD/shots KOLMUS=/usr/bin/kolmus; bad=
           for d in x11 gnome sway kde; do
             echo "::group::$d"; tests/desktops.sh $d "$T" || bad="$bad $d"; echo "::endgroup::"

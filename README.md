@@ -77,6 +77,7 @@
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="הפס שמופיע בתחתית המסך בזמן הכתבה ב-Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="חלון ההגדרות ב-Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="חלון ההגדרות במק"></p>
+<p align="center"><img src="docs/linux-settings.png" width="620" alt="חלון ההגדרות בלינוקס"></p>
 
 ## פרטיות
 
