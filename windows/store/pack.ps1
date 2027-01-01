@@ -19,7 +19,14 @@ try {
   if ((Get-Item $Exe).Length -gt 20MB) { throw "$Exe has the models inside it. Build it with --features store" }
   Copy-Item $Exe "$in\Kolmus.exe"
   [void](New-Item -ItemType Directory "$in\models")
-  foreach ($f in 'he.tzf', 'en-ru-uk.tzf', 'silero_vad.onnx', 'tinylid.bin') { Copy-Item "$Models\$f.gz" "$in\models" }
+  # unpacked: the package is compressed itself, and the tests of the Store do not like archives inside it
+  foreach ($f in 'he.tzf', 'en-ru-uk.tzf', 'silero_vad.onnx', 'tinylid.bin') {
+    $from = [IO.File]::OpenRead((Resolve-Path "$Models\$f.gz"))
+    $gz = New-Object IO.Compression.GzipStream $from, ([IO.Compression.CompressionMode]::Decompress)
+    $to = [IO.File]::Create("$in\models\$f")
+    $gz.CopyTo($to)
+    $to.Dispose(); $gz.Dispose(); $from.Dispose()
+  }
   Copy-Item -Recurse "$PSScriptRoot\logos" "$in\logos"
   # the same picture on the taskbar, dark or light, and without a square behind it
   foreach ($f in Get-Item "$in\logos\*.targetsize-*.png") {

@@ -26,16 +26,20 @@ macro_rules! model {
 }
 
 /// On a Mac they are in Kolmus.app, once for both kinds of processors. In the package of the Microsoft Store they are in
-/// its folder `models`.
+/// its folder `models`, already unpacked: the package is compressed itself, and is not to have archives inside.
 #[cfg(any(target_os = "macos", feature = "beside"))]
 fn resource(name: &str) -> Result<Vec<u8>, String> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    let inside = program.parent().unwrap_or(&program).join(if cfg!(target_os = "macos") { "../Resources" } else { "models" }).join(name);
+    let folder = program.parent().unwrap_or(&program);
+    let inside = if cfg!(target_os = "macos") { folder.join("../Resources").join(name) } else { folder.join("models").join(name.trim_end_matches(".gz")) };
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/models").join(name); // for tests
     std::fs::read(&inside).or_else(|_| std::fs::read(source)).map_err(|e| format!("{name}: {e}"))
 }
 
 fn unpack(gz: &[u8]) -> Result<Vec<u8>, String> {
+    if !gz.starts_with(&[0x1F, 0x8B]) {
+        return Ok(gz.into()); // it is already
+    }
     let mut b = Vec::new();
     GzDecoder::new(gz).read_to_end(&mut b).map_err(|e| e.to_string())?;
     Ok(b)
