@@ -19,6 +19,11 @@ final class Update {
     private static final Pattern TAG = Pattern.compile("\"tag_name\"\\s*:\\s*\"android-v([0-9]+(?:\\.[0-9]+)*)\"");
     private Update() {}
 
+    /** Not in the version for Google Play: the store updates it, and build.sh leaves the internet permission out of it. */
+    static boolean possible(android.content.Context c) {
+        return c.checkSelfPermission("android.permission.INTERNET") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     /** The newest released version. Not on the main thread. */
     static String ask() throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(RELEASES).openConnection();

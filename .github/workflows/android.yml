@@ -1,5 +1,5 @@
 # Every change to the Android app is built and tested. When versionName in android/AndroidManifest.xml has no release yet,
-# the signed APK is published as release android-v<versionName>.
+# the signed APK is published as release android-v<versionName>. Every run also keeps the App Bundle for Google Play.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_B64       the signing key kolmus-release.p12, in base64
@@ -53,6 +53,18 @@ jobs:
           printf %s "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/pass"
       - name: Build
         run: KEYPASS=$(cat "$RUNNER_TEMP/pass") ./android/build.sh
+      # for Google Play: uploaded by hand in the Play Console, from the run's page on GitHub
+      - name: App Bundle for Google Play
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.18.1 --repo google/bundletool --pattern 'bundletool-all-*.jar' --output "$RUNNER_TEMP/bundletool.jar"
+          PLAY=1 BUNDLETOOL=$RUNNER_TEMP/bundletool.jar KEYPASS=$(cat "$RUNNER_TEMP/pass") ./android/build.sh
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNED == 'yes'
+        with:
+          name: Kolmus for Google Play
+          path: android/build/Kolmus.aab
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

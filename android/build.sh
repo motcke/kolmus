@@ -4,6 +4,8 @@
 #     rustc-1.97 cargo-1.97 rust-1.97-src openjdk-21-jdk python3
 # then:
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
+# PLAY=1 builds build/play.zip instead, the version for Google Play: without the internet permission, and so without
+# looking for updates, which the store does. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed.
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
 # signed with the same one. TINYASR (optional): a checkout of the engine, patched; without it, ../engine.sh fetches it.
 set -euo pipefail
@@ -27,12 +29,33 @@ cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-r
 cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp ../THIRD-PARTY.txt build/apk/assets/licenses.txt
 cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
-aapt package -f -m -J build/apk/gen -M AndroidManifest.xml -S res -A build/apk/assets -0 bin -I /usr/share/android-framework-res/framework-res.apk -F build/apk/raw.apk
-python3 flags.py build/apk/raw.apk build/apk/base.apk
+FRAMEWORK=/usr/share/android-framework-res/framework-res.apk
+if [ -n "${PLAY:-}" ]; then
+  grep -v 'android.permission.INTERNET' AndroidManifest.xml > build/apk/AndroidManifest.xml
+  cp -r res build/apk/res
+  # what flags.py does for aapt; aapt2 knows the name
+  sed -i 's/"flagRetrieveInteractiveWindows"/"flagRetrieveInteractiveWindows|flagInputMethodEditor"/' build/apk/res/xml/service.xml; grep -q '|flagInputMethodEditor"' build/apk/res/xml/service.xml
+  aapt2 compile --dir build/apk/res -o build/apk/res.zip
+  aapt2 link --proto-format --auto-add-overlay -I $FRAMEWORK --manifest build/apk/AndroidManifest.xml --java build/apk/gen -o build/apk/base.zip build/apk/res.zip
+else
+  aapt package -f -m -J build/apk/gen -M AndroidManifest.xml -S res -A build/apk/assets -0 bin -I $FRAMEWORK -F build/apk/raw.apk
+  python3 flags.py build/apk/raw.apk build/apk/base.apk
+fi
 J="javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath $JAR -encoding UTF-8"
 $J -d build/apk/stubs $(find stubs -name '*.java')
 $J -cp build/apk/stubs -d build/apk/classes $(find src build/apk/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output=build/apk/root/classes.dex build/apk/classes
+if [ -n "${PLAY:-}" ]; then
+  # the layout of an App Bundle's module: developer.android.com/build/building-cmdline
+  M=build/apk/module; rm -rf $M; mkdir -p $M/{manifest,dex}
+  unzip -q build/apk/base.zip -d $M; mv $M/AndroidManifest.xml $M/manifest/
+  cp build/apk/root/classes.dex $M/dex/; cp -r build/apk/assets build/apk/root/lib $M/
+  rm -f build/play.zip; (cd $M && zip -q -r -D -X ../../play.zip .); ls -la build/play.zip
+  [ -n "${BUNDLETOOL:-}" ] || exit 0
+  rm -f build/Kolmus.aab; java -jar "$BUNDLETOOL" build-bundle --modules=build/play.zip --output=build/Kolmus.aab
+  KEYPASS="$KEYPASS" jarsigner -keystore "$KEYSTORE" -storepass:env KEYPASS build/Kolmus.aab "$(keytool -list -keystore "$KEYSTORE" -storepass:env KEYPASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"
+  ls -la build/Kolmus.aab; exit 0
+fi
 (cd build/apk/root && zip -q -r -X ../base.apk classes.dex lib)
 zipalign -f -p 4 build/apk/base.apk build/apk/aligned.apk
 KEYPASS="$KEYPASS" apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYPASS --min-sdk-version 30 --out build/Kolmus.apk build/apk/aligned.apk

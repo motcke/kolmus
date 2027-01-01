@@ -58,6 +58,12 @@ final class Prefs {
     int solid() { return p.getInt("solid", 45); }
     void solid(int v) { p.edit().putInt("solid", v).apply(); }
 
+    /** Agreed to what the accessibility service reads (Guide.WHY). Until then the bubble does not work. Who used the app
+     *  before there was a guide has turned the service on knowingly, and has the models unpacked. */
+    boolean agreed() { return p.getBoolean("agreed", p.contains("unpacked")); }
+    /** The guide was opened once by itself. */
+    boolean guided() { return p.getBoolean("guided", false); }
+
     /** Looking for newer versions: off until the user says yes. */
     boolean updates() { return p.getBoolean("updates", false); }
     boolean askedAboutUpdates() { return p.contains("updates"); }

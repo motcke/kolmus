@@ -37,8 +37,9 @@ public class BubbleService extends AccessibilityService {
         bubble = new Bubble(this, prefs, engine, target);
         registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         running = this;
-        engine.warm(prefs.choice());
+        if (prefs.agreed()) engine.warm(prefs.choice());
         soon();
+        try { GuideActivity.back(this); } catch (RuntimeException e) { Log.w("Kolmus", e); }
     }
 
     @Override public boolean onUnbind(Intent i) { stop(); return super.onUnbind(i); }
@@ -62,7 +63,12 @@ public class BubbleService extends AccessibilityService {
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); soon(); }
 
     /** Something changed in the app. */
-    void settings() { nextLook = 0; if (bubble != null) { bubble.settings(); engine.warm(new Prefs(this).choice()); } }
+    void settings() { nextLook = 0; if (bubble != null) {
+        bubble.settings();
+        Prefs p = new Prefs(this);
+        if (p.agreed()) engine.warm(p.choice());
+        soon();
+    } }
 
     /** Window events come in bursts while a keyboard slides in, and the last one can miss its final height. */
     void soon() {
@@ -73,6 +79,7 @@ public class BubbleService extends AccessibilityService {
 
     private void check() {
         if (bubble == null) return;
+        if (!new Prefs(this).agreed()) { bubble.hide(); return; }
         updates();
         int top = keyboardTop();
         if (top >= 0 && target.wantsText()) bubble.show(top); else bubble.hide();
@@ -85,7 +92,7 @@ public class BubbleService extends AccessibilityService {
         if (now < nextLook) return;
         nextLook = now + Update.DAY / 24;
         final Prefs prefs = new Prefs(this);
-        if (!prefs.updates() || now >= prefs.looked() && now - prefs.looked() < Update.DAY) return;
+        if (!Update.possible(this) || !prefs.updates() || now >= prefs.looked() && now - prefs.looked() < Update.DAY) return;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {

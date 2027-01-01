@@ -1,12 +1,13 @@
 #!/bin/bash
-# Runs the text rules on this computer (needs: apt install libandroid-json-java), and with CLIPS also the recording
+# Runs the text rules and the setup guide on this computer (needs: apt install libandroid-json-java), and with CLIPS also the recording
 # engine, with recordings in place of the microphone (needs what build.sh needs, and a cargo for this computer).
 # CLIPS: a folder that ../clips.sh filled.
 set -euo pipefail
 cd "$(dirname "$0")/.."; TINYASR=${TINYASR:-$PWD/../engine}; H=build/host; mkdir -p $H/classes
 JSON=$(dpkg -L libandroid-json-java | grep jar$ | head -1)
-javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') src/il/kolmus/{Native,Text,Lang,Speech,Engine,Update}.java test/*.java
+javac -encoding UTF-8 -cp "$JSON" -d $H/classes $(find test/fake -name '*.java') src/il/kolmus/{Native,Text,Lang,Speech,Engine,Update,Guide}.java test/*.java
 java -Dstdout.encoding=UTF-8 -cp $H/classes:"$JSON" il.kolmus.TextTest
+java -Dstdout.encoding=UTF-8 -cp $H/classes il.kolmus.GuideTest
 [ -n "${CLIPS:-}" ] || exit 0
 (cd "$TINYASR" && cargo build -q --release --features c-api --target-dir "$OLDPWD/$H/cargo")
 JNI=$(dirname "$(find -L /usr/lib/jvm -name jni.h | head -1)")

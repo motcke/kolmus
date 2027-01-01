@@ -1,32 +1,21 @@
 package il.kolmus;
 
-import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.text.Editable;
-import android.text.InputType;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.StyleSpan;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -44,29 +33,18 @@ import java.util.List;
 import org.json.JSONArray;
 
 /** Setup, a place to try, and settings. */
-public class MainActivity extends Activity {
+public class MainActivity extends Screen {
     private Prefs prefs;
     private LinearLayout page, steps, recent, languages;
     private Switch updates;
-    private int bg, ink, soft, card, sun;
-    private float dp;
     private final Handler main = new Handler(Looper.getMainLooper());
     // the service connects a moment after its switch is turned on
     private final Runnable watch = new Runnable() { @Override public void run() { steps(); main.postDelayed(this, 1500); } };
     private int shown = -1;
-    private boolean refused;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
-        dp = getResources().getDisplayMetrics().density;
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        bg = night ? 0xFF17140E : 0xFFFFFFFF; ink = night ? 0xFFF6EFDF : 0xFF1D1A13; soft = night ? 0xFFB5AB95 : 0xFF6A6352;
-        card = night ? 0xFF262117 : 0xFFF6F2E6; sun = 0xFFFFCF33;
-        getWindow().setStatusBarColor(sun);
-        getWindow().setNavigationBarColor(bg);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (night ? 0 : 0x10 /* light navigation bar */));
-
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(bg);
         scroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -74,11 +52,11 @@ public class MainActivity extends Activity {
         scroll.addView(all);
 
         LinearLayout top = column();
-        top.setBackgroundColor(sun);
+        top.setBackgroundColor(SUN);
         top.setPadding(px(22), px(26), px(22), px(24));
-        TextView name = text("קולמוס", 36, 0xFF1D1A13); name.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView name = text("קולמוס", 36, INK); name.setTypeface(Typeface.DEFAULT_BOLD);
         top.addView(name);
-        top.addView(text("מדברים במקום להקליד, בכל אפליקציה. בלי מכסה, והקול לא יוצא מהטלפון.", 17, 0xFF1D1A13));
+        top.addView(text("מדברים במקום להקליד, בכל אפליקציה. בלי מכסה, והקול לא יוצא מהטלפון.", 17, INK));
         all.addView(top);
 
         page = column();
@@ -125,8 +103,10 @@ public class MainActivity extends Activity {
         toggle("להשמיט ״אממ״ ו״אההה״", "fillers", prefs.fillers());
         toggle("״שורה חדשה״ יורדת שורה", "commands", prefs.commands());
         toggle("לשמור את ההכתבות האחרונות בטלפון", "history", prefs.history());
-        updates = toggle("לבדוק באינטרנט אם יש גרסה חדשה", "updates", prefs.updates());
-        page.addView(note("פעם ביום, מול GitHub. זה השימוש היחיד של קולמוס באינטרנט."));
+        if (Update.possible(this)) {
+            updates = toggle("לבדוק באינטרנט אם יש גרסה חדשה", "updates", prefs.updates());
+            page.addView(note("פעם ביום, מול GitHub. זה השימוש היחיד של קולמוס באינטרנט."));
+        }
 
         head("הכתבות אחרונות");
         recent = column();
@@ -139,10 +119,13 @@ public class MainActivity extends Activity {
         licenses.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { licenses(); } });
         page.addView(licenses, new LinearLayout.LayoutParams(-2, -2));
         setContentView(scroll);
-        if (!prefs.askedAboutUpdates()) askAboutUpdates();
+        fit(scroll, top, page);
+        if (!prefs.guided() && !Guide.ready(GuideActivity.phone(this, prefs))) startActivity(new Intent(this, GuideActivity.class));
     }
 
+    private boolean asking;
     private void askAboutUpdates() {
+        asking = true;
         DialogInterface.OnClickListener answer = new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int which) {
                 updates.setChecked(which == DialogInterface.BUTTON_POSITIVE);
@@ -164,81 +147,41 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setMessage(all).setPositiveButton("סגירה", null).show();
     }
 
-    @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); recent(); }
-    @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); }
-    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        // refused for good: the system will not ask again, so the card explains the way through the settings
-        refused = r.length > 0 && r[0] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
-        steps();
+    @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); recent();
+        // after the guide, not over it
+        if (Update.possible(this) && !prefs.askedAboutUpdates() && !asking && (prefs.guided() || Guide.ready(GuideActivity.phone(this, prefs)))) askAboutUpdates();
     }
-
-    /** A card for every permission that is missing, with what to press, in the phone's own words. */
+    @Override protected void onPause() { super.onPause(); main.removeCallbacks(watch); }
+    /** Cards for what is missing. The way to do it is in the guide. */
     private void steps() {
-        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED, on = BubbleService.running != null;
-        // the switch is on but Android has not started the service, as after a crash or a force stop
-        String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        boolean stuck = !on && enabled != null && enabled.contains(getPackageName() + "/");
-        boolean kept = kept(), fresh = prefs.updates() && Update.newer(prefs.newest(), version(this));
-        int now = (mic ? 1 : 0) + (on ? 2 : 0) + (stuck ? 4 : 0) + (kept ? 8 : 0) + (refused ? 16 : 0) + (fresh ? 32 : 0);
+        Guide.Phone p = GuideActivity.phone(this, prefs);
+        boolean ready = Guide.ready(p), kept = kept(), fresh = Update.possible(this) && prefs.updates() && Update.newer(prefs.newest(), version(this));
+        int now = (ready ? 1 : 0) + (p.agreed ? 2 : 0) + (p.mic ? 4 : 0) + (kept ? 8 : 0) + (fresh ? 16 : 0);
         if (now == shown) return;
         shown = now;
         steps.removeAllViews();
         if (fresh) step("יש גרסה חדשה: " + prefs.newest(), "ההורדה נפתחת בדפדפן, ומתקינים מעל הגרסה הקיימת. ההגדרות נשמרות.", "להורדה", new View.OnClickListener() {
             @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Update.PAGE))); }
         });
-        if (mic && on) {
+        if (!ready) step("ההתקנה לא הושלמה", !p.agreed ? "בלי הרשאת נגישות הבועה לא מופיעה." : !p.mic ? "חסר אישור למיקרופון." : "חסרה הפעלה של קולמוס בנגישות.", "להמשיך בהתקנה", new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, GuideActivity.class)); }
+        });
+        else {
             TextView t = text("הכול מוכן. הבועה תופיע בכל פעם שהמקלדת נפתחת.", 18, ink);
             t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, px(12));
             steps.addView(t);
         }
-        View.OnClickListener info = new View.OnClickListener() { @Override public void onClick(View v) { appInfo(); } };
-        View.OnClickListener access = new View.OnClickListener() { @Override public void onClick(View v) { open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } };
-        if (!mic && !refused) step("חסרה הרשאה: מיקרופון", "בחלון שייפתח בחר *" + ui("While using the app", "בזמן השימוש באפליקציה") + "*.", "לאשר מיקרופון", new View.OnClickListener() {
-            @Override public void onClick(View v) { requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1); }
+        if (ready && !kept) step("מומלץ: שההרשאות לא יתבטלו", "אנדרואיד מבטל הרשאות לאפליקציה שלא פותחים זמן רב, גם אם הבועה בשימוש.\n"
+                + "1. לחץ על הכפתור למטה.\n"
+                + "2. כבה את *" + (p.sdk >= 33 ? p.ui("Manage app if unused", "ניהול האפליקציה אם אינה בשימוש") : p.ui("Remove permissions if app is unused", "הסרת הרשאות אם האפליקציה אינה בשימוש")) + "*.", "לפתוח את פרטי האפליקציה", new View.OnClickListener() {
+            @Override public void onClick(View v) { appInfo(); }
         });
-        if (!mic && refused) step("חסרה הרשאה: מיקרופון", "אנדרואיד כבר לא יציג את החלון, אז מאשרים ידנית:\n"
-                + "1. לחץ על הכפתור למטה.\n"
-                + "2. היכנס אל *" + ui("Permissions", "הרשאות") + "*, ואז *" + ui("Microphone", "מיקרופון") + "*.\n"
-                + "3. בחר *" + ui("Allow only while using the app", "אישור רק בזמן השימוש באפליקציה") + "*, וחזור לכאן.", "לפתוח את פרטי האפליקציה", info);
-        if (stuck) step("הנגישות מסומנת, אבל לא פועלת", "1. לחץ על הכפתור למטה.\n2. היכנס אל *" + installed() + "*, ואז *קולמוס*.\n3. כבה את המתג, חכה שנייה, והפעל שוב.", "לפתוח נגישות", access);
-        if (!on && !stuck) {
-            step("חסרה הרשאה: נגישות", "בלעדיה אין בועה ואי אפשר להקליד בשבילך.\n"
-                    + "1. לחץ על הכפתור למטה.\n"
-                    + "2. היכנס אל *" + installed() + "*, ואז *קולמוס*.\n"
-                    + "3. הפעל את המתג ואשר ב-*" + ui("Allow", "אישור") + "*.\n"
-                    + (Build.VERSION.SDK_INT >= 33 ? "אם במקום זה מופיעה חסימה, עבור לכרטיס הבא." : "אם אין *" + installed() + "*, חפש שם דומה, כמו *" + ui("Downloaded apps", "אפליקציות שהורדו") + "*."), "לפתוח נגישות", access);
-            if (Build.VERSION.SDK_INT >= 33) step("הופיע ״" + ui("App was denied access", "הגישה של האפליקציה נדחתה") + "״?", "אנדרואיד חוסם כך כל אפליקציה שלא הגיעה מחנות. משחררים פעם אחת:\n"
-                    + "1. סגור את ההודעה ב-*" + ui("Close", "סגירה") + "*.\n"
-                    + "2. חזור לכאן ולחץ על הכפתור למטה.\n"
-                    + "3. לחץ על *שלוש הנקודות* בפינה למעלה, ובחר *" + ui("Allow restricted settings", "אפשר הגדרות מוגבלות") + "*.\n"
-                    + "4. אשר בטביעת אצבע או בקוד.\n"
-                    + "5. חזור לכאן, והפעל שוב לפי הכרטיס הקודם.\n"
-                    + "אין שלוש נקודות, או שהאפשרות חסרה? היא מופיעה רק אחרי ניסיון הפעלה שנחסם. נסה שוב להפעיל בנגישות וחזור מיד. בחלק מהטלפונים היא בתחתית העמוד.", "לפתוח את פרטי האפליקציה", info);
-        }
-        if (mic && on && !kept) step("מומלץ: שההרשאות לא יתבטלו", "אנדרואיד מבטל הרשאות לאפליקציה שלא פותחים זמן רב, גם אם הבועה בשימוש.\n"
-                + "1. לחץ על הכפתור למטה.\n"
-                + "2. כבה את *" + (Build.VERSION.SDK_INT >= 33 ? ui("Manage app if unused", "ניהול האפליקציה אם אינה בשימוש") : ui("Remove permissions if app is unused", "הסרת הרשאות אם האפליקציה אינה בשימוש")) + "*.", "לפתוח את פרטי האפליקציה", info);
     }
-
-    /** The name a settings screen has on this phone. */
-    private static String ui(String english, String hebrew) {
-        String l = java.util.Locale.getDefault().getLanguage();
-        return l.equals("iw") || l.equals("he") ? hebrew : english;
-    }
-    private static String installed() { return ui("Installed apps", "אפליקציות מותקנות"); }
 
     /** Whether Android leaves this app's permissions alone when it is not opened (by name: newer than the jar). */
     private boolean kept() {
         try { return (Boolean) PackageManager.class.getMethod("isAutoRevokeWhitelisted").invoke(getPackageManager()); }
         catch (Exception e) { return true; }
-    }
-
-    private void open(Intent i) {
-        try { startActivity(i); } catch (RuntimeException e) { Toast.makeText(this, "העמוד לא נפתח. אפשר להגיע אליו מהגדרות הטלפון.", Toast.LENGTH_LONG).show(); }
-    }
-
-    private void appInfo() {
-        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
     }
 
     /** more: one instruction a line; *stars* around what to look for on the screen. */
@@ -250,24 +193,11 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(t);
         for (String line : more.split("\n")) {
-            SpannableStringBuilder s = new SpannableStringBuilder();
-            String[] part = line.split("\\*");
-            for (int k = 0; k < part.length; k++) {
-                int from = s.length();
-                s.append(part[k]);
-                if (k % 2 == 1) s.setSpan(new StyleSpan(Typeface.BOLD), from, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            TextView l = text("", 16, ink);
-            l.setText(s);
+            TextView l = text(stars(line), 16, ink);
             l.setPadding(0, px(5), 0, 0);
             box.addView(l);
         }
-        Button b = new Button(this);
-        b.setText(action); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(0xFF1D1A13);
-        b.setStateListAnimator(null);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), round(sun, 12), null));
-        b.setPadding(px(20), 0, px(20), 0);
-        b.setOnClickListener(go);
+        Button b = button(action, go);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, px(48));
         bp.topMargin = px(12);
         box.addView(b, bp);
@@ -364,31 +294,12 @@ public class MainActivity extends Activity {
 
     // ---------- small builders ----------
 
-    private int px(float v) { return Math.round(v * dp); }
-    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private GradientDrawable round(int color, int r) { GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(px(r)); return d; }
-    private TextView text(String s, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(size); t.setTextColor(color); t.setLineSpacing(px(2), 1);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL); t.setGravity(Gravity.START);
-        return t;
-    }
     private TextView note(String s) { TextView t = text(s, 15, soft); t.setPadding(0, px(8), 0, 0); return t; }
     private void head(String s) {
         TextView t = text(s, 21, ink);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, px(26), 0, px(10));
         page.addView(t);
-    }
-    private EditText field(String hint, String value, int lines) {
-        EditText e = new EditText(this);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        e.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        e.setMinLines(lines); e.setGravity(Gravity.TOP | Gravity.START);
-        e.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
-        e.setTextSize(17); e.setTextColor(ink); e.setHintTextColor(soft); e.setHint(hint); e.setText(value);
-        e.setBackground(round(card, 14)); e.setPadding(px(14), px(12), px(14), px(12));
-        return e;
     }
     private Switch toggle(String label, final String key, boolean on) {
         Switch s = new Switch(this);

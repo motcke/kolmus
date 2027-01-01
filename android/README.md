@@ -15,7 +15,11 @@
 | `src/il/kolmus/Speech.java` | הכתבה אחת: קול פנימה, טקסט החוצה, ומעבר בין שפות לפי משפט |
 | `src/il/kolmus/Lang.java` | השפות, המעגל, ולאיזה מודל כל שפה שייכת |
 | `src/il/kolmus/Update.java` | בדיקה אם יש גרסה חדשה |
-| `src/il/kolmus/MainActivity.java` | מסך ההגדרות והוראות ההרשאות |
+| `src/il/kolmus/Guide.java` | מדריך ההתקנה: מה כתוב בכל מסך, ומה המסך הבא |
+| `src/il/kolmus/GuideActivity.java` | הצגת המדריך, ומסך ההסכמה להרשאת הנגישות |
+| `guide/pictures.py` | מצייר את התמונות של המדריך לתוך `res` |
+| `src/il/kolmus/MainActivity.java` | מסך ההגדרות |
+| `src/il/kolmus/Screen.java` | מה שמשותף למסכים |
 | `jni/kolmus.c` | הגשר בין Java למנוע |
 | `stubs/`, `flags.py` | השלמות לכלי הבנייה של Ubuntu, שמכירים רק גרסאות אנדרואיד ישנות יותר |
 
@@ -26,6 +30,14 @@
 גרסה חדשה: מעלים את `versionCode` ואת `versionName` ב-`AndroidManifest.xml` ודוחפים ל-`master`. ה-workflow שב-`.github/workflows/android.yml` בונה, בודק, חותם ומפרסם Release בשם `android-v<גרסה>`. טקסט ה-commit הופך לתיאור הגרסה. דחיפה בלי מספר גרסה חדש רק נבנית ונבדקת.
 
 החתימה דורשת שני secrets בריפו: `KEYSTORE_B64` (קובץ המפתח ב-base64) ו-`KEYSTORE_PASSWORD`. בלעדיהם הגרסה נבנית ונבדקת, אבל לא משתחררת, והריצה מסומנת ככישלון.
+
+## גוגל פליי
+
+`PLAY=1 ./build.sh` בונה את הגרסה לחנות: אותו קוד, בלי הרשאת האינטרנט. בלעדיה בדיקת הגרסאות לא קיימת ולא מוצגת, כי בחנות אסור לאפליקציה לעדכן את עצמה. ה-workflow שומר בכל ריצה חתומה קובץ `Kolmus.aab`, ומעלים אותו ידנית ב-Play Console.
+
+- **מסך ההסכמה** (`Guide.WHY`) הוא דרישה של [מדיניות הנגישות](https://support.google.com/googleplay/android-developer/answer/10964491). אם משתנה מה ש-`BubbleService` או `Target` קוראים, צריך לעדכן אותו ואת ההצהרה ב-Play Console. עד שמסכימים, הבועה לא מופיעה.
+- **מי שהתקין מהחנות** לא רואה את השלבים של שחרור החסימה.
+- **מפתח החתימה** של האפליקציה צריך להימסר ל-Play App Signing. אחרת גרסת החנות לא תתקין מעל הגרסה מ-GitHub.
 
 ## בנייה מקומית
 

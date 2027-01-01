@@ -2,7 +2,7 @@
 <!-- INTERNET is only for Update.java, which asks GitHub for a newer version, and only when the user said yes. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.kolmus"
     android:versionCode="10" android:versionName="1.4">
-    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.microphone" />
@@ -15,6 +15,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".GuideActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <service android:name=".BubbleService" android:label="@string/app" android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
