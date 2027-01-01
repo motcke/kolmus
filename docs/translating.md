@@ -2,7 +2,7 @@
 
 [English](#translating-the-interface)
 
-הטקסטים של קולמוס ל-Windows ולמק נמצאים ב-[core/lang](../core/lang), קובץ לכל שפה, ונכנסים לתוכנה בבנייה. שפת הממשק היא שפת המערכת, או אחרת שבוחרים בהגדרות. מה שאין לו קובץ מוצג באנגלית.
+הטקסטים של קולמוס ל-Windows, למק וללינוקס נמצאים ב-[core/lang](../core/lang), קובץ לכל שפה, ונכנסים לתוכנה בבנייה. שפת הממשק היא שפת המערכת, או אחרת שבוחרים בהגדרות. מה שאין לו קובץ מוצג באנגלית.
 
 זה לא קשור לשפות שמדברים בהן: אותן קובע המנוע.
 
@@ -76,7 +76,7 @@
 
 # Translating the interface
 
-The texts of Kolmus for Windows and Mac are in [core/lang](../core/lang), a file for each language, and are built into the program. The interface is in the system's language, or in another that is chosen in the settings. A language that has no file gets English.
+The texts of Kolmus for Windows, Mac and Linux are in [core/lang](../core/lang), a file for each language, and are built into the program. The interface is in the system's language, or in another that is chosen in the settings. A language that has no file gets English.
 
 This has nothing to do with the languages that are spoken: those depend on the engine.
 

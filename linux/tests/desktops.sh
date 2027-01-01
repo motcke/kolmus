@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs a program, such as the live test, on a desktop without a screen:
 #   tests/desktops.sh x11|gnome|sway|kde program [arguments]
-# For: x11: xvfb openbox imagemagick xterm; gnome: gnome-shell ibus; sway: sway foot grim; kde: kwin-wayland
+# For: x11: xvfb openbox imagemagick xterm; gnome: gnome-shell ibus; sway: sway foot grim wtype; kde: kwin-wayland
 # kwin-wayland-backend-virtual; and for all: dbus xwayland at-spi2-core libgl1-mesa-dri. Not as root.
 set -uo pipefail
 D=$1; shift
@@ -37,7 +37,10 @@ case $D in
     wait_for '[ -s "$XDG_RUNTIME_DIR/env" ]'; sleep 1
     eval "$(grep -E '^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=' "$XDG_RUNTIME_DIR/env" | sed 's/^/export /')" ;;
   kde)
-    export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 KWIN_COMPOSE=Q XWAYLAND_NO_GLAMOR=1 GSK_RENDERER=cairo
+    export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland XDG_MENU_PREFIX=kf5- KWIN_COMPOSE=Q XWAYLAND_NO_GLAMOR=1 GSK_RENDERER=cairo
+    # an installed Kolmus may press keys, as its .desktop file asks; for another, the question is left out
+    [ "${KOLMUS:-}" = /usr/bin/kolmus ] || export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1
+    kbuildsycoca5 --noincremental > /dev/null 2>&1
     kwin_wayland --virtual --width 1280 --height 800 --xwayland --socket kolmus-kde > "$LOG" 2>&1 & P=$!
     wait_for '[ -S "$XDG_RUNTIME_DIR/kolmus-kde" ]'; export WAYLAND_DISPLAY=kolmus-kde; sleep 4
     DISPLAY=$(ps -o args= -p "$(pgrep -n -u "$(id -u)" Xwayland)" | grep -oE ':[0-9]+' | head -1); export DISPLAY

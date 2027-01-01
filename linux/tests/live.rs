@@ -148,6 +148,8 @@ mod live {
                     x.flush().unwrap();
                 }
                 Way::Gnome(c, path) => drop(call(c, REMOTE, path, REMOTE_SESSION, "NotifyKeyboardKeycode", (key as u32, down).to_variant())),
+                // only letters, by wtype, where it is
+                Way::None if key == A && down => drop(Command::new("wtype").arg("a").stderr(Stdio::null()).status()),
                 Way::None => {}
             }
             self.kernel(key, down);
@@ -458,7 +460,11 @@ mod live {
             h.up();
             wait(3000);
             shot(kind, name);
-            let t = std::fs::read_to_string(&out).unwrap_or_default();
+            // what was deleted comes as it is
+            let t = std::fs::read_to_string(&out).unwrap_or_default().chars().fold(String::new(), |mut t, c| {
+                if c == '\u{7f}' { drop(t.pop()) } else { t.push(c) }
+                t
+            });
             println!("    {name}: {t}");
             check(name, t.contains(kan));
             let _ = c.kill();

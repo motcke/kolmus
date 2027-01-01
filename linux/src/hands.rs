@@ -21,6 +21,11 @@ pub trait Hands: Send + Sync {
     fn rest(&self) {}
     /// Keys that are an order to Kolmus now, such as the one that ends it, do not go to the program in front.
     fn talk(&self, _: Talk) {}
+    /// A key ended the dictation, and it went to the program in front too: `letter` if it typed something. Takes that back.
+    /// False: it cannot be, and the cursor may have moved.
+    fn undo(&self, letter: bool) -> bool {
+        letter
+    }
     /// The window in front, by a number. None: there is nowhere to type.
     fn front(&self) -> Option<isize>;
     /// Whether text can go in while the user talks.

@@ -6,7 +6,7 @@ body:
     id: app
     attributes:
       label: "איפה?"
-      options: [Android, Windows, Mac]
+      options: [Android, Windows, Mac, Linux]
     validations:
       required: true
   - type: textarea

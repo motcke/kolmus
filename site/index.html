@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>קולמוס: הקלדה קולית בעברית, גם בלי אינטרנט</title>
-<meta name="description" content="דיבור לטקסט בחינם לאנדרואיד, ל-Windows ולמק. הכתבה בעברית, באנגלית או בשתיהן באותו משפט, והקול לא יוצא מהמכשיר.">
+<meta name="description" content="דיבור לטקסט בחינם לאנדרואיד, ל-Windows, למק וללינוקס. הכתבה בעברית, באנגלית או בשתיהן באותו משפט, והקול לא יוצא מהמכשיר.">
 <link rel="canonical" href="https://kolmus.mordechai.dev/">
 <link rel="alternate" hreflang="he" href="https://kolmus.mordechai.dev/">
 <link rel="alternate" hreflang="en" href="https://kolmus.mordechai.dev/en/">
@@ -14,7 +14,7 @@
 <meta property="og:locale" content="he_IL">
 <meta property="og:url" content="https://kolmus.mordechai.dev/">
 <meta property="og:title" content="קולמוס: מדברים, וזה נכתב">
-<meta property="og:description" content="הקלדה קולית בעברית ובאנגלית לאנדרואיד, ל-Windows ולמק. חינם, בלי אינטרנט, והקול לא יוצא מהמכשיר.">
+<meta property="og:description" content="הקלדה קולית בעברית ובאנגלית לאנדרואיד, ל-Windows, למק וללינוקס. חינם, בלי אינטרנט, והקול לא יוצא מהמכשיר.">
 <meta property="og:image" content="https://kolmus.mordechai.dev/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -51,6 +51,7 @@
         <span><b>הורדה למק</b><span>ל-macOS 12 ומעלה</span></span></a></li>
     </ul>
     <p class="note" id="iphone" hidden>אין גרסה לאייפון ולאייפד. אלה הגרסאות למכשירים אחרים.</p>
+    <p class="note">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">ל-Ubuntu, ל-Debian ול-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">ל-Fedora</a>. <a href="#after-linux">ככה מתקינים</a>.</p>
     <p class="note">לחיצה מורידה את הקובץ מיד, בלי הרשמה. בפתיחה הראשונה המכשיר יזהיר, <a href="#after">וכאן כתוב מה עושים</a>.</p>
   </div>
   <div class="demo" role="img" aria-label="המחשה: פס הקלטה, ומעליו המשפט שנאמר נכתב מילה אחרי מילה, בעברית ובאנגלית יחד">
@@ -201,6 +202,16 @@
           <li>מאשרים בסיסמה של המק. קולמוס ייפתח, ויראה מה עוד לאשר: נגישות ומיקרופון.</li>
         </ol>
         <p>בכל גרסה חדשה צריך לעשות את זה שוב, ובנגישות להסיר את Kolmus מהרשימה ולאשר אותו מחדש.</p>
+      </div>
+    </details>
+    <details>
+      <summary>בלינוקס</summary>
+      <div class="steps" id="after-linux">
+        <ol>
+          <li>פותחים מסוף בתיקיית ההורדות, ומתקינים. ב-Ubuntu, ב-Debian וב-Mint: <bdi><code>sudo apt install ./kolmus-amd64.deb</code></bdi>. ב-Fedora: <bdi><code>sudo dnf install ./kolmus-x86_64.rpm</code></bdi>.</li>
+          <li>פותחים את קולמוס מרשימת התוכנות, מחזיקים <bdi>Ctrl+Super</bdi> ומדברים. המקש Super הוא זה עם הסמל של Windows.</li>
+        </ol>
+        <p>ב-KDE עם Wayland הטקסט נכנס לשדה בסוף ההכתבה, ולא תוך כדי.</p>
       </div>
     </details>
   </div>

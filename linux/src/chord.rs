@@ -1,7 +1,7 @@
 //! What the shortcut does, key by key. No keyboard here, so it is tested anywhere; x11.rs and bin/kolmus-keys.rs feed it.
 //!
-//! Keys are only watched on Linux, and not taken. What is kept from the program in front, such as the key that ends a
-//! dictation, is kept by the way that the text goes in (hands.rs).
+//! Keys are only watched on Linux, and not taken. Some of the ways that the text goes in (hands.rs) also keep the key that
+//! ends a dictation from the program in front; the others take back what it typed.
 
 use std::mem::replace;
 
@@ -26,6 +26,10 @@ pub enum Say {
     Start,
     Free,
     Finish,
+    /// The same, by a key that types something.
+    FinishLetter,
+    /// The same, by a key that does something else, such as Enter or an arrow.
+    FinishOther,
     Cancel,
     Touched,
 }
@@ -51,6 +55,11 @@ pub struct Chord {
 /// Keys that other keys are held with.
 pub fn holds(key: u16) -> bool {
     [CTRL, ALT, SUPER, SHIFT].iter().any(|g| g.contains(&key))
+}
+
+/// Keys that type one character. 55 and 71 to 83 are on the number pad.
+fn letter(key: u16) -> bool {
+    matches!(key, 2..=13 | 16..=27 | 30..=41 | 43..=53 | 55 | SPACE | 71..=83 | 86)
 }
 
 pub fn nothing(key: u16) -> bool {
@@ -90,7 +99,7 @@ impl Chord {
             (Mode::Hold, SPACE) => (Mode::Free, Some(Say::Free)),
             (Mode::Hold | Mode::Free, ESC) => (rest, Some(Say::Cancel)),
             // any key ends it. With other keys held it is a shortcut of another program
-            (Mode::Free, _) if rest == Mode::Rest || self.down.iter().all(|k| SHIFT.contains(k)) => (rest, Some(Say::Finish)),
+            (Mode::Free, _) if rest == Mode::Rest || self.down.iter().all(|k| SHIFT.contains(k)) => (rest, Some(if letter(key) { Say::FinishLetter } else { Say::FinishOther })),
             (Mode::Hold, _) if typed => (Mode::Hold, None), // a slip of the hand
             (Mode::Hold, _) => (Mode::Rest, Some(Say::Cancel)), // another shortcut after all
             (m, _) => (m, Some(Say::Touched)),
@@ -155,12 +164,13 @@ mod tests {
         let mut c = new();
         assert_eq!(say(&mut c, &[29, 125, 57, -57, -125, -29], false), [Say::Start, Say::Free]);
         assert_eq!(say(&mut c, &[56, 15, -15, -56], true), [Say::Touched], "Alt+Tab");
-        assert_eq!(say(&mut c, &[A as i32, -(A as i32)], true), [Say::Finish]);
+        assert_eq!(say(&mut c, &[A as i32, -(A as i32)], true), [Say::FinishLetter]);
         assert_eq!(say(&mut c, &[A as i32], true), [Say::Touched]);
         // or the shortcut again
         say(&mut c, &[29, 125, 57, -57, -125, -29], false);
         assert_eq!(say(&mut c, &[125, 29, -29, -125], false), [Say::Finish]);
         assert_eq!(say(&mut c, &[125, 29], false), [Say::Start]);
+        assert_eq!(say(&mut c, &[57, -57, -125, -29, 28], false), [Say::Free, Say::FinishOther], "Enter");
     }
 
     #[test]

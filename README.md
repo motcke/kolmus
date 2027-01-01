@@ -12,6 +12,8 @@
 <a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.0/Kolmus.dmg"><img src="docs/download-mac.png" width="276" alt="להורדה למק"></a>
 </p>
 
+<p align="center">ללינוקס: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">להורדה ל-Ubuntu, Debian ו-Mint</a>, או <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">להורדה ל-Fedora</a></p>
+
 <p align="center">לחיצה מורידה את הקובץ מיד.</p>
 
 ## אחרי ההורדה
@@ -53,6 +55,16 @@
 
 </details>
 
+<details>
+<summary><b>בלינוקס</b></summary>
+
+1. פתח מסוף בתיקיית ההורדות, והתקן. ב-Ubuntu, ב-Debian וב-Mint: `sudo apt install ./kolmus-amd64.deb`. ב-Fedora: `sudo dnf install ./kolmus-x86_64.rpm`.
+2. פתח את קולמוס מרשימת התוכנות.
+
+החבילות למחשבי ARM נמצאות ב-[Releases](https://github.com/motcke/kolmus/releases?q=linux&expanded=true). איך זה עובד ב-GNOME, ב-KDE ובאחרים כתוב ב-[linux/README.md](linux/README.md).
+
+</details>
+
 ## איך מכתיבים
 
 | איפה | איך |
@@ -60,6 +72,7 @@
 | [אנדרואיד](android/README.md) 11 ומעלה | לוחצים על הבועה שמעל המקלדת ומדברים |
 | [Windows](windows/README.md) 10 ו-11 | מחזיקים Ctrl+Win ומדברים, והטקסט נכתב במקום שהסמן נמצא |
 | [מק](mac/README.md) עם macOS 12 ומעלה | מחזיקים Control+Command ומדברים, והטקסט נכתב במקום שהסמן נמצא |
+| [לינוקס](linux/README.md) | מחזיקים Ctrl+Super ומדברים, והטקסט נכתב במקום שהסמן נמצא. ב-KDE הוא נכנס בסוף |
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="הפס שמופיע בתחתית המסך בזמן הכתבה ב-Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="חלון ההגדרות ב-Windows"></p>
@@ -69,7 +82,7 @@
 
 - **הקול והטקסט לא יוצאים מהמכשיר.** התמלול נעשה במודל שנמצא במכשיר.
 - **האינטרנט** משמש לבדיקה אם יש גרסה חדשה, פעם ביום מול GitHub. היא כבויה עד שמאשרים אותה. הוא משמש גם להורדת שפה נוספת מ-GitHub, רק כשמבקשים אותה. חוץ משני אלה אין בו שימוש, ולא נשלח שום מידע על המשתמש.
-- **ב-Windows ובמק** התוכנה מאזינה למקלדת כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. היא לא שומרת מקשים.
+- **ב-Windows, במק ובלינוקס** התוכנה מאזינה למקלדת כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. היא לא שומרת מקשים.
 - **באנדרואיד** הרשאת הנגישות משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.
 - **20 ההכתבות האחרונות** נשמרות במכשיר בטקסט רגיל, כדי שאפשר יהיה להעתיק אותן שוב. אפשר לכבות את זה בהגדרות.
 
@@ -83,11 +96,11 @@
 
 כל הגרסאות, עם מה שהשתנה בכל אחת, נמצאות ב-[Releases](https://github.com/motcke/kolmus/releases). את תמונות ההורדה והחסימות מצייר `docs/pictures.py`.
 
-הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md) וב-[android/README.md](android/README.md). איך מתרגמים את הממשק לעוד שפות כתוב ב-[docs/translating.md](docs/translating.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
+הוראות הבנייה והמבנה נמצאים ב-[windows/README.md](windows/README.md), ב-[mac/README.md](mac/README.md), ב-[linux/README.md](linux/README.md) וב-[android/README.md](android/README.md). איך מתרגמים את הממשק לעוד שפות כתוב ב-[docs/translating.md](docs/translating.md). דיווחים והצעות מתקבלים ב-[Issues](https://github.com/motcke/kolmus/issues), וגם pull requests.
 
 | קובץ | תפקיד |
 |---|---|
-| `core` | מה שמשותף ל-Windows ולמק: ההכתבה, השפות, הניקוי, המילון וההגדרות |
+| `core` | מה שמשותף ל-Windows, למק וללינוקס: ההכתבה, השפות, הניקוי, המילון וההגדרות |
 | `engine.sh` | מביא את המנוע והמודלים לתיקייה `engine`, ומחיל את התוספת שלנו |
 | `patches/hebrew-only.patch` | תוספת למנוע: מצב "עברית בלבד" |
 | `clips.sh` | מביא הקלטות פתוחות לבדיקות |

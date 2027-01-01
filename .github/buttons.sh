@@ -1,5 +1,5 @@
 #!/bin/bash
-# After a release of Windows or Mac: points the download buttons of the READMEs and of the site at it. Usage: buttons.sh windows-v1.2.0
+# After a release of Windows, Mac or Linux: points the download buttons of the READMEs and of the site at it. Usage: buttons.sh windows-v1.2.0
 # (The site shows it after the next run of the "site" workflow. Android needs none of this: GitHub's "latest" release is always the Android one.)
 set -euo pipefail
 V=$1; APP=${V%%-v*}; T=$(mktemp -d)

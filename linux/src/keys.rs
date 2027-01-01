@@ -49,6 +49,8 @@ pub fn listen() {
                         b'S' => Say::Start,
                         b'F' => Say::Free,
                         b'E' => Say::Finish,
+                        b'L' => Say::FinishLetter,
+                        b'O' => Say::FinishOther,
                         b'C' => Say::Cancel,
                         _ => Say::Touched,
                     };

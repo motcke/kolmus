@@ -21,6 +21,8 @@ mod mic;
 #[cfg(target_os = "linux")]
 mod pill;
 #[cfg(target_os = "linux")]
+mod rows;
+#[cfg(target_os = "linux")]
 mod settings;
 #[cfg(target_os = "linux")]
 mod startup;

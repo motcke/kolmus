@@ -1,0 +1,148 @@
+# Every change to the Linux app is built on an old Ubuntu, so that it works on newer ones too, installed on other systems,
+# and tested on four desktops without a screen. When the version in linux/Cargo.toml has no release yet, the packages are
+# published as release linux-v<version>.
+name: linux
+on:
+  push:
+    branches: [master, linux]
+    paths: [linux/**, core/**, patches/**, engine.sh, clips.sh, .github/workflows/linux.yml]
+  workflow_dispatch:
+concurrency: linux-${{ github.ref }}
+permissions:
+  contents: write
+jobs:
+  clips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: clips
+          key: clips-${{ hashFiles('clips.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && ./clips.sh clips
+      - uses: actions/upload-artifact@v4
+        with: {name: clips, path: clips, retention-days: 1}
+  packages:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    container: ubuntu:22.04
+    timeout-minutes: 40
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends build-essential ca-certificates curl git libgtk-4-dev libpulse-dev rpm
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory '*'
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - run: linux/build.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: "packages-${{ runner.arch }}", path: linux/build, retention-days: 7}
+  install:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "debian:13", "fedora:latest"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.system }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: packages-X64, path: packages}
+      - name: Install it, and see that everything it needs is there
+        run: |
+          if command -v dnf > /dev/null; then
+            dnf install -y -q ./packages/kolmus-x86_64.rpm procps-ng dbus-daemon xorg-x11-server-Xvfb
+          else
+            apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends udev ./packages/kolmus-amd64.deb procps dbus xvfb
+          fi
+          ls -l /usr/lib/kolmus/kolmus-keys
+          [ "$(stat -c '%A %G' /usr/lib/kolmus/kolmus-keys)" = '-rwxr-sr-x input' ]
+          ! ldd /usr/bin/kolmus | grep 'not found'
+          export HOME=/tmp/home XDG_RUNTIME_DIR=/tmp/run; mkdir -p -m 700 $HOME $XDG_RUNTIME_DIR
+          Xvfb :5 > /dev/null 2>&1 & sleep 3
+          DISPLAY=:5 dbus-run-session -- kolmus & sleep 20
+          M=$(ps -o rss= -p "$(pgrep -x kolmus)"); echo "memory: $M KB"
+          cat $HOME/.local/share/kolmus/error.txt 2> /dev/null && exit 1
+          [ "$M" -gt 100000 ]   # the models are loaded
+  test:
+    needs: [clips, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {name: clips, path: clips}
+      - uses: actions/download-artifact@v4
+        with: {name: packages-X64, path: packages}
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            linux/target
+          key: linux-${{ hashFiles('linux/Cargo.lock', 'engine.sh', 'patches/**') }}
+      - name: Desktops
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends libgtk-4-dev libpulse-dev ./packages/kolmus-amd64.deb \
+            dbus at-spi2-core libgl1-mesa-dri xwayland x11-utils pulseaudio pulseaudio-utils fonts-noto-core linux-modules-extra-"$(uname -r)" \
+            xvfb openbox imagemagick xterm gnome-shell ibus gnome-console sway foot grim wtype kwin-wayland kwin-wayland-backend-virtual konsole
+          # a keyboard of the kernel's, for what the small program of the package hears
+          sudo modprobe uinput && sudo chmod 666 /dev/uinput
+      - run: ./engine.sh
+      - name: Test the rules and the engine
+        working-directory: core
+        run: CLIPS=$PWD/../clips cargo test --release -- --nocapture
+      - name: Test the microphones
+        working-directory: linux
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=n
+          pactl load-module module-remap-source master=n.monitor source_name=m source_properties=device.description=Headset
+          cargo test --release --bin kolmus --bin kolmus-keys -- --nocapture
+      - name: Test on each desktop
+        working-directory: linux
+        run: |
+          cargo test --release --features tape --test live --no-run
+          T=$(find target/release -name 'live-*' -type f -executable -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2)
+          # the recordings are only in this build; the listener to the keyboard is the one that the package installed
+          sudo cp target/release/kolmus /usr/bin/kolmus
+          mkdir -p shots; export CLIPS=$PWD/../clips SHOTS=$PWD/shots KOLMUS=/usr/bin/kolmus; bad=
+          for d in x11 gnome sway kde; do
+            echo "::group::$d"; tests/desktops.sh $d "$T" || bad="$bad $d"; echo "::endgroup::"
+          done
+          [ -z "$bad" ] || { echo "::error::failed on:$bad"; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: screenshots, path: linux/shots, retention-days: 7, if-no-files-found: ignore}
+  release:
+    needs: [install, test]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {pattern: packages-*, path: packages, merge-multiple: true}
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=linux-v$(sed -n 's/^version = "\(.*\)"/\1/p' linux/Cargo.toml | head -1)
+          if gh release view "$V" > /dev/null 2>&1; then
+            echo "::notice::Built and tested. $V is already released; raise the version in linux/Cargo.toml to release again."
+            exit 0
+          fi
+          # what is new: the message of the commit that raised the version
+          git log -1 --format=%B -- linux/Cargo.toml > notes.md
+          # "latest" stays with the Android app: its download link relies on it
+          gh release create "$V" packages/* --latest=false --target "$GITHUB_SHA" --title "קולמוס ללינוקס ${V#linux-v}" --notes-file notes.md
+          .github/buttons.sh "$V"

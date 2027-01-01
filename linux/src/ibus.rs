@@ -330,6 +330,10 @@ impl Hands for Method {
             s.ended = (was == Some(Talk::Free) && t == Talk::No).then(Instant::now);
         });
     }
+    /// It did not get there.
+    fn undo(&self, _: bool) -> bool {
+        true
+    }
     /// IBus does not tell one window from another, but tells when the keyboard leaves one.
     fn front(&self) -> Option<isize> {
         self.shared.state().focused.then_some(1)

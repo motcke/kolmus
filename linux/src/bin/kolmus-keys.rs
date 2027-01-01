@@ -4,7 +4,8 @@
 //! never which key it was.
 //!
 //!   kolmus-keys <shortcut, by its place in chord::CHOICES>
-//! Out, a letter for each: S start, F from now on without holding, E end, C cancel, T a key or a click that may have moved
+//! Out, a letter for each: S start, F from now on without holding, E end, L the same by a key that types something, O the
+//! same by another key, C cancel, T a key or a click that may have moved
 //! the cursor; K first, once there is a keyboard. T comes only during a dictation and a little after it, and once more: with
 //! no dictation it would tell how the user types.
 //! In: 1 and 0, whether text of this dictation is already in the field. The end of the input ends the program.
@@ -111,7 +112,7 @@ mod listen {
         fn tell(&mut self, s: Say) {
             match s {
                 Say::Start | Say::Free => (self.talking, self.until) = (true, Some(Instant::now())),
-                Say::Finish | Say::Cancel => (self.talking, self.until) = (false, Some(Instant::now() + AFTER)),
+                Say::Finish | Say::FinishLetter | Say::FinishOther | Say::Cancel => (self.talking, self.until) = (false, Some(Instant::now() + AFTER)),
                 Say::Touched => {
                     let Some(until) = self.until else { return };
                     if !self.talking && Instant::now() > until {
@@ -123,6 +124,8 @@ mod listen {
                 Say::Start => b"S",
                 Say::Free => b"F",
                 Say::Finish => b"E",
+                Say::FinishLetter => b"L",
+                Say::FinishOther => b"O",
                 Say::Cancel => b"C",
                 Say::Touched => b"T",
             });

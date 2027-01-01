@@ -153,7 +153,17 @@ fn memory() -> Option<std::fs::File> {
     (fd >= 0).then(|| unsafe { std::fs::File::from_raw_fd(fd) })
 }
 
+/// The key goes to the program in front first, and then what takes it back.
+const SOON: Duration = Duration::from_millis(40);
+
 impl Hands for Keyboard {
+    fn undo(&self, letter: bool) -> bool {
+        if letter {
+            std::thread::sleep(SOON);
+            self.tap(BACKSPACE);
+        }
+        letter
+    }
     fn front(&self) -> Option<isize> {
         self.front.as_ref().map_or(Some(0), |f| Some(f.load(Relaxed)).filter(|w| *w != 0))
     }
@@ -231,6 +241,14 @@ pub fn paste() -> Option<Box<dyn Hands>> {
 }
 
 impl Hands for Paste {
+    /// Nothing is in the field yet, so after another key the text goes to where the cursor is then.
+    fn undo(&self, letter: bool) -> bool {
+        if letter {
+            std::thread::sleep(SOON);
+            self.press(&[(BACKSPACE, true), (BACKSPACE, false)]);
+        }
+        true
+    }
     /// KDE does not tell, and a key or a click is known from kolmus-keys.
     fn front(&self) -> Option<isize> {
         Some(0)
@@ -244,8 +262,14 @@ impl Hands for Paste {
             return;
         }
         // Shift+Insert pastes everywhere, in terminals too: there it is from the other clipboard, so the text is in both
-        for (k, down) in [(SHIFT, true), (INSERT, true), (INSERT, false), (SHIFT, false)] {
-            self.keys.keyboard_key(k, down as u32);
+        self.press(&[(SHIFT, true), (INSERT, true), (INSERT, false), (SHIFT, false)]);
+    }
+}
+
+impl Paste {
+    fn press(&self, keys: &[(u32, bool)]) {
+        for (k, down) in keys {
+            self.keys.keyboard_key(*k, *down as u32);
             let _ = self.wayland.flush();
             std::thread::sleep(Duration::from_millis(5));
         }

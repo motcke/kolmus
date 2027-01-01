@@ -2,27 +2,28 @@
 
 [English](#privacy-policy-of-kolmus)
 
-עודכן ב-1 בינואר 2027. המדיניות חלה על קולמוס ל-Windows, למק ולאנדרואיד.
+עודכן ב-1 בינואר 2027. המדיניות חלה על קולמוס ל-Windows, למק, ללינוקס ולאנדרואיד.
 
 **בקצרה:** הקול והטקסט לא יוצאים מהמכשיר. אין שרת, אין חשבון, אין פרסומות ואין איסוף נתונים. המפתח לא מקבל מהאפליקציה שום מידע עליך.
 
 ## במה קולמוס משתמש, ולמה
 
 - **המיקרופון:** קולמוס מקליט רק בזמן הכתבה, או כשבודקים מיקרופון בהגדרות. ההקלטה הופכת לטקסט במכשיר עצמו, ולא נשמרת.
-- **המקלדת והעכבר, ב-Windows ובמק:** קולמוס מאזין להם כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. הוא לא שומר מקשים.
+- **המקלדת והעכבר, ב-Windows, במק ובלינוקס:** קולמוס מאזין להם כדי לזהות את הקיצור, וכדי לדעת שהסמן אולי זז. הוא לא שומר מקשים. בלינוקס עם Wayland מאזינה להם תוכנה קטנה ונפרדת, שאומרת לקולמוס רק מתי להתחיל ומתי לסיים.
 - **השדה שכותבים בו:** קולמוס שואל את המערכת אם אפשר לכתוב במקום שהסמן נמצא, ומה כבר כתוב שם, כדי להוסיף את הטקסט במקום הנכון ועם רווח. מה שהוא קורא לא נשמר.
 - **הנגישות, באנדרואיד:** ההרשאה משמשת כדי לדעת שמקלדת פתוחה, להציג את הבועה ולכתוב בשדה. בשדה סיסמה הבועה לא מופיעה.
-- **לוח ההעתקה:** כשאין איפה לכתוב, או כשהסמן זז באמצע, הטקסט מועתק ללוח. אם הפעלת במערכת היסטוריה או סנכרון של הלוח, הם חלים גם על הטקסט הזה.
+- **לוח ההעתקה:** כשאין איפה לכתוב, או כשהסמן זז באמצע, הטקסט מועתק ללוח. בלינוקס עם KDE ו-Wayland כל הכתבה עוברת דרך הלוח. אם הפעלת במערכת היסטוריה או סנכרון של הלוח, הם חלים גם על הטקסט הזה.
 
 ## מה נשמר במכשיר
 
-ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows או במק, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. שום דבר מזה לא נשלח.
+ההגדרות, המילון האישי ו-20 ההכתבות האחרונות נשמרים במכשיר, בטקסט רגיל ובלי הצפנה. ההכתבות נשמרות כדי שאפשר יהיה להעתיק אותן שוב. אם התוכנה נופלת ב-Windows, במק או בלינוקס, נשמר לידן גם קובץ קצר שאומר איפה היא נפלה. שום דבר מזה לא נשלח.
 
 **איך מוחקים:** כיבוי השמירה של ההכתבות האחרונות, בהגדרות, מוחק אותן. את השאר:
 
 - ב-Windows, מהחנות של Microsoft: הסרת האפליקציה מוחקת הכול.
 - ב-Windows, עם הקובץ `Kolmus.exe`: מוחקים את התיקייה `%APPDATA%\Kolmus`. מי שעבר ממנו לחנות צריך למחוק אותה בעצמו.
 - במק: מוחקים את התיקייה `~/Library/Application Support/Kolmus`.
+- בלינוקס: מוחקים את התיקייה `~/.local/share/kolmus`.
 - באנדרואיד: הסרת האפליקציה מוחקת הכול.
 
 ## האינטרנט
@@ -47,27 +48,28 @@
 
 # Privacy policy of Kolmus
 
-Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows, Mac and Android.
+Updated on 1 January 2027. This policy covers Kolmus (קולמוס) for Windows, Mac, Linux and Android.
 
 **In short:** sound and text never leave the device. There is no server, no account, no advertising and no collection of data. The developer receives nothing about you from the app.
 
 ## What Kolmus uses, and why
 
 - **The microphone:** Kolmus records only during a dictation, or when you try a microphone in the settings. The recording is turned into text on the device itself, and is not kept.
-- **The keyboard and the mouse, on Windows and Mac:** Kolmus listens to them for its shortcut, and to know that the cursor may have moved. It keeps no keys.
+- **The keyboard and the mouse, on Windows, Mac and Linux:** Kolmus listens to them for its shortcut, and to know that the cursor may have moved. It keeps no keys. On Linux with Wayland a small program of its own listens to them, and tells Kolmus only when to start and when to stop.
 - **The field you write in:** Kolmus asks the system whether text can be written where the cursor is, and what is already written there, to add the text in the right place and with a space. What it reads is not kept.
 - **Accessibility, on Android:** the permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
-- **The clipboard:** when there is nowhere to write, or the cursor moved in the middle, the text is copied to the clipboard. If you turned on clipboard history or clipboard sync in the system, they apply to this text too.
+- **The clipboard:** when there is nowhere to write, or the cursor moved in the middle, the text is copied to the clipboard. On Linux with KDE and Wayland every dictation goes through the clipboard. If you turned on clipboard history or clipboard sync in the system, they apply to this text too.
 
 ## What is kept on the device
 
-The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows or Mac, a short file that says where it crashed is kept beside them. None of this is sent anywhere.
+The settings, the personal dictionary and the last 20 dictations are kept on the device, as plain text that is not encrypted. The dictations are kept so that they can be copied again. If the program crashes on Windows, Mac or Linux, a short file that says where it crashed is kept beside them. None of this is sent anywhere.
 
 **To delete it:** turning off the keeping of the last dictations, in the settings, deletes them. As for the rest:
 
 - On Windows, from the Microsoft Store: removing the app deletes everything.
 - On Windows, with the file `Kolmus.exe`: delete the folder `%APPDATA%\Kolmus`. If you moved from it to the Store, that folder is still yours to delete.
 - On a Mac: delete the folder `~/Library/Application Support/Kolmus`.
+- On Linux: delete the folder `~/.local/share/kolmus`.
 - On Android: removing the app deletes everything.
 
 ## The internet

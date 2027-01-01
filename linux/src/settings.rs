@@ -2,26 +2,26 @@
 
 use crate::app::{launch_file, with};
 use crate::menu::{self, Item};
-use crate::{app, chord, hands, keys, mic, startup};
+use crate::{app, chord, hands, keys, mic, rows, startup};
 use gtk4::glib::{self, ControlFlow};
 use gtk4::prelude::*;
-use gtk4::{Align, Application, Box as Row, Button, CheckButton, CssProvider, DropDown, Grid, Label, LevelBar, MenuButton, Orientation, Popover, ScrolledWindow, TextView, Window, WrapMode, gdk};
+use gtk4::{Align, Application, Box as Row, Button, CheckButton, CssProvider, DropDown, Label, LevelBar, MenuButton, Orientation, Popover, ScrolledWindow, TextView, Window, WrapMode, gdk};
 use kolmus_core::curl;
 use kolmus_core::download::{Shelf, View};
 use kolmus_core::mic::{Check, Choices, choices};
 use kolmus_core::ui::{self, fill, t};
-use kolmus_core::{lang, prefs};
+use kolmus_core::prefs;
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-const WIDE: i32 = 760;
+const WIDE: i32 = 800;
+const HALF: i32 = (WIDE - 2 * 24 - 40) / 2;
 const STYLE: &str = "
 .band { background: #ffcf33; color: #1d1a13; padding: 18px 24px; }
 .band .name { font-size: 24px; font-weight: 700; }
 .lack { padding: 14px 24px; background: alpha(#ffcf33, 0.22); }
 .head { font-weight: 600; }
 .soft { opacity: 0.72; }
-.small button, button.small { padding: 2px 8px; min-height: 22px; }
 .meter trough, .meter block { min-height: 6px; border-radius: 3px; }
 .meter block.filled { background: #ffcf33; border-color: #e0b020; }
 ";
@@ -40,13 +40,15 @@ thread_local! {
     static SHELF: RefCell<Shelf> = RefCell::new(Shelf::new(curl::fetch));
     /// What it says, and its button.
     static MORE: RefCell<Option<(Label, Button)>> = const { RefCell::new(None) };
+    /// The language that was moved has the keyboard, when the window is filled anew.
+    static MOVED: Cell<Option<usize>> = const { Cell::new(None) };
     static ASKING: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn ready(app: &Application) {
     APP.set(Some(app.clone()));
     let css = CssProvider::new();
-    css.load_from_data(STYLE);
+    css.load_from_data(&(STYLE.to_string() + rows::STYLE));
     if let Some(d) = gdk::Display::default() {
         gtk4::style_context_add_provider_for_display(&d, &css, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
     }
@@ -192,8 +194,8 @@ fn band() -> Row {
     b.append(&Label::builder().label(t("app")).css_classes(["name"]).build());
     let how = label(&fill("settings.how", &[("keys", chord::CHOICES[with(|a| a.prefs.shortcut)].1)]), &[]);
     how.set_hexpand(true);
-    how.set_width_chars(60); // without a width of its own, GTK takes it for three lines
-    how.set_max_width_chars(60);
+    how.set_width_chars(58); // without a width of its own, GTK takes it for three lines
+    how.set_max_width_chars(58);
     b.append(&how);
     let items = Row::new(Orientation::Vertical, 2);
     let pop = Popover::builder().child(&items).build();
@@ -208,6 +210,7 @@ fn band() -> Row {
             items.append(&b);
         };
         match i {
+            Item::One { what: app::Do::Settings, .. } => {} // this is it
             Item::One { text, what } => one(&text, what, false),
             Item::Choice { text, what, on } => one(&text, what, on),
             Item::Line => items.append(&gtk4::Separator::new(Orientation::Horizontal)),
@@ -233,35 +236,31 @@ fn band() -> Row {
 
 fn languages(to: &Row) {
     to.append(&label(t("settings.languages"), &["head"]));
-    let (order, on) = with(|a| (a.prefs.order.clone(), a.prefs.on.clone()));
-    let grid = Grid::builder().column_spacing(4).row_spacing(2).build();
-    for (i, l) in order.iter().copied().enumerate() {
-        let c = CheckButton::builder().label(lang::name(l)).active(on.contains(&l)).hexpand(true).build();
-        c.connect_toggled(move |c| {
-            with(|a| {
-                a.prefs.on.retain(|x| *x != l);
-                if c.is_active() {
-                    a.prefs.on.push(l);
-                }
-                a.settings_changed();
-            });
-            later();
-        });
-        grid.attach(&c, 0, i as i32, 1, 1);
-        for (n, (sign, by, can)) in [("▲", -1, i > 0), ("▼", 1, i + 1 < order.len())].into_iter().enumerate() {
-            let b = Button::builder().label(sign).sensitive(can).css_classes(["small"]).build();
-            b.connect_clicked(move |_| {
-                with(|a| {
-                    a.prefs.move_language(l, by);
-                    a.settings_changed();
-                });
-                later();
-            });
-            grid.attach(&b, n as i32 + 1, i as i32, 1, 1);
-        }
-    }
-    to.append(&grid);
+    to.append(&rows::list(HALF, MOVED.take()));
     to.append(&label(&with(|a| a.prefs.means(t("linux.choices"), t("linux.choices.many"))), &["soft"]));
+}
+
+/// A language was marked, or is not any more.
+pub fn chosen(l: &'static str, on: bool) {
+    with(|a| {
+        a.prefs.on.retain(|x| *x != l);
+        if on {
+            a.prefs.on.push(l);
+        }
+        a.settings_changed();
+    });
+    later();
+}
+
+/// A language was dragged to another place.
+pub fn moved(from: usize, to: usize) {
+    with(|a| {
+        let l = a.prefs.order[from];
+        a.prefs.move_language(l, to as isize - from as isize);
+        a.settings_changed();
+    });
+    MOVED.set(Some(to));
+    later();
 }
 
 /// The languages that can be added.

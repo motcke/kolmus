@@ -4,13 +4,15 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian, and about 70 more languages to download (from version 1.5 on Android, 1.3 on Windows and 1.2 on Mac). Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
+Dictation in Hebrew, English, or both in one sentence, for Android, Windows, Mac and Linux. Also Russian and Ukrainian, and about 70 more languages to download (from version 1.5 on Android, 1.3 on Windows and 1.2 on Mac). Everything happens on your device: no server, no account, no quota. The interface is in Hebrew; from version 1.5 on Android it is in nine languages, and from version 1.3 on Windows and 1.2 on Mac also in English.
 
 <p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
 <p align="center">
 <a href="https://github.com/motcke/kolmus/releases/download/windows-v1.3.0/Kolmus.exe"><img src="docs/download-windows-en.png" width="276" alt="Download for Windows"></a>
 <a href="https://github.com/motcke/kolmus/releases/download/mac-v1.2.0/Kolmus.dmg"><img src="docs/download-mac-en.png" width="276" alt="Download for Mac"></a>
 </p>
+
+<p align="center">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">download for Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">download for Fedora</a></p>
 
 <p align="center">A click downloads the file right away.</p>
 
@@ -53,6 +55,16 @@ Every new version needs this again, and in Accessibility Kolmus has to be remove
 
 </details>
 
+<details>
+<summary><b>On Linux</b></summary>
+
+1. Open a terminal in the folder of your downloads, and install. On Ubuntu, Debian and Mint: `sudo apt install ./kolmus-amd64.deb`. On Fedora: `sudo dnf install ./kolmus-x86_64.rpm`.
+2. Open Kolmus from the list of apps.
+
+The packages for ARM computers are in [Releases](https://github.com/motcke/kolmus/releases?q=linux&expanded=true). On Wayland, only the group `input` may read the keyboard. The package gives that group to one small program, `kolmus-keys`, and not to you or to Kolmus itself. It tells Kolmus only when to start and when to stop, and never which key was pressed.
+
+</details>
+
 ## How to dictate
 
 | Where | How |
@@ -60,18 +72,19 @@ Every new version needs this again, and in Accessibility Kolmus has to be remove
 | [Android](android/README.md) 11 and later | Tap the bubble above the keyboard and talk |
 | [Windows](windows/README.md) 10 and 11 | Hold Ctrl+Win and talk. The text is typed where the cursor is, and corrects itself as you go |
 | [Mac](mac/README.md) with macOS 12 or later | Hold Control+Command and talk. The text is typed where the cursor is, and corrects itself as you go |
+| [Linux](linux/README.md), X11 or Wayland | Hold Ctrl+Super and talk, in the same way. On KDE with Wayland the text goes in at the end |
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="The strip at the bottom of the screen while dictating on Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>
 
-On Windows and Mac: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
+On Windows, Mac and Linux: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
 
 ## Privacy
 
 - **Sound and text never leave the device.** The model is on the device.
 - **The internet** is used to look for a newer version, once a day, from GitHub. It is off until you allow it. It is also used to download another language from GitHub, only when you ask for it. There is no other use, and nothing about you is sent.
-- **On Windows and Mac** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
+- **On Windows, Mac and Linux** the app listens to the keyboard for its shortcut, and to know that the cursor may have moved. It keeps no keys.
 - **On Android** the accessibility permission is used to know that a keyboard is open, to show the bubble, and to write in the field. The bubble does not appear in password fields.
 - **The last 20 dictations** are kept on the device as plain text, so that they can be copied again. This can be turned off.
 
@@ -89,7 +102,7 @@ On Windows and Mac: Space while holding goes on without holding, and then any ke
 
 **Android:** on Ubuntu 24.04 or WSL, without the Android SDK. The packages and the command are at the top of [android/build.sh](android/build.sh). You need a signing key of your own.
 
-The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows and Mac), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
+The code comments are in English. The rules for languages, cleaning and the dictionary are written twice, in Java (`android`) and in Rust (`core`, shared by Windows, Mac and Linux), so a change in one belongs in the other: `Lang`, `Text`, `Speech`, `Update`. Issues and pull requests are welcome, and so are [translations of the interface](docs/translating.md#translating-the-interface).
 
 ## License
 

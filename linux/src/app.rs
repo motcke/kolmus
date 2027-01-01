@@ -2,7 +2,8 @@
 
 use crate::chord::{self, Say as Heard};
 use crate::hands::{self, Talk};
-use crate::menu::{self, Do, Icon};
+pub use crate::menu::Do;
+use crate::menu::{self, Icon};
 use crate::pill::{self, Pill};
 use crate::{field, keys, mic, settings, startup, wayland};
 use gtk4::gio::ApplicationFlags;
@@ -153,6 +154,17 @@ impl App {
             }
             Heard::Finish => {
                 hands.talk(Talk::No);
+                Say::Finish
+            }
+            Heard::FinishLetter | Heard::FinishOther => {
+                hands.talk(Talk::No);
+                if !hands.undo(s == Heard::FinishLetter) {
+                    self.dictations.key(Say::Finish, &self.prefs);
+                    hands.unsure(0);
+                    self.dictations.key(Say::Touched, &self.prefs);
+                    self.show(Some(Show::Busy));
+                    return;
+                }
                 Say::Finish
             }
             Heard::Cancel => {

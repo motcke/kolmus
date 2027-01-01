@@ -51,6 +51,7 @@
         <span><b>Download for Mac</b><span>macOS 12 and later</span></span></a></li>
     </ul>
     <p class="note" id="iphone" hidden>There is no version for iPhone or iPad. These are the versions for other devices.</p>
+    <p class="note">For Linux: <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-amd64.deb">Ubuntu, Debian and Mint</a>, or <a href="https://github.com/motcke/kolmus/releases/download/linux-v1.0.0/kolmus-x86_64.rpm">Fedora</a>. <a href="#after-linux">How to install</a>.</p>
     <p class="note">A click downloads the file right away, with no sign-up. Your device will warn you the first time, and <a href="#after">here is what to do</a>. The app’s own screens are in Hebrew.</p>
   </div>
   <div class="demo" role="img" aria-label="An illustration: a recording strip, and above it the spoken sentence is written word by word, in English and Hebrew together">
@@ -202,6 +203,16 @@
           <li>Confirm with the Mac’s password. Kolmus opens and shows what else to allow: Accessibility and the microphone.</li>
         </ol>
         <p>Every new version needs this again, and in Accessibility Kolmus has to be removed from the list and allowed anew.</p>
+      </div>
+    </details>
+    <details>
+      <summary>On Linux</summary>
+      <div class="steps" id="after-linux">
+        <ol>
+          <li>Open a terminal in the folder of your downloads, and install. On Ubuntu, Debian and Mint: <code>sudo apt install ./kolmus-amd64.deb</code>. On Fedora: <code>sudo dnf install ./kolmus-x86_64.rpm</code>.</li>
+          <li>Open Kolmus from the list of apps, hold Ctrl+Super and talk. The Super key is the one with the Windows logo.</li>
+        </ol>
+        <p>On KDE with Wayland the text goes in at the end of the dictation, and not while you talk.</p>
       </div>
     </details>
   </div>

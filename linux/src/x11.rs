@@ -17,8 +17,6 @@ use x11rb::rust_connection::RustConnection;
 
 type Result<T> = std::result::Result<T, ReplyError>;
 
-const BACKSPACE: u32 = 0xFF08;
-const RETURN: u32 = 0xFF0D;
 const SHIFT: u32 = 0xFFE1;
 /// X11's numbers of keys are the kernel's and 8.
 const EVENT: u8 = 8;
@@ -54,8 +52,14 @@ pub fn front(x: &impl Connection, root: Window, active: Atom) -> Option<Window> 
     told.filter(|w| *w != 0).or_else(|| x.get_input_focus().ok()?.reply().ok().map(|f| f.focus).filter(|w| *w > 1 && *w != root))
 }
 
+/// Deleting and a new line are keys of our own too: the user's are taken while he talks without holding.
+const BACK: char = '\u{8}';
+const ENTER: char = '\n';
+
 fn symbol(c: char) -> u32 {
     match c as u32 {
+        8 => 0xFF08,
+        10 => 0xFF0D,
         u @ (0x20..=0x7E | 0xA0..=0xFF) => u,
         u => 0x0100_0000 | u,
     }
@@ -142,16 +146,20 @@ impl Typist {
         }
         let nothing = (0..all.len() / per).rev().map(|i| first + i as u8).find(|c| of(*c).iter().all(|s| *s == 0) && !spare.iter().any(|s| s.code == *c));
         self.lift(nothing)?;
-        if let Some(back) = code(BACKSPACE) {
+        if delete > 0
+            && let Some(back) = self.keys(&mut spare, &[BACK])?.first()
+        {
             for _ in 0..delete {
-                self.tap(back)?;
+                self.tap(*back)?;
             }
         }
         for (i, line) in text.split('\n').enumerate() {
-            if let (true, Some(shift), Some(enter)) = (i > 0, code(SHIFT), code(RETURN)) {
+            if i > 0
+                && let (Some(shift), Some(enter)) = (code(SHIFT), self.keys(&mut spare, &[ENTER])?.first())
+            {
                 // with Shift: a new line also where Enter alone would send the message
                 self.press(shift, true)?;
-                self.tap(enter)?;
+                self.tap(*enter)?;
                 self.press(shift, false)?;
             }
             let mut rest: &[char] = &line.chars().collect::<Vec<_>>();
@@ -187,8 +195,11 @@ impl Hands for Typist {
     fn type_text(&self, delete: usize, text: &str) {
         let _ = self.type_all(delete, text);
     }
-    /// Space and Esc are taken while the shortcut is held, and without holding every key that can end it, but those that
-    /// Kolmus sends itself.
+    /// It did not get there.
+    fn undo(&self, _: bool) -> bool {
+        true
+    }
+    /// Space and Esc are taken while the shortcut is held, and without holding every key that can end it.
     fn talk(&self, t: Talk) {
         let Some((x, root)) = LISTENER.get() else { return };
         let Ok((first, per, all)) = map(x) else { return };
@@ -204,7 +215,7 @@ impl Hands for Typist {
             match t {
                 Talk::Hold if order => grab(code, ModMask::ANY),
                 Talk::Free if order || !chord::holds(code as u16 - EVENT as u16) && !chord::nothing(code as u16 - EVENT as u16) => {
-                    if s.iter().any(|s| *s != 0) && ![BACKSPACE, RETURN].contains(&s[0]) {
+                    if s.iter().any(|s| *s != 0) {
                         for lock in [ModMask::default(), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2] {
                             grab(code, lock);
                             grab(code, lock | ModMask::SHIFT);
