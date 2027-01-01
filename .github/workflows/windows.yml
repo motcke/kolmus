@@ -3,7 +3,7 @@
 name: windows
 on:
   push:
-    branches: [master]
+    branches: [master, mac]
     paths: [windows/**, core/**, patches/**, engine.sh, clips.sh, .github/workflows/windows.yml]
   workflow_dispatch:
 concurrency: windows
@@ -50,6 +50,11 @@ jobs:
           mkdir -p shots
           CLIPS=$(cygpath -m "$PWD/../clips") SHOTS=$(cygpath -m "$PWD/shots") cargo test --release --features tape -- --nocapture
           cd ../core && CLIPS=$(cygpath -m "$PWD/../clips") cargo test --release -- --nocapture
+      - if: always()
+        working-directory: windows/shots
+        run: |
+          powershell -NoProfile -Command 'Add-Type -A System.Drawing; gci *.bmp | % { $b=[Drawing.Image]::FromFile($_.FullName); $b.Save(($_.FullName -replace "bmp$","jpg"),[Drawing.Imaging.ImageFormat]::Jpeg); if ($_.Name -match "^(settings|microphone-check).bmp$") { $b.Save(($_.FullName -replace "bmp$","png"),[Drawing.Imaging.ImageFormat]::Png) } }'
+          for f in *.jpg *.png; do echo "SHOT win-$f"; base64 -w 2000 $f | sed 's/^/S64 /'; echo ENDSHOT; done
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: screenshots, path: windows/shots, retention-days: 7, if-no-files-found: ignore}

@@ -3,7 +3,7 @@
 name: mac
 on:
   push:
-    branches: [master]
+    branches: [master, mac]
     paths: [mac/**, core/**, patches/**, engine.sh, clips.sh, .github/workflows/mac.yml]
   workflow_dispatch:
 concurrency: mac
@@ -56,6 +56,12 @@ jobs:
           M=$(ps -o rss= -p $P); kill $P
           cat ~/Library/Application\ Support/Kolmus/error.txt 2> /dev/null && exit 1
           [ $M -gt 100000 ]   # the models are loaded
+      - if: always()
+        working-directory: mac/shots
+        run: |
+          for f in *.png; do [ "$f" = "${f// /_}" ] || mv "$f" "${f// /_}"; done
+          for f in *.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg > /dev/null; done
+          for f in *.jpg settings.png microphone-check.png; do echo "SHOT $f"; base64 -i $f | fold -w 2000 | sed 's/^/S64 /'; echo ENDSHOT; done
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: screenshots, path: mac/shots, retention-days: 7, if-no-files-found: ignore}
