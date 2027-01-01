@@ -29,14 +29,15 @@ class Download {
     final Pack pack;
     /** The language that was asked for; the pack may hold more. */
     final String code;
-    private final String from;
+    private final String[] from;
     private final File dir, part;
     private volatile boolean cancelled;
     /** For the screen: bytes that came, and whether it is past them. */
     volatile long got;
     volatile boolean checking;
 
-    Download(Pack p, String code, String from, File dir) {
+    /** from: the places to try, in this order. */
+    Download(Pack p, String code, String[] from, File dir) {
         pack = p; this.code = code; this.from = from; this.dir = dir;
         part = p.part(dir);
         got = part.length();
@@ -55,9 +56,7 @@ class Download {
                 got = part.length();
                 long need = pack.size - got + pack.unpacked + SPARE - room();
                 if (need > 0) throw new Problem(R.string.no_room, null, Pack.mega(need + 999999));
-                if (got < pack.size) fetch();
-                checking = true;
-                check();
+                bring();
                 unpack();
             }
             part.delete();
@@ -71,7 +70,23 @@ class Download {
     private static final class Stop extends RuntimeException {}
     private void go() { if (cancelled) throw new Stop(); }
 
-    private void fetch() throws Problem {
+    /** The same file is in every place, so the next one goes on from where the one before it stopped. */
+    private void bring() throws Problem {
+        for (int i = 0;; i++) {
+            try {
+                checking = false;
+                if (got < pack.size) fetch(from[i]);
+                checking = true;
+                check();
+                return;
+            } catch (Problem e) {
+                boolean phone = e.says == R.string.not_written || e.says == R.string.not_read;
+                if (phone || i == from.length - 1) throw e;
+            }
+        }
+    }
+
+    private void fetch(String from) throws Problem {
         HttpURLConnection c = null;
         try {
             go();
@@ -85,7 +100,7 @@ class Download {
             if (answer == 206 && range != null && range.equals("bytes " + got + "-" + (pack.size - 1) + "/" + pack.size)) { /* goes on */ }
             else if (answer == 200) got = 0;
             else {
-                if (answer == 206 || answer == 416) part.delete();   // what is here does not fit: next time from the start
+                if (answer == 206 || answer == 416) { part.delete(); got = 0; }   // what is here does not fit: next time from the start
                 throw new Problem(R.string.not_available, null, answer);
             }
             // a page of a filtered network, say

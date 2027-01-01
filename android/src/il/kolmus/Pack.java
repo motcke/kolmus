@@ -12,7 +12,11 @@ import java.util.List;
 final class Pack {
     /** The engine's own repository, at the commit that engine.sh builds: the files there never change. */
     static final String COMMIT = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84";
-    static final String FROM = "https://raw.githubusercontent.com/dkaraush/tinyasr/" + COMMIT + "/models/";
+    /** First our copy of them (.github/workflows/languages.yml), and when it does not answer, the engine's repository. */
+    static final String[] FROM = {
+        "https://github.com/motcke/kolmus/releases/download/languages-" + COMMIT.substring(0, 7) + "/",
+        "https://raw.githubusercontent.com/dkaraush/tinyasr/" + COMMIT + "/models/",
+    };
 
     /** Its name there, without .tzf.gz. */
     final String file;

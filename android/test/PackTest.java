@@ -7,10 +7,11 @@ public class PackTest {
     static String sha(byte[] b) throws Exception { StringBuilder s = new StringBuilder(); for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x & 255)); return s.toString(); }
 
     static byte[] model = new byte[700000], file;
-    static String way; static List<String> asked = new ArrayList<>();
+    static String way, way2; static List<String> asked = new ArrayList<>();
     static void answer(HttpExchange e) throws IOException {
         String range = e.getRequestHeaders().getFirst("Range");
         asked.add(e.getRequestURI() + (range == null ? "" : " " + range));
+        String way = e.getRequestURI().getPath().startsWith("/n/") ? way2 : PackTest.way;
         int from = range == null || way.equals("no ranges") ? 0 : Integer.parseInt(range.replaceAll("\\D", ""));
         byte[] b = file.clone();
         if (way.equals("damaged")) b[b.length - 9]++;
@@ -27,7 +28,9 @@ public class PackTest {
     }
 
     static File dir; static Pack pack; static String url;
-    static Download get(String w) { way = w; asked.clear(); return new Download(pack, "xx", url, dir); }
+    static Download get(String w) { way = w; asked.clear(); return new Download(pack, "xx", new String[] { url }, dir); }
+    /** Two places: what the first does, and what the second. */
+    static Download get(String first, String second) { way = first; way2 = second; asked.clear(); return new Download(pack, "xx", new String[] { url, url.replace("/m/", "/n/") }, dir); }
     /** What came of it, and which files are left. */
     static String run(Download d) {
         String s;
@@ -69,8 +72,19 @@ public class PackTest {
         final Download slow = get("slow"); Thread t = new Thread(() -> { try { while (slow.got < 50000) Thread.sleep(5); } catch (InterruptedException e) {} slow.cancel(); }); t.start();
         eq(run(slow), "cancelled []"); eq(slow.got < file.length, true); eq(run(get("good")), OK); clean();
 
+        // from the second place, when the first does not help
+        final String FIRST = "/m/xx-yy.tzf.gz", SECOND = "/n/xx-yy.tzf.gz";
+        eq(run(get("good", "gone")), OK); eq(asked, Arrays.asList(FIRST)); clean();
+        for (String no : new String[] { "gone", "a page", "damaged", "endless" }) { eq(run(get(no, "good")), OK); eq(asked, Arrays.asList(FIRST, SECOND)); eq(Arrays.equals(Files.readAllBytes(pack.model(dir).toPath()), model), true); clean(); }
+        d = get("cut", "good"); eq(run(d), OK); eq(asked.size() == 2 && asked.get(1).startsWith(SECOND + " bytes=3"), true); eq(Arrays.equals(Files.readAllBytes(pack.model(dir).toPath()), model), true); eq(d.got, (long) file.length); clean();
+        run(get("cut")); eq(run(get("does not fit", "good")), OK); eq(asked.get(1), SECOND); clean();
+        eq(run(get("cut", "cut")), CUT); clean(); eq(run(get("damaged", "damaged")), DAMAGED); eq(run(get("gone", "gone")), "The file is not available right now, or is blocked on this network (404). []");
+        d = new Download(pack, "xx", new String[] { "http://no-such-host.invalid/", url }, dir); way = "good"; eq(run(d), OK); clean();
+        final Download two = get("slow", "good"); t = new Thread(() -> { try { while (two.got < 50000) Thread.sleep(5); } catch (InterruptedException e) {} two.cancel(); }); t.start();
+        eq(run(two), "cancelled []"); eq(asked.size(), 1);
+
         way = "good"; asked.clear();
-        d = new Download(pack, "xx", url, dir) { @Override long room() { return 1000000; } };
+        d = new Download(pack, "xx", new String[] { url, url }, dir) { @Override long room() { return 1000000; } };
         eq(run(d), "There is not enough room on the phone. Another 21 MB have to be freed. []"); eq(asked.size(), 0);
         if (new File("/dev/full").exists()) {   // every write to it says that the disk is full
             Files.createSymbolicLink(pack.part(dir).toPath(), Paths.get("/dev/full")); eq(run(get("good")), "Writing to the phone failed. There may not be enough room. [xx-yy.gz]"); clean();
@@ -78,7 +92,7 @@ public class PackTest {
         }
         server.stop(0);
         eq(run(get("good")), OFF);
-        d = new Download(pack, "xx", "http://no-such-host.invalid/", dir); eq(run(d), OFF);
+        d = new Download(pack, "xx", new String[] { "http://no-such-host.invalid/" }, dir); eq(run(d), OFF);
         clean(); dir.delete();
         System.out.println(bad == 0 ? "PACKS GOOD" : bad + " BAD");
         System.exit(bad > 0 ? 1 : 0);
@@ -92,6 +106,10 @@ public class PackTest {
         }
         // the models are of the same commit as the engine
         eq(new String(Files.readAllBytes(Paths.get("../engine.sh")), "UTF-8").contains("COMMIT=" + Pack.COMMIT), true);
+        // what .github/workflows/languages.yml copies is what the app asks for
+        StringBuilder sums = new StringBuilder(); for (Pack p : Pack.ALL) sums.append(p.sha256 + "  " + p.file + ".tzf.gz\n");
+        eq(new String(Files.readAllBytes(Paths.get("../.github/languages.sha256")), "UTF-8"), sums.toString());
+        eq(new String(Files.readAllBytes(Paths.get("../.github/workflows/languages.yml")), "UTF-8").contains("COMMIT: " + Pack.COMMIT), true);
         List<String> none = new ArrayList<>(), two = Lang.split("fr,sr_latn");
         eq(Lang.order("", none), Arrays.asList(Lang.ALL)); eq(Lang.order("fr,uk,he", none), Lang.split("uk,he,en,ru")); eq(Lang.order("fr,uk,he", two), Lang.split("fr,uk,he,en,ru,sr_latn"));
         eq(Lang.brief("fr", "All") + Lang.brief("he,fr", "All") + Lang.brief("he,en,fr", "All"), "FRעב/FRAll"); Texts iw = new Texts("-iw"); eq(iw.get(Lang.name("fr")) + iw.get(Lang.name("he")) + iw.get(Lang.name("no-Bokmål")), "צרפתיתעבריתנורווגית (בוקמול)");

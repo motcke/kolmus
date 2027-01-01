@@ -29,6 +29,8 @@
 
 קולמוס עובד בלי אינטרנט. מי שהתקין אותו מ-GitHub יכול לאשר לו לבדוק פעם ביום אם יש גרסה חדשה. הבדיקה כבויה עד שמאשרים אותה, ואפשר לכבות אותה בהגדרות. היא פנייה ל-GitHub שלא אומרת דבר עליך או על המכשיר, אבל כמו בכל פנייה באינטרנט, GitHub רואה את כתובת ה-IP. על זה חלה [מדיניות הפרטיות של GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
+באנדרואיד, מי שמבקש להוסיף עוד שפה מוריד את הקובץ שלה מ-GitHub, אחרי שאישר. גם ההורדה לא אומרת דבר עליך, חוץ מכתובת ה-IP ומהשפה שביקשת.
+
 הגרסה שבחנות של Microsoft לא בודקת ולא פונה לאינטרנט. החנות מעדכנת אותה. Microsoft עצמה יודעת מי מתקין מהחנות, ומציגה למפתחים נתונים מסכמים, כמו מספר ההתקנות והתקלות. על זה חלה [הצהרת הפרטיות של Microsoft](https://privacy.microsoft.com/privacystatement).
 
 ## ילדים
@@ -69,6 +71,8 @@ The settings, the personal dictionary and the last 20 dictations are kept on the
 ## The internet
 
 Kolmus works without the internet. If you installed it from GitHub, you can allow it to look for a newer version once a day. This is off until you allow it, and can be turned off in the settings. It is a request to GitHub that says nothing about you or the device, but as with any request on the internet, GitHub sees the IP address. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
+
+On Android, if you ask to add another language, its file is downloaded from GitHub, after you approve it. That too says nothing about you, except for the IP address and the language you asked for.
 
 The version in the Microsoft Store does not look for versions and does not use the internet. The Store updates it. Microsoft itself knows who installs from the Store, and shows developers summarized figures, such as the number of installs and crashes. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) applies to that.
 
