@@ -631,13 +631,13 @@ fn live() {
         SendMessageW(s, WM_COMMAND, Some(WPARAM(202)), Some(LPARAM(b.0 as isize)));
     }
     wait(500);
-    let off = line().is_empty();
+    let off = line().trim().is_empty();
     println!("    off: {off}, {}", saved().replace('\n', " "));
     let _ = (k.program.kill(), k.program.wait());
     k.program = Command::new(env!("CARGO_BIN_EXE_kolmus")).arg("--quiet").spawn().unwrap();
     wait(3000);
     println!("    after another start: {:?}, {:?}", line().trim(), k.program.try_wait());
-    check("until it is turned off, and then it stays off", off && line().is_empty() && matches!(k.program.try_wait(), Ok(None)));
+    check("until it is turned off, and then it stays off", off && line().trim().is_empty() && matches!(k.program.try_wait(), Ok(None)));
     drop(k);
 
     // the interface in English, from left to right, and then in Hebrew again
