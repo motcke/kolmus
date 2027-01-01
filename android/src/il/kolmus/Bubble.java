@@ -212,7 +212,7 @@ final class Bubble implements Engine.Listener {
         return t;
     }
 
-    private String polish(String s) { return Text.polish(s, prefs.dictionary(), prefs.fillers(), prefs.commands()); }
+    private String polish(String s) { return Text.polish(s, prefs.dictionary(), prefs.fillers(), prefs.commands(), prefs.choice()); }
 
     @Override public void done(String heard, boolean mute) {
         take = null;

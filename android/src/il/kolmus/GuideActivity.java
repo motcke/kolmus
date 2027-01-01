@@ -75,7 +75,7 @@ public class GuideActivity extends Screen {
             Object from = PackageManager.class.getMethod("getInstallSourceInfo", String.class).invoke(c.getPackageManager(), c.getPackageName());
             p.store = "com.android.vending".equals(from.getClass().getMethod("getInstallingPackageName").invoke(from));
         } catch (Exception e) { p.store = false; }
-        if (!Update.possible(c)) p.store = true;   // that version never tells how to release a block, however it was installed
+        if (c.getResources().getBoolean(R.bool.play)) p.store = true;   // that version never tells how to release a block, however it was installed
         read(c, prefs, p);
         return p;
     }

@@ -1,0 +1,54 @@
+# קולמוס ב-F-Droid
+
+החנות בונה את האפליקציה בעצמה מהקוד שב-GitHub, לפי מתכון שנמצא אצלה. הטיוטה שלו כאן: [`il.kolmus.yml`](il.kolmus.yml). התיאורים, האייקון ו"מה חדש" נלקחים מ-`fastlane/metadata/android` שבשורש הריפו.
+
+הגרסה נבנית עם `FDROID=1 ./build.sh`: בלי הרשאת אינטרנט, ולכן בלי בדיקת גרסאות, ובלי חתימה.
+
+## לפני ההגשה
+
+- **חצי שנה של פיתוח פתוח**: [מדיניות הקבלה](https://f-droid.org/docs/Inclusion_Policy/) מצפה לזה, אלא אם יש כבר משתמשים, או שהמפתח מתחזק שם אפליקציה אחרת. הריפו נפתח ב-31.12.2026, אז כדאי לצרף להגשה ראיה למשתמשים, או לחכות.
+- **קוד שנכתב עם AI**: בספטמבר 2026 הוצעה שם [מדיניות](https://gitlab.com/fdroid/admin/-/issues/699) שלא אוסרת וממליצה לגלות. נכון לסוף 2026 לא נמצא אישור שלה, וחבר הנהלה אחד התנגד לה. עדיף לכתוב את זה בהגשה.
+- **צילומי מסך** מהטלפון: להוסיף ל-`fastlane/metadata/android/iw-IL/images/phoneScreenshots/`, בשמות `1.png`, `2.png`.
+- **שחרור 1.5** (`versionCode` 11): בתגית `android-v1.4` אין עדיין `FDROID=1`. אם המספר יהיה אחר, מתקנים אותו במתכון ובשמות הקבצים `changelogs/11.txt`.
+
+## חתימה
+
+אנדרואיד מתקין גרסה מעל גרסה רק אם שתיהן נחתמו באותו מפתח. כדי שגרסת F-Droid תתקין מעל זו מ-GitHub, המתכון מפנה (`Binaries`) לקובץ `Kolmus-fdroid.apk` שבדף השחרור, חתום במפתח של קולמוס. החנות בונה בעצמה, משווה, ואם הכול זהה היא מפיצה את הקובץ החתום.
+
+**המחיר**: צריך להעלות קובץ כזה בכל גרסה, אחרת היא לא תתפרסם ב-F-Droid. כדי לוותר על זה מוחקים מהמתכון את `Binaries` ואת `AllowedAPKSigningKeys`, ואז החנות חותמת במפתח שלה, ומי שהתקין מ-GitHub יצטרך להסיר קודם. מחליטים לפני הפרסום הראשון, כי אחריו החלפת מפתח מחייבת את כל המשתמשים להתקין מחדש.
+
+הבנייה חייבת לרוץ בסביבה של F-Droid, כי כלים בגרסה אחרת נותנים קובץ אחר. במחשב עם Docker:
+
+```bash
+docker run --rm -it -u root -v "$PWD:/out" --entrypoint /bin/bash registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie
+# inside:
+. /etc/profile; export ANDROID_HOME=/opt/android-sdk
+apt-get update && apt-get install -y --no-install-recommends aapt android-framework-res cargo clang lld rust-src rustc zip zipalign
+sdkmanager 'build-tools;30.0.3' 'platforms;android-23'
+git clone --branch android-v1.5 https://github.com/motcke/kolmus /tmp/kolmus
+FDROID=1 /tmp/kolmus/android/build.sh && cp /tmp/kolmus/android/build/Kolmus-unsigned.apk /out/
+```
+
+ואז חותמים באובונטו 24.04, ומעלים. בלי חתימת v1, כי איתה ההשוואה נכשלת. גם `apksigner` מגרסה 35 ומעלה [לא מתאים](https://f-droid.org/docs/Reproducible_Builds/):
+
+```bash
+apksigner sign --ks kolmus-release.p12 --v1-signing-enabled false --out Kolmus-fdroid.apk Kolmus-unsigned.apk
+gh release upload android-v1.5 Kolmus-fdroid.apk
+```
+
+## ההגשה
+
+1. לפתוח חשבון ב-[GitLab](https://gitlab.com), ולעשות Fork ל-[fdroiddata](https://gitlab.com/fdroid/fdroiddata).
+2. ליצור ענף בשם `il.kolmus`, ולהעתיק את המתכון אל `metadata/il.kolmus.yml`.
+3. להחליף את `commit` בקוד המלא של השחרור: `git rev-parse 'android-v1.5^{commit}'`.
+4. לשמור עם ההודעה `New App: il.kolmus`, ולדחוף. ה-pipeline של ה-Fork בודק ובונה, וייתכן ש-GitLab יבקש קודם לאמת את החשבון.
+5. לפתוח Merge Request אל `fdroid/fdroiddata`, ולענות לבודקים. אחרי האישור הפרסום לוקח בדרך כלל יום או יומיים.
+
+מכאן והלאה גרסאות חדשות נמצאות לבד, לפי התגיות `android-v*`. לכל גרסה מוסיפים `changelogs/<versionCode>.txt`, עד 500 תווים.
+
+## מה הבודקים עשויים לשאול
+
+- **המודלים** (`scanignore: engine/models`): ארבעה קבצים מאומנים, שאי אפשר לבנות מהקוד. [TinyASR](https://github.com/dkaraush/tinyasr#license) משחרר אותם ברישיון Apache 2.0, ומפרט על מה אומנו. זיהוי הדיבור מהשקט הוא Silero VAD, ברישיון MIT. הרישיון חופשי, ולכן אין במתכון `NonFreeAssets`. ההחלטה שלהם.
+- **המנוע** יורד ב-`prebuild` מ-commit קבוע. ה-wasm שלו נמחק, ולא משמש כאן.
+- **ספריית התקן של Rust** נבנית מהמקור של Debian, והחבילות שהיא צריכה יורדות מ-crates.io לפי ה-`Cargo.lock` שלה.
+- **מה-SDK** נלקחים רק `dx` ו-`android.jar`, כי ב-Debian 13 אין אותם.

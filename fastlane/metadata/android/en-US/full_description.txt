@@ -1,0 +1,11 @@
+Kolmus shows a small bubble above the keyboard, in any app. Tap it and talk, and what you said is typed into the field. Your keyboard stays the one you chose.
+
+Languages: Hebrew, English, Russian and Ukrainian.
+
+Recording and recognition happen entirely on the phone. The models are inside the app, and this version does not ask for the internet permission.
+
+Kolmus uses an accessibility service, to show the bubble above the keyboard and to type into the field. On the first launch it explains what the service reads, and the bubble does not appear until you agree.
+
+Needs Android 11 or later and a 64-bit ARM (arm64) phone. The interface is in Hebrew.
+
+Free software under the Apache License 2.0.

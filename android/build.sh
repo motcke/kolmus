@@ -5,15 +5,24 @@
 # then:
 #   KEYSTORE=kolmus.p12 KEYPASS=... ./build.sh
 # PLAY=1 builds build/play.zip instead, the version for Google Play: without the internet permission, and so without
-# looking for updates, which the store does. With BUNDLETOOL (Google's bundletool.jar) also build/Kolmus.aab, signed.
+# looking for updates, which the store does, and without languages to download. With BUNDLETOOL (Google's bundletool.jar)
+# also build/Kolmus.aab, signed.
+# FDROID=1 builds build/Kolmus-unsigned.apk, the version for F-Droid: also without the internet permission, without a key,
+# and the same bytes from the same source. It runs on F-Droid's server, with Debian's packages and the SDK: see fdroid/.
 # KEYSTORE is the signing key, which is not in this repository: Android installs an update over the app only when it is
 # signed with the same one. TINYASR (optional): a checkout of the engine, patched; without it, ../engine.sh fetches it.
 set -euo pipefail
-cd "$(dirname "$0")"; : "${KEYSTORE:?}" "${KEYPASS:?}"; export JAVA_TOOL_OPTIONS=
+cd "$(dirname "$0")"; export JAVA_TOOL_OPTIONS=
+CARGO=cargo-1.97; RUSTC=/usr/bin/rustc-1.97; DX=dalvik-exchange; JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
+if [ -n "${FDROID:-}" ]; then
+  # Debian 13 has neither dalvik-exchange nor libandroid-23-java. The SDK has both; dx until build-tools 30
+  CARGO=/usr/bin/cargo; RUSTC=/usr/bin/rustc; DX=$ANDROID_HOME/build-tools/30.0.3/dx; JAR=$ANDROID_HOME/platforms/android-23/android.jar
+  export TZ=UTC RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo"   # the same bytes on any computer
+else : "${KEYSTORE:?}" "${KEYPASS:?}"; fi
 TINYASR=${TINYASR:-$PWD/../engine}
 [ "$TINYASR" != "$PWD/../engine" ] || ../engine.sh
 T=aarch64-linux-android; B=$PWD/build; mkdir -p "$B/native"; export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$B/cargo}
-(cd "$TINYASR" && RUSTC=/usr/bin/rustc-1.97 RUSTC_BOOTSTRAP=1 cargo-1.97 build -q --release --features c-api --target $T -Zbuild-std=std,panic_abort)
+(cd "$TINYASR" && RUSTC=$RUSTC RUSTC_BOOTSTRAP=1 $CARGO build -q --release --features c-api --target $T -Zbuild-std=std,panic_abort)
 JNI=$(dirname "$(find -L /usr/lib/jvm -name jni.h | head -1)")
 CC="clang --target=${T}30 -O2 -fPIC -ffreestanding -fvisibility=hidden -Wall -Wno-unused-parameter"
 $CC -Ijni/shim -I"$JNI" -I"$JNI/linux" -I"$TINYASR/include" -c jni/kolmus.c -o build/native/kolmus.o
@@ -28,23 +37,24 @@ rm -rf build/apk; mkdir -p build/apk/{gen,stubs,classes,assets,root/lib/arm64-v8
 cp "$TINYASR/models/he.tzf.gz" build/apk/assets/he.bin; cp "$TINYASR/models/en-ru-uk.tzf.gz" build/apk/assets/en.bin
 cp "$TINYASR/models/silero_vad.onnx.gz" build/apk/assets/vad.bin; cp "$TINYASR/models/tinylid.bin.gz" build/apk/assets/lid.bin; cp ../THIRD-PARTY.txt build/apk/assets/licenses.txt
 cp build/native/libkolmus.so build/apk/root/lib/arm64-v8a/
-JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 FRAMEWORK=/usr/share/android-framework-res/framework-res.apk
+MANIFEST=AndroidManifest.xml
+if [ -n "${PLAY:-}${FDROID:-}" ]; then MANIFEST=build/apk/AndroidManifest.xml; grep -v 'android.permission.INTERNET' AndroidManifest.xml > $MANIFEST; fi
 if [ -n "${PLAY:-}" ]; then
-  grep -v 'android.permission.INTERNET' AndroidManifest.xml > build/apk/AndroidManifest.xml
   cp -r res build/apk/res
+  sed -i 's/"play">false</"play">true</' build/apk/res/values/play.xml; grep -q '>true<' build/apk/res/values/play.xml
   # what flags.py does for aapt; aapt2 knows the name
   sed -i 's/"flagRetrieveInteractiveWindows"/"flagRetrieveInteractiveWindows|flagInputMethodEditor"/' build/apk/res/xml/service.xml; grep -q '|flagInputMethodEditor"' build/apk/res/xml/service.xml
   aapt2 compile --dir build/apk/res -o build/apk/res.zip
-  aapt2 link --proto-format --auto-add-overlay -I $FRAMEWORK --manifest build/apk/AndroidManifest.xml --java build/apk/gen -o build/apk/base.zip build/apk/res.zip
+  aapt2 link --proto-format --auto-add-overlay -I $FRAMEWORK --manifest $MANIFEST --java build/apk/gen -o build/apk/base.zip build/apk/res.zip
 else
-  aapt package -f -m -J build/apk/gen -M AndroidManifest.xml -S res -A build/apk/assets -0 bin -I $FRAMEWORK -F build/apk/raw.apk
+  aapt package -f -m -J build/apk/gen -M $MANIFEST -S res -A build/apk/assets -0 bin -I $FRAMEWORK -F build/apk/raw.apk
   python3 flags.py build/apk/raw.apk build/apk/base.apk
 fi
 J="javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath $JAR -encoding UTF-8"
 $J -d build/apk/stubs $(find stubs -name '*.java')
 $J -cp build/apk/stubs -d build/apk/classes $(find src build/apk/gen -name '*.java')
-dalvik-exchange --dex --min-sdk-version=26 --output=build/apk/root/classes.dex build/apk/classes
+$DX --dex --min-sdk-version=26 --output=build/apk/root/classes.dex build/apk/classes
 if [ -n "${PLAY:-}" ]; then
   # the layout of an App Bundle's module: developer.android.com/build/building-cmdline
   M=build/apk/module; rm -rf $M; mkdir -p $M/{manifest,dex}
@@ -56,7 +66,9 @@ if [ -n "${PLAY:-}" ]; then
   KEYPASS="$KEYPASS" jarsigner -keystore "$KEYSTORE" -storepass:env KEYPASS build/Kolmus.aab "$(keytool -list -keystore "$KEYSTORE" -storepass:env KEYPASS | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"
   ls -la build/Kolmus.aab; exit 0
 fi
-(cd build/apk/root && zip -q -r -X ../base.apk classes.dex lib)
+[ -z "${FDROID:-}" ] || find build/apk/root -exec touch -d '1980-01-01' {} +   # the zip keeps the times
+(cd build/apk/root && zip -q -r -D -X ../base.apk classes.dex lib)
 zipalign -f -p 4 build/apk/base.apk build/apk/aligned.apk
+if [ -n "${FDROID:-}" ]; then mv build/apk/aligned.apk build/Kolmus-unsigned.apk; ls -la build/Kolmus-unsigned.apk; exit 0; fi
 KEYPASS="$KEYPASS" apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYPASS --min-sdk-version 30 --out build/Kolmus.apk build/apk/aligned.apk
 apksigner verify --min-sdk-version 30 -v build/Kolmus.apk | head -5; ls -la build/Kolmus.apk build/native/libkolmus.so
