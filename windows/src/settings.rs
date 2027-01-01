@@ -2,7 +2,7 @@
 
 use crate::app::launch;
 use crate::{chord, mic, startup, wide, with};
-use kolmus_core::mic::{Check, Device, choices};
+use kolmus_core::mic::{Check, Choices, Device, choices};
 use kolmus_core::{lang, prefs};
 use std::cell::{Cell, RefCell};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -209,8 +209,11 @@ fn fill(window: HWND) {
 }
 
 fn fill_microphones(window: HWND) {
-    let (list, names, at) = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
+    let Choices { names, at, list, note } = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
     MICROPHONES.set(list);
+    if CHECKING.with_borrow(|c| c.is_none()) {
+        put(window, HEARD, &note);
+    }
     send(window, MICROPHONE, CB_RESETCONTENT, 0, 0);
     for n in names {
         send(window, MICROPHONE, CB_ADDSTRING, 0, wide(&n).as_ptr() as isize);

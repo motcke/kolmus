@@ -388,7 +388,7 @@ mod live {
         let app = k.program.id() as i32;
         k.tape("silence");
         k.tape_of("b", "jfk");
-        press(app, "AXPopUpButton", "לפי המערכת: MacBook Pro Microphone");
+        press(app, "AXPopUpButton", "לפי המערכת");
         wait(700);
         shot("microphones");
         tap(125, CGEventFlags(0)); // down, twice

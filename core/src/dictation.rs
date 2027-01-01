@@ -212,7 +212,7 @@ impl<D: Desktop> Dictations<D> {
             News::Opened { name, instead, .. } => {
                 let d = &mut self.list[i];
                 if instead && !self.told {
-                    d.note = format!("המיקרופון שנבחר לא מחובר. מקליט מ-{}", short(&name));
+                    d.note = format!("המיקרופון לא מחובר. מקליט מ-{}", short(&name));
                 }
                 d.microphone = name;
                 self.told = instead;
@@ -234,7 +234,7 @@ impl<D: Desktop> Dictations<D> {
                 if now.is_empty() {
                     d.write::<D>("");
                     if mute {
-                        note = Some(format!("שקט מוחלט מ-{}. כדאי לבדוק שהוא לא מושתק, או לבחור אחר בהגדרות.", short(&d.microphone)));
+                        note = Some(format!("שקט מוחלט מ-{}. אפשר לבחור אחר בהגדרות.", short(&d.microphone)));
                     } else if d.began.elapsed() > Duration::from_millis(1500) {
                         note = Some(format!("לא שמעתי דיבור. הקלטתי מ-{}", short(&d.microphone)));
                     }

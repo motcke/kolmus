@@ -147,11 +147,21 @@ impl Drop for Check {
     }
 }
 
-/// The choices for the settings: their names, and which is chosen. The first is the system's; a chosen one that is not
-/// connected is last.
-pub fn choices(system: System, chosen: Option<&Device>) -> (Vec<Device>, Vec<String>, usize) {
+/// What the settings have to show.
+#[derive(Clone, Default, PartialEq)]
+pub struct Choices {
+    /// The names, and which is chosen. The first is the system's; a chosen one that is not connected is last.
+    pub names: Vec<String>,
+    pub at: usize,
+    /// Those after the first.
+    pub list: Vec<Device>,
+    /// Which one the system's is now.
+    pub note: String,
+}
+
+pub fn choices(system: System, chosen: Option<&Device>) -> Choices {
     let mut list = (system.list)();
-    let mut names = vec![(system.default)().map_or("לפי המערכת".into(), |d| format!("לפי המערכת: {}", d.name))];
+    let mut names = vec!["לפי המערכת".to_string()];
     names.extend(list.iter().map(|d| d.name.clone()));
     let at = chosen.map_or(0, |c| {
         1 + System::find(&list, c).unwrap_or_else(|| {
@@ -160,7 +170,8 @@ pub fn choices(system: System, chosen: Option<&Device>) -> (Vec<Device>, Vec<Str
             list.len() - 1
         })
     });
-    (list, names, at)
+    let note = if at > 0 { String::new() } else { (system.default)().map_or("לא נמצא מיקרופון".into(), |d| format!("כרגע: {}", d.name)) };
+    Choices { names, at, list, note }
 }
 
 /// Records until `stop`, and one frame more, for the end of the last word. Tells whether there was nothing but silence,
@@ -248,8 +259,8 @@ mod tests {
 
     #[test]
     fn in_the_settings() {
-        let at = |d: Option<Device>| { let (list, names, at) = choices(TWO, d.as_ref()); (list.len(), names[at].clone()) };
-        assert_eq!(at(None), (2, "לפי המערכת: Camera".into()));
+        let at = |d: Option<Device>| { let c = choices(TWO, d.as_ref()); (c.list.len(), c.names[c.at].clone() + &c.note) };
+        assert_eq!(at(None), (2, "לפי המערכתכרגע: Camera".into()));
         assert_eq!(at(Some(device("2", ""))), (2, "Headset".into()));
         assert_eq!(at(Some(device("9", "Gone"))), (3, "Gone (לא מחובר)".into()));
     }

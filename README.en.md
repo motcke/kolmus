@@ -16,7 +16,7 @@ Dictation in Hebrew, English, or both in one sentence, for Windows, Mac and Andr
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>
 
-On Windows and Mac: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written.
+On Windows and Mac: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
 
 **First launch on a Mac:** drag Kolmus from the DMG to Applications and open it from there. It is not signed with an Apple developer account, so macOS blocks it: go to System Settings, Privacy & Security, scroll down and click Open Anyway. Kolmus then shows what else to allow, Accessibility (for the shortcut and for typing) and the microphone. After an update, remove Kolmus from the Accessibility list and allow it again.
 

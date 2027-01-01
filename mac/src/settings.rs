@@ -4,7 +4,7 @@
 use crate::app::{every, launch, with};
 use crate::mic::{self, Access};
 use crate::{chord, keys, startup};
-use kolmus_core::mic::{Check, Device, choices};
+use kolmus_core::mic::{Check, Choices, choices};
 use kolmus_core::{lang, prefs};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -36,8 +36,8 @@ thread_local! {
     static WINDOW: RefCell<Option<(Retained<NSWindow>, Retained<Controls>)>> = const { RefCell::new(None) };
     /// What was missing when the window was last built.
     static MISSING: Cell<[bool; 3]> = const { Cell::new([false; 3]) };
-    /// The microphones in the list, after the system's; and all that the list says.
-    static MICROPHONES: RefCell<(Vec<Device>, Vec<String>)> = const { RefCell::new((Vec::new(), Vec::new())) };
+    /// What the list of microphones says.
+    static MICROPHONES: RefCell<Choices> = RefCell::default();
     static TICKING: Cell<bool> = const { Cell::new(false) };
     static CHECKING: RefCell<Option<Check>> = const { RefCell::new(None) };
     static LEVEL: Cell<f64> = const { Cell::new(0.0) };
@@ -161,8 +161,8 @@ pub fn tick() {
         return;
     }
     // a microphone may have been connected since
-    let names = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref()).1;
-    if missing() != MISSING.get() || MICROPHONES.with_borrow(|m| m.1 != names) {
+    let now = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
+    if missing() != MISSING.get() || MICROPHONES.with_borrow(|m| (&m.names, &m.list) != (&now.names, &now.list)) {
         refresh();
     }
 }
@@ -322,14 +322,14 @@ fn build(sheet: &NSView, controls: &Controls, lack: [bool; 3], mtm: MainThreadMa
     text(&means(), &plain, &gray, [right, y + 4.0, half, 104.0]);
     let y = top + BODY - 158.0;
     text("מיקרופון", &bold, &ink, [right, y, half, 18.0]);
-    let (list, names, at) = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
-    choose(&names, at, MICROPHONE, [right, y + 22.0, half, 26.0]);
-    MICROPHONES.set((list, names));
+    let mics = choices(mic::SYSTEM, with(|a| a.prefs.microphone.clone()).as_ref());
+    choose(&mics.names, mics.at, MICROPHONE, [right, y + 22.0, half, 26.0]);
     button("בדיקה", CHECK, [right, y + 52.0, 84.0, 28.0]);
     let meter: Retained<Meter> = unsafe { msg_send![Meter::alloc(mtm), initWithFrame: rect([0.0; 4])] };
     place(&meter, [right + 96.0, y + 62.0, half - 100.0, 8.0]);
-    let heard = text("", &plain, &gray, [right, y + 84.0, half, 34.0]);
+    let heard = text(&mics.note, &plain, &gray, [right, y + 84.0, half, 34.0]);
     HEARD.set(Some((meter, heard)));
+    MICROPHONES.set(mics);
 
     let mut y = top + 14.0;
     text("קיצור", &bold, &ink, [left, y, half, 18.0]);
@@ -398,7 +398,7 @@ fn changed(sender: &NSControl) {
         }),
         MICROPHONE => {
             let i = sender.downcast_ref::<NSPopUpButton>().map_or(0, |p| p.indexOfSelectedItem()).max(0) as usize;
-            let chosen = MICROPHONES.with_borrow(|m| i.checked_sub(1).and_then(|i| m.0.get(i).cloned()));
+            let chosen = MICROPHONES.with_borrow(|m| i.checked_sub(1).and_then(|i| m.list.get(i).cloned()));
             with(|a| {
                 a.prefs.microphone = chosen;
                 a.prefs.save();

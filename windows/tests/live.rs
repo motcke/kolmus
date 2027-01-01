@@ -399,6 +399,7 @@ fn live() {
     check("silence writes nothing", t.is_empty());
 
     // the settings
+    wait(5000); // until the note about the silence is gone
     let _ = Command::new(env!("CARGO_BIN_EXE_kolmus")).spawn().unwrap().wait();
     wait(1500);
     shot("settings");
