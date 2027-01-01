@@ -2,7 +2,7 @@
 <!-- INTERNET is only for Update.java, which asks GitHub for a newer version when the user said yes, and for Download.java,
      which brings a language from GitHub when the user asks for it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="il.kolmus"
-    android:versionCode="10" android:versionName="1.4">
+    android:versionCode="11" android:versionName="1.5">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />

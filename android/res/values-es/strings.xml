@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_summary">Una burbuja de dictado sobre el teclado</string>
-    <string name="service_description">Kolmus muestra una burbuja cuando el teclado está abierto y escribe en el campo activo lo que has dicho. Comprueba si hay un teclado abierto, si el campo es de contraseña y qué carácter hay antes del cursor. La transcripción se hace en el teléfono, y ni la voz ni el texto salen de él.</string>
+    <string name="service_description">Kolmus muestra una burbuja cuando el teclado está abierto y escribe en el campo activo lo que has dicho. Comprueba si hay un teclado abierto, si el campo es de contraseña y qué hay escrito junto al cursor (en Android 11 y 12, el texto del campo). La transcripción se hace en el teléfono, y ni la voz ni el texto salen de él.</string>
     <string name="page_not_opened">La página no se ha abierto. Puedes llegar a ella desde los ajustes del teléfono.</string>
     <string name="open_app_info">Abrir la info de la aplicación</string>
     <string name="do_press">1. Toca el botón de abajo.</string>
@@ -29,13 +29,13 @@
     <string name="pic_sentence">Nos vemos mañana a las ocho</string>
     <string name="step_of">Paso %1$s de %2$s</string>
     <string name="why_title">Por qué hace falta el permiso de accesibilidad</string>
-    <string name="why_intro">Kolmus usa el servicio de accesibilidad de Android (AccessibilityService API) para mostrar la burbuja sobre tu teclado y escribir por ti, en cualquier aplicación. Es cómodo para todos y ayuda especialmente a quienes les cuesta escribir con el teclado.</string>
+    <string name="why_intro">Kolmus usa el servicio de accesibilidad de Android (AccessibilityService API) para mostrar la burbuja sobre tu teclado y escribir por ti, en cualquier aplicación, también cuando Kolmus está cerrado. Es cómodo para todos y ayuda especialmente a quienes les cuesta escribir con el teclado.</string>
     <string name="why_reads">*Qué lee:*</string>
     <string name="why_keyboard">• Si hay un teclado abierto y en qué parte de la pantalla está.</string>
     <string name="why_field">• Qué tipo de campo está activo, para no aparecer en un campo de contraseña o de número.</string>
-    <string name="why_character">• El carácter que hay antes del cursor, para saber si hace falta un espacio.</string>
+    <string name="why_character">• El carácter que hay antes del cursor, y el texto seleccionado si lo hay, para saber si hace falta un espacio.</string>
     <string name="why_text">• El texto del campo activo, para añadir lo que has dicho donde está el cursor.</string>
-    <string name="why_does">*Qué hace:* pone en el campo lo que has dictado.</string>
+    <string name="why_does">*Qué hace:* pone en el campo lo que has dictado, o lo copia en el portapapeles si no hay dónde ponerlo.</string>
     <string name="why_not_kept">Lo que se lee mediante la accesibilidad no se guarda ni se envía a ninguna parte.</string>
     <string name="why_agree">Acepto, continuar</string>
     <string name="why_refuse">Ahora no</string>
@@ -96,6 +96,7 @@
     <string name="updates_note">Una vez al día, en GitHub. Aparte de eso, Kolmus solo usa internet cuando descargas un idioma.</string>
     <string name="recent_head">Últimos dictados</string>
     <string name="about">Versión %1$s. Código abierto, con licencia Apache 2.0. Motor y modelos: TinyASR de Telegram (Apache 2.0) y Silero VAD (MIT).</string>
+    <string name="privacy">Política de privacidad</string>
     <string name="licenses">Licencias</string>
     <string name="ask_updates_title">¿Buscar si hay una versión nueva?</string>
     <string name="ask_updates">Kolmus solo se conecta a internet si lo permites: cuando descargas otro idioma y para comprobar una vez al día si ha salido una versión nueva. ¿Permites esta comprobación?\n\nEn cualquier caso, lo que dices no sale del teléfono. Puedes cambiarlo en los ajustes.</string>

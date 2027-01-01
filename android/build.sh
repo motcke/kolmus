@@ -42,6 +42,7 @@ MANIFEST=AndroidManifest.xml
 if [ -n "${PLAY:-}${FDROID:-}" ]; then MANIFEST=build/apk/AndroidManifest.xml; grep -v 'android.permission.INTERNET' AndroidManifest.xml > $MANIFEST; fi
 if [ -n "${PLAY:-}" ]; then
   cp -r res build/apk/res
+  sed -i 's/"play">false</"play">true</' build/apk/res/values/play.xml; grep -q '>true<' build/apk/res/values/play.xml
   # what flags.py does for aapt; aapt2 knows the name
   sed -i 's/"flagRetrieveInteractiveWindows"/"flagRetrieveInteractiveWindows|flagInputMethodEditor"/' build/apk/res/xml/service.xml; grep -q '|flagInputMethodEditor"' build/apk/res/xml/service.xml
   aapt2 compile --dir build/apk/res -o build/apk/res.zip

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_summary">Une bulle de dictée au-dessus du clavier</string>
-    <string name="service_description">Kolmus affiche une bulle lorsque le clavier est ouvert et saisit dans le champ actif ce que vous avez dit. Il vérifie si un clavier est ouvert, si le champ est un champ de mot de passe et quel caractère précède le curseur. La transcription se fait sur le téléphone ; la voix et le texte n’en sortent pas.</string>
+    <string name="service_description">Kolmus affiche une bulle lorsque le clavier est ouvert et saisit dans le champ actif ce que vous avez dit. Il vérifie si un clavier est ouvert, si le champ est un champ de mot de passe et ce qui est écrit près du curseur (sous Android 11 et 12 : le texte du champ). La transcription se fait sur le téléphone ; la voix et le texte n’en sortent pas.</string>
     <string name="page_not_opened">La page ne s’est pas ouverte. Vous pouvez y accéder depuis les paramètres du téléphone.</string>
     <string name="open_app_info">Ouvrir les infos de l’appli</string>
     <string name="do_press">1. Appuyez sur le bouton ci-dessous.</string>
@@ -29,13 +29,13 @@
     <string name="pic_sentence">On se voit demain à huit heures</string>
     <string name="step_of">Étape %1$s sur %2$s</string>
     <string name="why_title">Pourquoi l’autorisation d’accessibilité est nécessaire</string>
-    <string name="why_intro">Kolmus utilise le service d’accessibilité d’Android (AccessibilityService API) pour afficher la bulle au-dessus de votre clavier et saisir du texte à votre place, dans toutes les applis. C’est pratique pour tout le monde, et cela aide particulièrement les personnes qui ont du mal à taper.</string>
+    <string name="why_intro">Kolmus utilise le service d’accessibilité d’Android (AccessibilityService API) pour afficher la bulle au-dessus de votre clavier et saisir du texte à votre place, dans toutes les applis, même lorsque Kolmus lui-même est fermé. C’est pratique pour tout le monde, et cela aide particulièrement les personnes qui ont du mal à taper.</string>
     <string name="why_reads">*Ce qu’il lit :*</string>
     <string name="why_keyboard">• Si un clavier est ouvert, et où il se trouve sur l’écran.</string>
     <string name="why_field">• Le type du champ actif, pour ne pas apparaître dans un champ de mot de passe ou de nombre.</string>
-    <string name="why_character">• Le caractère qui précède le curseur, pour savoir s’il faut une espace.</string>
+    <string name="why_character">• Le caractère qui précède le curseur, et le texte sélectionné s’il y en a, pour savoir s’il faut une espace.</string>
     <string name="why_text">• Le texte du champ actif, pour ajouter ce que vous avez dit à l’endroit du curseur.</string>
-    <string name="why_does">*Ce qu’il fait :* il insère dans le champ ce que vous avez dicté.</string>
+    <string name="why_does">*Ce qu’il fait :* il insère dans le champ ce que vous avez dicté, ou le copie dans le presse-papiers s’il n’y a pas d’endroit où l’insérer.</string>
     <string name="why_not_kept">Ce qui est lu grâce à l’accessibilité n’est pas conservé et n’est envoyé nulle part.</string>
     <string name="why_agree">J’accepte, continuer</string>
     <string name="why_refuse">Pas maintenant</string>
@@ -96,6 +96,7 @@
     <string name="updates_note">Une fois par jour, auprès de GitHub. À part cela, Kolmus n’utilise Internet que lorsque vous téléchargez une langue.</string>
     <string name="recent_head">Dernières dictées</string>
     <string name="about">Version %1$s. Code source ouvert, sous licence Apache 2.0. Moteur et modèles : TinyASR de Telegram (Apache 2.0) et Silero VAD (MIT).</string>
+    <string name="privacy">Règles de confidentialité</string>
     <string name="licenses">Licences</string>
     <string name="ask_updates_title">Chercher s’il y a une nouvelle version ?</string>
     <string name="ask_updates">Kolmus ne se connecte à Internet que si vous l’autorisez : quand vous téléchargez une autre langue, et pour vérifier une fois par jour si une nouvelle version est sortie. Autoriser cette vérification ?\n\nDans tous les cas, ce que vous dites ne sort pas du téléphone. Vous pouvez changer cela dans les paramètres.</string>

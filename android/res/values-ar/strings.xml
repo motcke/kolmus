@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_summary">فقاعة إملاء صوتي فوق لوحة المفاتيح</string>
-    <string name="service_description">يعرض Kolmus فقاعة عندما تكون لوحة المفاتيح مفتوحة، ويكتب في الحقل النشط ما قلته. وهو يتحقّق مما إذا كانت هناك لوحة مفاتيح مفتوحة، وما إذا كان الحقل حقل كلمة مرور، وما الحرف الموجود قبل المؤشّر. يتم تحويل الكلام إلى نص على الهاتف، ولا يغادره الصوت ولا النص.</string>
+    <string name="service_description">يعرض Kolmus فقاعة عندما تكون لوحة المفاتيح مفتوحة، ويكتب في الحقل النشط ما قلته. وهو يتحقّق مما إذا كانت هناك لوحة مفاتيح مفتوحة، وما إذا كان الحقل حقل كلمة مرور، وما المكتوب بجوار المؤشّر (في Android 11 و12: النص الموجود في الحقل). يتم تحويل الكلام إلى نص على الهاتف، ولا يغادره الصوت ولا النص.</string>
     <string name="page_not_opened">لم تُفتح الصفحة. يمكنك الوصول إليها من إعدادات الهاتف.</string>
     <string name="open_app_info">فتح تفاصيل التطبيق</string>
     <string name="do_press">1. اضغط على الزر في الأسفل.</string>
@@ -29,13 +29,13 @@
     <string name="pic_sentence">نلتقي غدًا في الثامنة</string>
     <string name="step_of">الخطوة %1$s من %2$s</string>
     <string name="why_title">لماذا نحتاج إلى إذن تسهيل الاستخدام</string>
-    <string name="why_intro">يستخدم Kolmus خدمة تسهيل الاستخدام في Android (‏AccessibilityService API) لعرض الفقاعة فوق لوحة المفاتيح لديك والكتابة بدلًا منك، في أي تطبيق. هذا مريح للجميع، ويساعد بشكل خاص من تصعب عليه الكتابة.</string>
+    <string name="why_intro">يستخدم Kolmus خدمة تسهيل الاستخدام في Android (‏AccessibilityService API) لعرض الفقاعة فوق لوحة المفاتيح لديك والكتابة بدلًا منك، في أي تطبيق، حتى عندما يكون Kolmus نفسه مغلقًا. هذا مريح للجميع، ويساعد بشكل خاص من تصعب عليه الكتابة.</string>
     <string name="why_reads">*ما الذي يقرؤه:*</string>
     <string name="why_keyboard">• هل توجد لوحة مفاتيح مفتوحة، وأين هي على الشاشة.</string>
     <string name="why_field">• ما نوع الحقل النشط، حتى لا تظهر الفقاعة في حقل كلمة مرور أو رقم.</string>
-    <string name="why_character">• الحرف الموجود قبل المؤشّر، لمعرفة ما إذا كانت هناك حاجة إلى مسافة.</string>
+    <string name="why_character">• الحرف الموجود قبل المؤشّر، والنص المحدّد إن وُجد، لمعرفة ما إذا كانت هناك حاجة إلى مسافة.</string>
     <string name="why_text">• النص الموجود في الحقل النشط، لإضافة ما قلته في مكان المؤشّر.</string>
-    <string name="why_does">*ما الذي يفعله:* يُدخل في الحقل ما أمليته.</string>
+    <string name="why_does">*ما الذي يفعله:* يُدخل في الحقل ما أمليته، أو ينسخه إلى الحافظة إذا لم يكن هناك مكان لإدخاله.</string>
     <string name="why_not_kept">ما يُقرأ عبر تسهيل الاستخدام لا يُحفظ، ولا يُرسَل إلى أي مكان.</string>
     <string name="why_agree">أوافق، متابعة</string>
     <string name="why_refuse">ليس الآن</string>
@@ -96,6 +96,7 @@
     <string name="updates_note">مرة في اليوم، عبر GitHub. عدا ذلك لا يستخدم Kolmus الإنترنت إلا عندما تنزّل لغة.</string>
     <string name="recent_head">آخر الإملاءات</string>
     <string name="about">الإصدار %1$s. مفتوح المصدر، بترخيص Apache 2.0. المحرّك والنماذج: TinyASR من Telegram ‏(Apache 2.0) وSilero VAD ‏(MIT).</string>
+    <string name="privacy">سياسة الخصوصية</string>
     <string name="licenses">التراخيص</string>
     <string name="ask_updates_title">هل تريد البحث عن إصدار جديد؟</string>
     <string name="ask_updates">يتصل Kolmus بالإنترنت فقط إذا سمحت بذلك: عندما تنزّل لغة أخرى، وللتحقّق مرة في اليوم من صدور إصدار جديد. هل تسمح بهذا التحقّق؟\n\nفي كل الأحوال، ما تقوله لا يغادر الهاتف. يمكنك تغيير ذلك في الإعدادات.</string>

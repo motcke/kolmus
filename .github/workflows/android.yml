@@ -1,5 +1,11 @@
 # Every change to the Android app is built and tested. When versionName in android/AndroidManifest.xml has no release yet,
-# the signed APK is published as release android-v<versionName>. Every run also keeps the App Bundle for Google Play.
+# the signed APK is published as release android-v<versionName>, with the App Bundle for Google Play beside it. Only from
+# master. Run by hand with "preview", from any branch, it replaces the pre-release android-preview, which the download
+# button and the app's own check for versions do not see.
+#
+# One code, two versions; PLAY=1 in build.sh is what decides:
+#   Kolmus.apk              for GitHub: may use the internet, when asked, for new versions and more languages
+#   Kolmus-google-play.aab  for Google Play: without the internet permission
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_B64       the signing key kolmus-release.p12, in base64
@@ -10,6 +16,11 @@ on:
     branches: [master]
     paths: [android/**, patches/**, engine.sh, .github/workflows/android.yml]
   workflow_dispatch:
+    inputs:
+      preview:
+        description: Publish as the pre-release android-preview
+        type: boolean
+        default: false
 concurrency: android
 permissions:
   contents: write
@@ -60,12 +71,37 @@ jobs:
         run: |
           gh release download 1.18.1 --repo google/bundletool --pattern 'bundletool-all-*.jar' --output "$RUNNER_TEMP/bundletool.jar"
           PLAY=1 BUNDLETOOL=$RUNNER_TEMP/bundletool.jar KEYPASS=$(cat "$RUNNER_TEMP/pass") ./android/build.sh
+          mv android/build/Kolmus.aab android/build/Kolmus-google-play.aab
+          # the same as an APK, to try on a phone before the store has it
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal --bundle=android/build/Kolmus-google-play.aab \
+            --output="$RUNNER_TEMP/play.apks" --ks="$KEYSTORE" --ks-pass="file:$RUNNER_TEMP/pass" --ks-key-alias="$(keytool -list \
+            -keystore "$KEYSTORE" -storepass "$(cat "$RUNNER_TEMP/pass")" | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p' | head -1)"
+          unzip -p "$RUNNER_TEMP/play.apks" universal.apk > android/build/Kolmus-google-play.apk
+          if aapt dump permissions android/build/Kolmus-google-play.apk | grep INTERNET; then echo "::error::The version for Google Play asks for the internet."; exit 1; fi
+          aapt dump permissions android/build/Kolmus.apk | grep -q INTERNET
       - uses: actions/upload-artifact@v4
         if: env.SIGNED == 'yes'
         with:
           name: Kolmus for Google Play
-          path: android/build/Kolmus.aab
+          path: android/build/Kolmus-google-play.*
+      - name: Preview
+        if: inputs.preview && env.SIGNED == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(aapt dump badging android/build/Kolmus.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          cat > notes.md <<E
+          לניסיון בלבד, לפני השחרור של $V. הקוד: $GITHUB_SHA
+
+          - הקובץ \`Kolmus.apk\`: הגרסה הרגילה, מחוץ ל-Google Play.
+          - הקובץ \`Kolmus-google-play.apk\`: הגרסה ל-Google Play, בלי הרשאת אינטרנט, להתקנה בטלפון.
+          - הקובץ \`Kolmus-google-play.aab\`: אותה גרסה, להעלאה ל-Play Console.
+          E
+          gh release delete android-preview --yes --cleanup-tag 2> /dev/null || true
+          gh release create android-preview android/build/Kolmus.apk android/build/Kolmus-google-play.{apk,aab} --prerelease \
+            --latest=false --target "$GITHUB_SHA" --title "קולמוס לאנדרואיד $V, לניסיון" --notes-file notes.md
       - name: Release
+        if: github.ref == 'refs/heads/master' && !inputs.preview
         env:
           GH_TOKEN: ${{ github.token }}
           # the certificate of the app on the phones; an APK signed with another key would not install over it
@@ -83,7 +119,7 @@ jobs:
           apksigner verify --min-sdk-version 30 --print-certs android/build/Kolmus.apk | grep -q "$CERT" || { echo "::error::Signed with the wrong key."; exit 1; }
           # what is new: the message of the commit that raised the version
           git log -1 --format=%B -- android/AndroidManifest.xml > notes.md
-          gh release create "android-v$V" android/build/Kolmus.apk --latest --target "$GITHUB_SHA" --title "קולמוס לאנדרואיד $V" --notes-file notes.md
+          gh release create "android-v$V" android/build/Kolmus.apk android/build/Kolmus-google-play.aab --latest --target "$GITHUB_SHA" --title "קולמוס לאנדרואיד $V" --notes-file notes.md
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/pass"

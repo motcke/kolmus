@@ -6,7 +6,7 @@
     <!-- The line under the name of the app in the list of accessibility services -->
     <string name="service_summary">A dictation bubble above the keyboard</string>
     <!-- What the accessibility service does, shown by Android before it is turned on. Say exactly this, no more and no less -->
-    <string name="service_description">Kolmus shows a bubble while the keyboard is open, and types what you said into the active field. It checks whether a keyboard is open, whether the field is a password field, and which character is before the cursor. The transcription is done on the phone, and the voice and the text do not leave it.</string>
+    <string name="service_description">Kolmus shows a bubble while the keyboard is open, and types what you said into the active field. It checks whether a keyboard is open, whether the field is a password field, and what is written near the cursor (in Android 11 and 12: the text in the field). The transcription is done on the phone, and the voice and the text do not leave it.</string>
 
     <!-- ===== Shared by the screens ===== -->
     <!-- A page of Android's settings did not open -->
@@ -63,14 +63,14 @@
     <!-- The disclosure that Google Play requires: why_title to why_refuse. Every language has to say exactly the same, without adding or leaving out anything. The *stars* make bold -->
     <string name="why_title">Why accessibility permission is needed</string>
     <!-- Keep the words AccessibilityService API as they are -->
-    <string name="why_intro">Kolmus uses Android’s accessibility service (AccessibilityService API) to show the bubble above your keyboard and to type for you, in any app. This is convenient for everyone, and helps especially those who find typing hard.</string>
+    <string name="why_intro">Kolmus uses Android’s accessibility service (AccessibilityService API) to show the bubble above your keyboard and to type for you, in any app, also when Kolmus itself is closed. This is convenient for everyone, and helps especially those who find typing hard.</string>
     <string name="why_reads">*What it reads:*</string>
     <string name="why_keyboard">• Whether a keyboard is open, and where it is on the screen.</string>
     <string name="why_field">• What kind of field is active, so as not to appear in a field for a password or a number.</string>
-    <string name="why_character">• The character before the cursor, to know whether a space is needed.</string>
+    <string name="why_character">• The character before the cursor, and the selected text if there is any, to know whether a space is needed.</string>
     <!-- In Android 11 and 12, in place of the line about the character -->
     <string name="why_text">• The text in the active field, to add what you said where the cursor is.</string>
-    <string name="why_does">*What it does:* puts what you dictated into the field.</string>
+    <string name="why_does">*What it does:* puts what you dictated into the field, or copies it to the clipboard if there is nowhere to put it.</string>
     <string name="why_not_kept">What is read through accessibility is not stored, and is not sent anywhere.</string>
     <string name="why_agree">I agree, continue</string>
     <string name="why_refuse">Not now</string>
@@ -157,6 +157,7 @@
     <string name="updates_note">Once a day, with GitHub. Other than that, Kolmus uses the internet only when you download a language.</string>
     <string name="recent_head">Latest dictations</string>
     <string name="about">Version %1$s. Open source, under the Apache 2.0 license. Engine and models: TinyASR by Telegram (Apache 2.0) and Silero VAD (MIT).</string>
+    <string name="privacy">Privacy policy</string>
     <string name="licenses">Licenses</string>
     <string name="ask_updates_title">Look for a new version?</string>
     <string name="ask_updates">Kolmus connects to the internet only if you allow it: when you download another language, and to look once a day whether a new version is out. Allow this check?\n\nIn any case, what you say does not leave the phone. You can change this in the settings.</string>

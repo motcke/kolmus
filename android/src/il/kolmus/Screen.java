@@ -66,6 +66,7 @@ abstract class Screen extends Activity {
     }
     void appInfo() { open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
 
+    static final String PRIVACY = "https://github.com/motcke/kolmus/blob/master/docs/privacy.md";
     static final String MAIL = "kolmus@mordechai.dev";
     /** Opens the user's own mail app with what is known filled in; the user writes, sees everything, and sends, or does not. */
     void report(int step) {

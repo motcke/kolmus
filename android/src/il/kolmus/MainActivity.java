@@ -114,6 +114,7 @@ public class MainActivity extends Screen {
 
         page.addView(note("\n" + getString(R.string.about, version(this))));
         page.addView(link(R.string.report_problem, new View.OnClickListener() { @Override public void onClick(View v) { report(-1); } }));
+        page.addView(link(R.string.privacy, new View.OnClickListener() { @Override public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY))); } }));
         TextView licenses = text(getString(R.string.licenses), 16, ink);
         licenses.setPadding(0, px(12), 0, px(12));
         licenses.setPaintFlags(licenses.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);

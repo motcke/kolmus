@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_summary">בועת הכתבה מעל המקלדת</string>
-    <string name="service_description">קולמוס מציג בועה כשהמקלדת פתוחה, ומקליד בשדה הפעיל את מה שאמרת. הוא בודק אם יש מקלדת פתוחה, אם השדה הוא שדה סיסמה, ומה התו שלפני הסמן. התמלול נעשה בטלפון, והקול והטקסט לא יוצאים ממנו.</string>
+    <string name="service_description">קולמוס מציג בועה כשהמקלדת פתוחה, ומקליד בשדה הפעיל את מה שאמרת. הוא בודק אם יש מקלדת פתוחה, אם השדה הוא שדה סיסמה, ומה כתוב ליד הסמן (באנדרואיד 11 ו-12: הטקסט שבשדה). התמלול נעשה בטלפון, והקול והטקסט לא יוצאים ממנו.</string>
     <string name="page_not_opened">העמוד לא נפתח. אפשר להגיע אליו מהגדרות הטלפון.</string>
     <string name="open_app_info">לפתוח את פרטי האפליקציה</string>
     <string name="do_press">1. לחץ על הכפתור למטה.</string>
@@ -29,13 +29,13 @@
     <string name="pic_sentence">נפגש מחר בשמונה</string>
     <string name="step_of">שלב %1$s מתוך %2$s</string>
     <string name="why_title">למה צריך הרשאת נגישות</string>
-    <string name="why_intro">קולמוס משתמש בשירות הנגישות של אנדרואיד (AccessibilityService API) כדי להציג את הבועה מעל המקלדת שלך ולהקליד בשבילך, בכל אפליקציה. זה נוח לכולם, ועוזר במיוחד למי שקשה לו להקליד.</string>
+    <string name="why_intro">קולמוס משתמש בשירות הנגישות של אנדרואיד (AccessibilityService API) כדי להציג את הבועה מעל המקלדת שלך ולהקליד בשבילך, בכל אפליקציה, גם כשקולמוס עצמו סגור. זה נוח לכולם, ועוזר במיוחד למי שקשה לו להקליד.</string>
     <string name="why_reads">*מה הוא קורא:*</string>
     <string name="why_keyboard">• אם יש מקלדת פתוחה, ואיפה היא על המסך.</string>
     <string name="why_field">• איזה סוג שדה פעיל, כדי לא להופיע בשדה של סיסמה או מספר.</string>
-    <string name="why_character">• את התו שלפני הסמן, כדי לדעת אם צריך רווח.</string>
+    <string name="why_character">• את התו שלפני הסמן, ואת הטקסט המסומן אם יש, כדי לדעת אם צריך רווח.</string>
     <string name="why_text">• את הטקסט שבשדה הפעיל, כדי להוסיף את מה שאמרת במקום של הסמן.</string>
-    <string name="why_does">*מה הוא עושה:* מכניס לשדה את מה שהכתבת.</string>
+    <string name="why_does">*מה הוא עושה:* מכניס לשדה את מה שהכתבת, או מעתיק אותו ללוח אם אין לאן להכניס.</string>
     <string name="why_not_kept">מה שנקרא דרך הנגישות לא נשמר, ולא נשלח לשום מקום.</string>
     <string name="why_agree">מסכים, להמשיך</string>
     <string name="why_refuse">לא עכשיו</string>
@@ -96,6 +96,7 @@
     <string name="updates_note">פעם ביום, מול GitHub. חוץ מזה קולמוס משתמש באינטרנט רק כשאתה מוריד שפה.</string>
     <string name="recent_head">הכתבות אחרונות</string>
     <string name="about">גרסה %1$s. קוד פתוח, ברישיון Apache 2.0. מנוע ומודלים: TinyASR של טלגרם (Apache 2.0) ו-Silero VAD (MIT).</string>
+    <string name="privacy">מדיניות הפרטיות</string>
     <string name="licenses">רישיונות</string>
     <string name="ask_updates_title">לבדוק אם יש גרסה חדשה?</string>
     <string name="ask_updates">קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהטלפון. אפשר לשנות את זה בהגדרות.</string>

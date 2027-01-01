@@ -75,6 +75,7 @@ public class GuideActivity extends Screen {
             Object from = PackageManager.class.getMethod("getInstallSourceInfo", String.class).invoke(c.getPackageManager(), c.getPackageName());
             p.store = "com.android.vending".equals(from.getClass().getMethod("getInstallingPackageName").invoke(from));
         } catch (Exception e) { p.store = false; }
+        if (c.getResources().getBoolean(R.bool.play)) p.store = true;   // that version never tells how to release a block, however it was installed
         read(c, prefs, p);
         return p;
     }
@@ -188,7 +189,12 @@ public class GuideActivity extends Screen {
     }
 
     private void other(int step) {
-        if (step == Guide.WHY) { prefs.set("agreed", false); finish(); return; }
+        if (step == Guide.WHY) {
+            prefs.set("agreed", false);
+            if (BubbleService.running != null) BubbleService.running.off();   // no means no, also when it was already on
+            finish();
+            return;
+        }
         phone.tried = step == Guide.ON;   // "I was blocked", or back from there to try again
         look();
     }
@@ -197,6 +203,10 @@ public class GuideActivity extends Screen {
     static void back(Context service) {
         if (!waiting) return;
         waiting = false;
+        ask(service);
+    }
+    /** The service is on, and the user has not agreed yet: without this the bubble would just not appear. */
+    static void ask(Context service) {
         service.startActivity(new Intent(service, GuideActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
