@@ -89,10 +89,12 @@ try {
   [void][Win]::SendMessageW([Win]::GetDlgItem($w, 209), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
   Check 'the licenses open' (Wait-For { Get-Process | Where-Object MainWindowTitle -like '*licenses*' })
   Shot 'store-licenses'
+  Get-Process | Where-Object MainWindowTitle -like '*licenses*' | Stop-Process -Force
 
   Get-Process kolmus | Stop-Process -Force
   Start-Sleep 1
-  [IO.File]::WriteAllText($new, (Get-Content -Raw $new) -replace 'languages=\S+', 'languages=en')
+  $english = (Get-Content -Raw $new) -replace 'languages=\S+', 'languages=en'
+  [IO.File]::WriteAllText($new, $english)
   Start-Process $start
   Check 'English is loaded' ((Wait-For { Get-Process kolmus -ErrorAction SilentlyContinue }) -and (Loaded))
   Write-Host "     $mb MB"
