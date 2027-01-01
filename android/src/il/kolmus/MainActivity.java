@@ -105,7 +105,7 @@ public class MainActivity extends Screen {
         toggle("לשמור את ההכתבות האחרונות בטלפון", "history", prefs.history());
         if (Update.possible(this)) {
             updates = toggle("לבדוק באינטרנט אם יש גרסה חדשה", "updates", prefs.updates());
-            page.addView(note("פעם ביום, מול GitHub. זה השימוש היחיד של קולמוס באינטרנט."));
+            page.addView(note("פעם ביום, מול GitHub. חוץ מזה קולמוס משתמש באינטרנט רק כשאתה מוריד שפה."));
         }
 
         head("הכתבות אחרונות");
@@ -135,7 +135,7 @@ public class MainActivity extends Screen {
             }
         };
         new AlertDialog.Builder(this).setTitle("לבדוק אם יש גרסה חדשה?")
-                .setMessage("קולמוס לא ניגש לאינטרנט. האם לאפשר לו גישה, רק כדי לבדוק פעם ביום אם יצאה גרסה חדשה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהטלפון. אפשר לשנות את זה בהגדרות.")
+                .setMessage("קולמוס ניגש לאינטרנט רק אם אתה מאשר: כשאתה מוריד שפה נוספת, וכדי לבדוק פעם ביום אם יצאה גרסה חדשה. לאשר את הבדיקה?\n\nבכל מקרה, מה שאתה אומר לא יוצא מהטלפון. אפשר לשנות את זה בהגדרות.")
                 .setPositiveButton("כן, לבדוק", answer).setNegativeButton("לא", answer).setCancelable(false).show();
     }
 
@@ -148,7 +148,7 @@ public class MainActivity extends Screen {
         new AlertDialog.Builder(this).setMessage(all).setPositiveButton("סגירה", null).show();
     }
 
-    @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); recent();
+    @Override protected void onResume() { super.onResume(); shown = -1; watch.run(); languages(); recent();
         // after the guide, not over it
         if (Update.possible(this) && !prefs.askedAboutUpdates() && !asking && (prefs.guided() || Guide.ready(GuideActivity.phone(this, prefs)))) askAboutUpdates();
     }
@@ -238,6 +238,12 @@ public class MainActivity extends Screen {
         } else if (circle.get(0).contains(",")) means = "לא סומנה שפה, אז קולמוס מזהה לבד בין כולן. עדיף לסמן את השפות שלך: ככה הוא טועה פחות.";
         else means = "רק " + names(circle.get(0)) + ". אין תווית שפה על הבועה.";
         languages.addView(note(means));
+        if (!Update.possible(this)) return;   // nothing to download with
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, px(48));
+        p.topMargin = px(12);
+        languages.addView(button("עוד שפות", new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, LanguagesActivity.class)); }
+        }), p);
     }
 
     private static String seeThrough(int percent) { return "שקיפות הרקע השחור בהמתנה: " + percent + "%"; }
