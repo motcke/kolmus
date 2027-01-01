@@ -4,21 +4,68 @@
 
 [עברית](README.md)
 
-Dictation in Hebrew, English, or both in one sentence, for Windows, Mac and Android. Also Russian and Ukrainian. Recording and recognition happen entirely on the device: no server, no account, no quota. The interface is in Hebrew.
+Dictation in Hebrew, English, or both in one sentence, for Android, Windows and Mac. Also Russian and Ukrainian. Everything happens on your device: no server, no account, no quota. The interface is in Hebrew.
 
-| | How to dictate | Download |
-|---|---|---|
-| [Windows](windows/README.md) 10 and 11 | Hold Ctrl+Win and talk. The text is typed where the cursor is, and corrects itself as you go | [Kolmus.exe](https://github.com/motcke/kolmus/releases?q=windows&expanded=true) |
-| [Mac](mac/README.md) with macOS 12 or later | Hold Control+Command and talk. The text is typed where the cursor is, and corrects itself as you go | [Kolmus.dmg](https://github.com/motcke/kolmus/releases?q=mac&expanded=true) |
-| [Android](android/README.md) 11 and later | Tap the bubble above the keyboard and talk | [Kolmus.apk](https://github.com/motcke/kolmus/releases?q=android&expanded=true) |
+<p align="center"><a href="https://github.com/motcke/kolmus/releases/latest/download/Kolmus.apk"><img src="docs/download-android-en.png" width="560" alt="Download for Android"></a></p>
+<p align="center">
+<a href="https://github.com/motcke/kolmus/releases/download/windows-v1.2.0/Kolmus.exe"><img src="docs/download-windows-en.png" width="276" alt="Download for Windows"></a>
+<a href="https://github.com/motcke/kolmus/releases/download/mac-v1.1.0/Kolmus.dmg"><img src="docs/download-mac-en.png" width="276" alt="Download for Mac"></a>
+</p>
+
+<p align="center">A click downloads the file right away.</p>
+
+## After the download
+
+Kolmus does not come from a store, so your device warns or blocks at first. That happens to any such app, and this is how to get past it.
+
+<details>
+<summary><b>On Android</b></summary>
+
+1. Open the downloaded `Kolmus.apk`, and let the browser install apps if the phone asks.
+2. On a Samsung phone, if Auto Blocker stops the installation: turn it off in the settings, under Security and privacy, and turn it on again after installing.
+3. If Google Play Protect warns: tap More details, and then Install anyway. If there is no such choice, turn off scanning in the Play Store (profile picture, Play Protect, the gear), install, and turn it on again right after.
+4. Open Kolmus and do what the screen says. When you turn it on in Accessibility, Android will probably block the first try. Close the message:<br><img src="docs/android-1-en.png" width="300" alt="The message: App was denied access, with the Close button">
+5. Open the app info of Kolmus, tap the three dots at the top, and choose Allow restricted settings. Then turn it on in Accessibility again:<br><img src="docs/android-2-en.png" width="300" alt="App info: the three dots, and then Allow restricted settings">
+
+</details>
+
+<details>
+<summary><b>On Windows</b></summary>
+
+`Kolmus.exe` is the app itself, with no installer. Put it in a folder where it can stay, and open it.
+
+1. When the blue screen appears, click More info:<br><img src="docs/windows-1-en.png" width="400" alt="Windows protected your PC, with the More info link">
+2. Click Run anyway:<br><img src="docs/windows-2-en.png" width="400" alt="The Run anyway button">
+
+Kolmus then sits by the clock. If the browser itself says that the file is not commonly downloaded, choose to keep it.
+
+</details>
+
+<details>
+<summary><b>On a Mac</b></summary>
+
+1. Open `Kolmus.dmg`, drag Kolmus to Applications, and open it from there.
+2. The Mac will block it. Click Done, not Move to Trash:<br><img src="docs/mac-1-en.png" width="260" alt="Kolmus Not Opened, with the Done button">
+3. Open System Settings, Privacy & Security, scroll down, and click Open Anyway:<br><img src="docs/mac-2-en.png" width="400" alt="Privacy & Security, with the Open Anyway button">
+4. Confirm with the Mac's password. Kolmus opens and shows what else to allow: Accessibility (for the shortcut and for typing) and the microphone.
+
+Every new version needs this again, and in Accessibility Kolmus has to be removed from the list and allowed anew.
+
+</details>
+
+## How to dictate
+
+| Where | How |
+|---|---|
+| [Android](android/README.md) 11 and later | Tap the bubble above the keyboard and talk |
+| [Windows](windows/README.md) 10 and 11 | Hold Ctrl+Win and talk. The text is typed where the cursor is, and corrects itself as you go |
+| [Mac](mac/README.md) with macOS 12 or later | Hold Control+Command and talk. The text is typed where the cursor is, and corrects itself as you go |
 
 <p align="center"><img src="docs/windows-strip.png" width="420" alt="The strip at the bottom of the screen while dictating on Windows"></p>
 <p align="center"><img src="docs/windows-settings.png" width="620" alt="The settings window on Windows"></p>
 <p align="center"><img src="docs/mac-settings.png" width="620" alt="The settings window on a Mac"></p>
 
 On Windows and Mac: Space while holding goes on without holding, and then any key ends it. Esc cancels, and deletes what was written. The microphone is the one the system is set to, or another that you choose and try in the settings.
-
-**First launch on a Mac:** drag Kolmus from the DMG to Applications and open it from there. It is not signed with an Apple developer account, so macOS blocks it: go to System Settings, Privacy & Security, scroll down and click Open Anyway. Kolmus then shows what else to allow, Accessibility (for the shortcut and for typing) and the microphone. After an update, remove Kolmus from the Accessibility list and allow it again.
 
 ## Privacy
 
