@@ -9,9 +9,9 @@
 - **חצי שנה של פיתוח פתוח**: [מדיניות הקבלה](https://f-droid.org/docs/Inclusion_Policy/) מצפה לזה, אלא אם יש כבר משתמשים, או שהמפתח מתחזק שם אפליקציה אחרת. הריפו נפתח ב-31.12.2026, אז כדאי לצרף להגשה ראיה למשתמשים, או לחכות.
 - **קוד שנכתב עם AI**: בספטמבר 2026 הוצעה שם [מדיניות](https://gitlab.com/fdroid/admin/-/issues/699) שלא אוסרת וממליצה לגלות. נכון לסוף 2026 לא נמצא אישור שלה, וחבר הנהלה אחד התנגד לה. עדיף לכתוב את זה בהגשה.
 - **צילומי מסך** מהטלפון: להוסיף ל-`fastlane/metadata/android/iw-IL/images/phoneScreenshots/`, בשמות `1.png`, `2.png`.
-- **הקובץ החתום** `Kolmus-fdroid.apk` חייב להיות בדף השחרור, אחרת הבנייה אצלם נכשלת. ל-1.5 הוא כבר שם. איך מכינים אותו לגרסה הבאה: בסעיף הבא.
+- **הקובץ החתום** `Kolmus-fdroid.apk` חייב להיות בדף השחרור, אחרת הבנייה אצלם נכשלת. ל-1.6 הוא כבר שם. איך מכינים אותו לגרסה הבאה: בסעיף הבא.
 
-המתכון נוסה ב-1.1.2027 על 1.5, עם הכלים של F-Droid (`fdroid lint`, `fdroid build`) ובסביבה שלהם: הבדיקות עברו, ושתי בניות נפרדות נתנו את אותו קובץ. גם ההשוואה שלהם לקובץ החתום עברה. בטלפון הגרסה הזאת עוד לא נוסתה.
+המתכון נוסה ב-1.1.2027 על 1.6, עם הכלים של F-Droid (`fdroid lint`, `fdroid build`) ובסביבה שלהם: הבדיקות עברו, ושתי בניות נפרדות נתנו את אותו קובץ. גם ההשוואה שלהם לקובץ החתום עברה. בטלפון הגרסה הזאת עוד לא נוסתה.
 
 ## חתימה
 
@@ -19,7 +19,7 @@
 
 **המחיר**: צריך להעלות קובץ כזה בכל גרסה, אחרת היא לא תתפרסם ב-F-Droid. כדי לוותר על זה מוחקים מהמתכון את `Binaries` ואת `AllowedAPKSigningKeys`, ואז החנות חותמת במפתח שלה, ומי שהתקין מ-GitHub יצטרך להסיר קודם. מחליטים לפני הפרסום הראשון, כי אחריו החלפת מפתח מחייבת את כל המשתמשים להתקין מחדש.
 
-GitHub מכין את הקובץ: Actions, ואז fdroid, ואז Run workflow מהענף `master`, עם התגית של השחרור (`android-v1.5`) בשדה `tag`. הוא בונה פעמיים, משווה, חותם ומצרף לשחרור. בכל שינוי באפליקציה הוא גם בודק, בלי לחתום, שהבנייה עדיין יוצאת זהה.
+GitHub מכין את הקובץ: Actions, ואז fdroid, ואז Run workflow מהענף `master`, עם התגית של השחרור (`android-v1.6`) בשדה `tag`. הוא בונה פעמיים, משווה, חותם ומצרף לשחרור. בכל שינוי באפליקציה הוא גם בודק, בלי לחתום, שהבנייה עדיין יוצאת זהה.
 
 אפשר גם ביד. הבנייה חייבת לרוץ בסביבה של F-Droid, כי כלים בגרסה אחרת נותנים קובץ אחר. במחשב עם Docker:
 
@@ -29,7 +29,7 @@ docker run --rm -it -u root -v "$PWD:/out" --entrypoint /bin/bash registry.gitla
 . /etc/profile; export ANDROID_HOME=/opt/android-sdk
 apt-get update && apt-get install -y --no-install-recommends aapt android-framework-res cargo clang lld rust-src rustc zip zipalign
 sdkmanager 'build-tools;30.0.3' 'platforms;android-23'
-git clone --branch android-v1.5 https://github.com/motcke/kolmus /tmp/kolmus
+git clone --branch android-v1.6 https://github.com/motcke/kolmus /tmp/kolmus
 FDROID=1 /tmp/kolmus/android/build.sh && cp /tmp/kolmus/android/build/Kolmus-unsigned.apk /out/
 ```
 
@@ -37,14 +37,14 @@ FDROID=1 /tmp/kolmus/android/build.sh && cp /tmp/kolmus/android/build/Kolmus-uns
 
 ```bash
 apksigner sign --ks kolmus-release.p12 --v1-signing-enabled false --out Kolmus-fdroid.apk Kolmus-unsigned.apk
-gh release upload android-v1.5 Kolmus-fdroid.apk
+gh release upload android-v1.6 Kolmus-fdroid.apk
 ```
 
 ## ההגשה
 
 1. להיכנס לחשבון ב-[GitLab](https://gitlab.com), ולעשות Fork ל-[fdroiddata](https://gitlab.com/fdroid/fdroiddata).
 2. ליצור ענף בשם `il.kolmus`, ולהעתיק את המתכון אל `metadata/il.kolmus.yml`.
-3. לוודא ש-`commit` הוא הקוד המלא של השחרור. הוא כבר נכון ל-1.5. לגרסה אחרת: `git rev-parse 'android-v1.6^{commit}'`.
+3. לוודא ש-`commit` הוא הקוד המלא של השחרור. הוא כבר נכון ל-1.6. לגרסה אחרת: `git rev-parse 'android-v<גרסה>^{commit}'`.
 4. לשמור עם ההודעה `New App: il.kolmus`, ולדחוף. ה-pipeline של ה-Fork בודק ובונה, וייתכן ש-GitLab יבקש קודם לאמת את החשבון.
 5. לפתוח Merge Request אל `fdroid/fdroiddata`, ולענות לבודקים. אחרי האישור הפרסום לוקח בדרך כלל יום או יומיים.
 
