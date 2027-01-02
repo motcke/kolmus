@@ -2,6 +2,9 @@ Categories:
   - Keyboard & IME
   - Speech Recognizer
 License: Apache-2.0
+AuthorName: Mordechai Alter
+AuthorEmail: kolmus@mordechai.dev
+WebSite: https://kolmus.mordechai.dev/en/
 SourceCode: https://github.com/motcke/kolmus
 IssueTracker: https://github.com/motcke/kolmus/issues
 Changelog: https://github.com/motcke/kolmus/releases

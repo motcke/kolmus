@@ -7,7 +7,7 @@
 ## לפני ההגשה
 
 - **חצי שנה של פיתוח פתוח**: [מדיניות הקבלה](https://f-droid.org/docs/Inclusion_Policy/) מצפה לזה, אלא אם יש כבר משתמשים, או שהמפתח מתחזק שם אפליקציה אחרת. הריפו נפתח ב-31.12.2026, אז כדאי לצרף להגשה ראיה למשתמשים, או לחכות.
-- **קוד שנכתב עם AI**: בספטמבר 2026 הוצעה שם [מדיניות](https://gitlab.com/fdroid/admin/-/issues/699) שלא אוסרת וממליצה לגלות. נכון לסוף 2026 לא נמצא אישור שלה, וחבר הנהלה אחד התנגד לה. עדיף לכתוב את זה בהגשה.
+- **קוד שנכתב עם AI**: בסוף 2026 לא נמצא כלל שאוסר אפליקציות כאלה. יש [דיון פתוח](https://gitlab.com/fdroid/admin/-/issues/641) על סימון שלהן, ו[הצעה נפרדת](https://gitlab.com/fdroid/admin/-/issues/699) על תרומות לקוד של F-Droid עצמו. בטקסט ההגשה זה כתוב בגלוי.
 - **צילומי מסך** מהטלפון: להוסיף ל-`fastlane/metadata/android/iw-IL/images/phoneScreenshots/`, בשמות `1.png`, `2.png`.
 - **הקובץ החתום** `Kolmus-fdroid.apk` חייב להיות בדף השחרור, אחרת הבנייה אצלם נכשלת. ל-1.8 מכינים אותו מיד אחרי השחרור, לפי הסעיף הבא.
 
@@ -42,11 +42,16 @@ gh release upload android-v1.8 Kolmus-fdroid.apk
 
 ## ההגשה
 
-1. להיכנס לחשבון ב-[GitLab](https://gitlab.com), ולעשות Fork ל-[fdroiddata](https://gitlab.com/fdroid/fdroiddata).
-2. ליצור ענף בשם `dev.mordechai.kolmus`, ולהעתיק את המתכון אל `metadata/dev.mordechai.kolmus.yml`.
-3. לוודא ש-`commit` הוא הקוד המלא של השחרור. עד ש-1.8 משוחררת כתוב שם `android-v1.8`, ואחריה מחליפים: `git rev-parse 'android-v1.8^{commit}'`.
-4. לשמור עם ההודעה `New App: dev.mordechai.kolmus`, ולדחוף. ה-pipeline של ה-Fork בודק ובונה, וייתכן ש-GitLab יבקש קודם לאמת את החשבון.
-5. לפתוח Merge Request אל `fdroid/fdroiddata`, ולענות לבודקים. אחרי האישור הפרסום לוקח בדרך כלל יום או יומיים.
+ב-2.1.2027 הוקמו בחשבון `motcke` ב-GitLab ה-[Fork](https://gitlab.com/motcke/fdroiddata) והענף `dev.mordechai.kolmus`, ובו המתכון. ה-pipeline שלהם רץ בלי אימות נוסף של החשבון, והבנייה עברה על `71ca9a5`. הוא עדיין אדום, כי ההורדה של הקובץ החתום של 1.8 ובדיקת הגרסאות מחכות לשחרור.
+
+אחרי ש-1.8 משוחררת ו-`Kolmus-fdroid.apk` מצורף אליה:
+
+1. לכתוב בשדה `commit`, כאן ובענף ב-GitLab, את הקוד המלא של השחרור: `git rev-parse 'android-v1.8^{commit}'`. שם של תגית הם לא מקבלים.
+2. ב-GitLab להחליף את הקובץ דרך Replace, בהעלאה. העורך שלהם בדפדפן ב-Windows שומר סיומות CRLF, והבדיקה `fdroid rewritemeta` נכשלת.
+3. לחכות שה-pipeline יהיה ירוק.
+4. לפתוח Merge Request אל `fdroid/fdroiddata`, עם הטקסט שב-[`merge-request.md`](merge-request.md) ועם צילומי מסך, ולענות לבודקים. אחרי האישור הפרסום לוקח בדרך כלל יום או יומיים.
+
+אם GitLab מבקש טלפון או כרטיס אשראי כדי להריץ את ה-pipeline, לא נותנים. F-Droid מבקשים לכתוב להם על זה ב-Merge Request, והם מפעילים אותו בעצמם.
 
 מכאן והלאה גרסאות חדשות נמצאות לבד, לפי התגיות `android-v*`. לכל גרסה מוסיפים `changelogs/<versionCode>.txt`, עד 500 תווים.
 
